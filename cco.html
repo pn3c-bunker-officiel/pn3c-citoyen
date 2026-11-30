@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PN3C - CCO</title>
+<style>body{margin:0;font-family:Arial;background:#0a0f1e;color:#fff}
+.top{background:#D32F2F;padding:18px;text-align:center}
+.top h1{margin:0}.card{background:#fff;color:#111;margin:12px;border-radius:12px;padding:14px;border-left:8px solid #D32F2F}
+.card a{color:#D32F2F;font-weight:bold;text-decoration:none}
+.btn{background:#1E88E5;color:#fff;border:0;padding:14px;width:90%;border-radius:10px;font-size:16px;margin:12px}
+</style></head>
+<body>
+<div class="top"><h1>PN3C - CCO</h1><p>CENTRE DE CONTROLE - Pour la gloire de Jesus-Christ</p><p id="count">Chargement...</p></div>
+<div id="list"></div>
+<button class="btn" onclick="load()">ACTUALISER + ALARME</button>
+<script>
+async function load(){
+ let r=await fetch('https://pn3c-bunker-default-rtdb.firebaseio.com/alertes.json');
+ let d=await r.json();
+ let arr=Object.values(d||{}).sort((a,b)=>b.timestamp-a.timestamp);
+ document.getElementById('count').innerText='EN DIRECT - '+arr.length+' ALERTES';
+ document.getElementById('list').innerHTML=arr.map(a=>`
+  <div class="card"><b>${a.message}</b><br>${a.zone} - ${a.date}<br>GPS: ${a.lat}, ${a.lng}<br>
+  <a href="https://www.google.com/maps?q=${a.lat},${a.lng}" target="_blank">VOIR CARTE -></a></div>`).join('');
+}
+load(); setInterval(load,10000);
+</script></body></html>
