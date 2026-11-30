@@ -1,29 +1,50 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
+<html lang="fr"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PN3C</title>
+<title>PN3C - ALERTE CITOYEN</title>
 <style>
-body{margin:0;font-family:Arial;background:#0a0a0a;color:white;text-align:center}
-.banner{background:#000;color:#FFD700;padding:14px;font-weight:900;font-size:13px;border-bottom:3px solid #FFD700;position:sticky;top:0}
-.btn{margin:50px auto;display:block;width:220px;height:220px;border-radius:50%;background:#d00;color:white;font-size:28px;font-weight:900;border:8px solid #fff;box-shadow:0 0 30px red}
-</style>
-</head>
+body{background:#0a0a0a;color:#fff;font-family:Arial;padding:15px;text-align:center}
+h1{color:#ff2222;font-size:28px}
+.box{background:#1a1a1a;border:2px solid #ff2222;border-radius:15px;padding:15px;margin:10px 0}
+select,input,textarea{width:100%;padding:14px;margin:8px 0;border-radius:10px;border:none;font-size:16px}
+button{background:#ff2222;color:#fff;padding:18px;width:100%;border:none;border-radius:12px;font-size:20px;font-weight:bold}
+small{color:#aaa}
+</style></head>
 <body>
-<div class="banner">✝️ JÉSUS-CHRIST EST SEIGNEUR - UNIQUE PROTECTEUR DU MONDE ✝️</div>
-<h2>PN3C - BOUTON D'ALERTE CITOYENNE</h2>
-<p>1 clic = Secours - Projet Ivoirien</p>
-<button class="btn" onclick="alerte()">SECOURS</button>
+<h1>PN3C 🇨🇮</h1>
+<p><b>Pour la gloire de Jesus-Christ</b><br>Signale un danger, sauve une vie.</p>
+<div class="box">
+<label>1. QUEL DANGER ?</label>
+<select id="type">
+<option>Enfants en danger</option>
+<option>Enfants en détresse</option>
+<option>Femme battue</option>
+<option>Personnes en détresse</option>
+<option>Accident</option>
+<option>Autre urgence</option>
+</select>
+<label>2. OÙ ? Quartier / Lieu</label>
+<input id="lieu" placeholder="Ex: Yopougon sideci lerm">
+<label>3. DÉTAILS</label>
+<textarea id="detail" placeholder="Décris ce que tu vois..."></textarea>
+<p id="gps">📍 GPS : recherche...</p>
+<button onclick="envoyer()">🚨 ENVOYER L'ALERTE 🚨</button>
+<small>PN3C - Ne cours pas, signale et protège.</small>
+</div>
 <script>
-function alerte(){
- navigator.geolocation.getCurrentPosition(p=>{
-  const lat=p.coords.latitude,lon=p.coords.longitude;
-  const data={lat,lon,time:new Date().toLocaleString()};
-  localStorage.setItem('pn3c_alerte',JSON.stringify(data));
-  window.location.href=`pn3c.html?lat=${lat}&lon=${lon}`;
- },()=>{alert("Active ta localisation!");});
+let lat="",lon="";
+navigator.geolocation.getCurrentPosition(p=>{
+lat=p.coords.latitude; lon=p.coords.longitude;
+document.getElementById('gps').innerText="📍 GPS : "+lat+", "+lon;
+});
+function envoyer(){
+let t=document.getElementById('type').value;
+let l=document.getElementById('lieu').value;
+let d=document.getElementById('detail').value;
+if(!l){alert("Mets le lieu !");return;}
+let msg="🚨 ALERTE PN3C 🚨%0AType: "+t+"%0ALieu: "+l+"%0ADetails: "+d+"%0AGPS: "+lat+", "+lon;
+window.open("https://wa.me/2250700000000?text="+msg);
+alert("Alerte prête ! Envoie-la sur WhatsApp pour tester.");
 }
 </script>
-</body>
-</html>
+</body></html>
