@@ -1,26 +1,24 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PN3C - CCO</title>
-<style>body{margin:0;font-family:Arial;background:#0a0f1e;color:#fff}
-.top{background:#D32F2F;padding:18px;text-align:center}
-.top h1{margin:0}.card{background:#fff;color:#111;margin:12px;border-radius:12px;padding:14px;border-left:8px solid #D32F2F}
-.card a{color:#D32F2F;font-weight:bold;text-decoration:none}
-.btn{background:#1E88E5;color:#fff;border:0;padding:14px;width:90%;border-radius:10px;font-size:16px;margin:12px}
-</style></head>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PN3C CCO</title>
+<style>*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}body{background:#001a0a;color:#fff;padding:12px}header{text-align:center;padding:15px;background:#002a15;border:2px solid #00ff88;border-radius:15px}header h1{color:#00ff88;font-size:30px}.card{background:#0a1a10;border:1px solid #333;border-radius:15px;padding:15px;margin-top:12px}.card h2{color:#00ff88;font-size:17px}.card p{font-size:14px;color:#ddd;line-height:1.5}button{width:100%;padding:14px;border:none;border-radius:12px;background:#00ff88;color:#000;font-weight:bold;font-size:16px;margin-top:10px}button.secondary{background:#111;color:#00ff88;border:1px solid #00ff88}button.sos{background:#ff1111;color:#fff}input{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin-top:8px}.chat{background:#111;border-radius:12px;padding:10px;margin-top:10px;max-height:250px;overflow:auto}.msg{background:#002a1a;padding:8px;border-radius:10px;margin-bottom:6px;font-size:13px}.msg.general{background:#2a2500}.alerte{background:#3a0000;border:2px solid #ff1111;border-radius:12px;padding:12px;margin-top:10px;font-weight:bold}</style></head>
 <body>
-<div class="top"><h1>PN3C - CCO</h1><p>CENTRE DE CONTROLE - Pour la gloire de Jesus-Christ</p><p id="count">Chargement...</p></div>
-<div id="list"></div>
-<button class="btn" onclick="load()">ACTUALISER + ALARME</button>
+<header><h1>PN3C CCO 🛡️</h1><p>CENTRE DE COMMANDE • ABIDJAN • LIÉ À PN3C GÉNÉRAL</p><p style="color:#00ff88;font-weight:bold" id="statut">● EN ÉCOUTE DU GÉNÉRAL</p></header>
+<div class="card"><h2>🔑 CODE LIAISON - MÊME QUE PN3C</h2><input id="code" value="PN3C-ABIDJAN-001" oninput="localStorage.setItem('pn3c_code',this.value)"><button class="secondary" onclick="connecter()">🔗 CONNECTER AU GÉNÉRAL</button></div>
+<div class="card"><h2>🚨 ALERTES REÇUES DU GÉNÉRAL - EN DIRECT</h2><div id="alertes"><p>Aucune alerte. En attente...</p></div>
+<button onclick="repondre('✅ CCO : MISSION ACCEPTÉE - Agent en route dans 4 min')">✅ MISSION ACCEPTÉE</button>
+<button onclick="repondre('🚗 CCO : AGENT EN ROUTE - Position suivie')">🚗 AGENT EN ROUTE</button>
+<button onclick="repondre('🏁 CCO : MISSION TERMINÉE - Général en sécurité')">🏁 MISSION TERMINÉE</button>
+<button class="sos" onclick="repondre('🚨 CCO : RENFORT ENVOYÉ - Reste calme Général')">🚨 ENVOYER RENFORT</button>
+</div>
+<div class="card"><h2>💬 CHAT DIRECT AVEC LE GÉNÉRAL</h2><div class="chat" id="chat"></div><input id="msg" placeholder="Répondre au Général..."><button class="secondary" onclick="envoyerChat()">ENVOYER AU GÉNÉRAL</button></div>
+<div class="card"><h2>🧪 SIMULER DEPUIS LE CCO</h2><p>Tu peux aussi simuler une alerte CCO vers le Général pour tester l'autre sens.</p><button class="secondary" onclick="repondre('🧪 TEST CCO : Vérification liaison PN3C <-> CCO - Tu me reçois Général ?')">🧪 TESTER LIAISON CCO → GÉNÉRAL</button></div>
 <script>
-async function load(){
- let r=await fetch('https://pn3c-bunker-default-rtdb.firebaseio.com/alertes.json');
- let d=await r.json();
- let arr=Object.values(d||{}).sort((a,b)=>b.timestamp-a.timestamp);
- document.getElementById('count').innerText='EN DIRECT - '+arr.length+' ALERTES';
- document.getElementById('list').innerHTML=arr.map(a=>`
-  <div class="card"><b>${a.message}</b><br>${a.zone} - ${a.date}<br>GPS: ${a.lat}, ${a.lng}<br>
-  <a href="https://www.google.com/maps?q=${a.lat},${a.lng}" target="_blank">VOIR CARTE -></a></div>`).join('');
-}
-load(); setInterval(load,10000);
+let CODE=localStorage.getItem('pn3c_code')||'PN3C-ABIDJAN-001';document.getElementById('code').value=CODE;let last=0;
+function topic(){return 'pn3c-'+CODE.toLowerCase().replace(/[^a-z0-9-]/g,'-');}
+async function repondre(txt){await fetch('https://ntfy.sh/'+topic(),{method:'POST',body:'CCO: '+txt});ajouter('Toi (CCO)',txt);}
+function ajouter(q,t){document.getElementById('chat').innerHTML+='<div class=msg><b>'+q+' :</b> '+t+'</div>';}
+function envoyerChat(){let v=document.getElementById('msg').value;if(!v)return;repondre('💬 '+v);document.getElementById('msg').value='';}
+async function ecouter(){try{let r=await fetch('https://ntfy.sh/'+topic()+'/json?since='+last+'&poll=1');let txt=await r.text();for(let l of txt.trim().split('\n').filter(Boolean)){let j=JSON.parse(l);if(j.id)last=j.id;if(j.message&&j.message.startsWith('GENERAL:')){let m=j.message.replace('GENERAL: ','');ajouter('GÉNÉRAL',m);document.getElementById('alertes').innerHTML='<div class=alerte>🚨 '+m+'<br><small>'+new Date().toLocaleString('fr-FR')+'</small></div>'+document.getElementById('alertes').innerHTML;if(navigator.vibrate)navigator.vibrate([500,200,500,200,500]);}}}catch(e){}setTimeout(ecouter,3000);}
+function connecter(){CODE=document.getElementById('code').value;localStorage.setItem('pn3c_code',CODE);document.getElementById('statut').innerHTML='● EN ÉCOUTE - '+CODE;ecouter();}
+connecter();
 </script></body></html>
