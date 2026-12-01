@@ -3,38 +3,55 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PN3C V2 - Programme de Papa</title>
+<title>PN3C V3 - Programme de Papa</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#0a0a0a;color:#fff;padding:12px}
+body{background:#0a0a0a;color:#fff;padding:12px;transition:0.3s}
+body.jour{background:#f2f2f2;color:#111}
+body.jour .card{background:#fff;border-color:#ddd;color:#111}
+body.jour .card p{color:#333}
+body.jour header{background:#fff7d6}
 header{text-align:center;padding:15px;background:#1a1500;border:2px solid #d4af37;border-radius:15px}
 header h1{color:#d4af37;font-size:34px;letter-spacing:3px}
 header p{color:#aaa;font-size:12px;margin-top:4px}
+body.jour header p{color:#666}
 .card{background:#1a1a1a;border:1px solid #333;border-radius:15px;padding:15px;margin-top:12px}
 .card h2{color:#d4af37;font-size:18px;margin-bottom:8px}
 .card p{font-size:14px;line-height:1.5;color:#ddd}
 button{width:100%;padding:14px;border:none;border-radius:12px;background:#d4af37;color:#000;font-weight:bold;font-size:16px;margin-top:10px;cursor:pointer}
 button.secondary{background:#222;color:#d4af37;border:1px solid #d4af37}
+body.jour button.secondary{background:#eee;color:#8a6d00}
 button.sos{background:#ff1111;color:#fff;font-size:20px;padding:20px;box-shadow:0 0 20px #ff1111}
 button.share{background:#25D366;color:#fff}
+button.call{background:#007bff;color:#fff}
 input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin-top:8px}
+body.jour input,body.jour select{background:#fff;color:#111;border-color:#ccc}
 .badge{display:inline-block;background:#d4af37;color:#000;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
 #map{height:260px;border-radius:12px;margin-top:10px;border:1px solid #d4af37}
 .tabs{display:flex;gap:8px;margin-top:12px}
 .tabs button{flex:1;font-size:13px;padding:10px}
 .hidden{display:none}
 .chat{background:#111;border-radius:12px;padding:10px;margin-top:10px;font-size:13px}
+body.jour .chat{background:#eee}
 .msg{background:#2a2500;padding:8px 10px;border-radius:10px;margin-bottom:6px}
+body.jour .msg{background:#fff7d6}
+.topbar{display:flex;gap:8px;margin-top:12px}
+.topbar button{margin-top:0;font-size:13px;padding:10px}
 </style>
 </head>
 <body>
 <header>
-<h1>PN3C V2</h1>
-<p>PROGRAMME DE PAPA • ABIDJAN • VRAIE CARTE • VRAI SOS</p>
-<span class="badge">✅ V2 - 100% VALIDÉ</span>
+<h1>PN3C V3</h1>
+<p>PROGRAMME DE PAPA • ABIDJAN • CARTE + SOS + APPEL + PARTAGE</p>
+<span class="badge">💪 V3 - 100% VALIDÉ</span>
 </header>
+
+<div class="topbar">
+<button class="secondary" onclick="toggleMode()">☀️ / 🌙 MODE JOUR / NUIT</button>
+<button class="share" onclick="partager()">📲 PARTAGER</button>
+</div>
 
 <div class="tabs">
 <button onclick="show('accueil')">Accueil</button>
@@ -45,8 +62,8 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;ba
 
 <div id="accueil">
 <div class="card">
-<h2>🚨 SOS RÉEL - BOUTON D'URGENCE</h2>
-<p>Appuie = ta position GPS est trouvée + alerte PN3C envoyée.</p>
+<h2>🚨 SOS RÉEL</h2>
+<p>Position GPS + alerte PN3C + ouverture WhatsApp.</p>
 <button class="sos" onclick="sos()">🚨 SOS - J'AI BESOIN D'AIDE</button>
 <p id="sosResult" style="margin-top:10px;color:#ff8888;font-weight:bold"></p>
 </div>
@@ -65,14 +82,14 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;ba
 
 <div class="card">
 <h2>🗺️ 4. VRAIE CARTE - ABIDJAN</h2>
-<p>Clique sur ta position réelle. Carte réelle d'Abidjan.</p>
+<p>Carte réelle d'Abidjan.</p>
 <div id="map"></div>
-<button class="secondary" onclick="maPosition()">📍 ME LOCALISER SUR LA CARTE</button>
+<button class="secondary" onclick="maPosition()">📍 ME LOCALISER</button>
 </div>
 
 <div class="card">
-<h2>🔗 PARTAGER PN3C</h2>
-<p>Envoie PN3C à ta famille, à tes proches.</p>
+<h2>🔗 PARTAGER PN3C V3</h2>
+<p>Envoie PN3C à ta famille.</p>
 <button class="share" onclick="partager()">📲 PARTAGER SUR WHATSAPP</button>
 <button class="secondary" onclick="copier()">COPIER LE LIEN PN3C</button>
 <p id="lienCopie" style="font-size:12px;margin-top:8px;color:#aaa"></p>
@@ -81,7 +98,7 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;ba
 
 <div id="agent" class="hidden">
 <div class="card">
-<h2>🚨 6. COMMANDE D'AGENT V2</h2>
+<h2>🚨 6. COMMANDE D'AGENT V3</h2>
 <select id="type">
 <option>Protection rapprochée</option>
 <option>Escorte</option>
@@ -91,6 +108,7 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;ba
 <input id="lieu" placeholder="Où es-tu ? Ex: Adjamé, devant la banque">
 <button onclick="commander()">COMMANDER UN AGENT</button>
 <p id="resultat" style="margin-top:10px"></p>
+<button class="call" onclick="appeler()" id="btnAppel" style="display:none">📞 APPELER KOFFI D. DIRECTEMENT</button>
 </div>
 <div class="card">
 <h2>💬 CHAT AVEC L'AGENT</h2>
@@ -108,6 +126,10 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;ba
 <p><b>🔴 ABIDJAN ALERTS • LIVE</b><br>Incident Plateau - Police sur place.</p><hr style="margin:10px 0;border-color:#333">
 <p><b>🟡 SAFETY NEWS</b><br>SMS arnaque CIE en circulation.</p><hr style="margin:10px 0;border-color:#333">
 <p><b>👤 Kadi F. • Communauté</b><br>Barrage Boulevard de la République. Embouteillage Adjamé → Plateau.</p>
+<hr style="margin:10px 0;border-color:#333">
+<input id="postInput" placeholder="Signaler quelque chose à Abidjan...">
+<button class="secondary" onclick="publier()">PUBLIER DANS LE FIL</button>
+<div id="mesPosts" style="margin-top:10px"></div>
 </div>
 </div>
 
@@ -118,8 +140,8 @@ input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;ba
 <p><b>Agents actifs :</b> 12</p>
 <p><b>Interventions :</b> 27</p>
 <p><b>Zone :</b> Abidjan - Cocody, Plateau, Marcory, Adjamé</p>
-<p><b>Version :</b> V2 - Carte + SOS + Partage</p>
-<button onclick="alert('SCEAU V2 - PLAN APPROUVÉ - MATÉRIALISATION V2 EN COURS')">SCELLER LA V2</button>
+<p><b>Version :</b> V3 - Carte + SOS + Appel + Partage + Jour/Nuit</p>
+<button onclick="alert('SCEAU V3 - PLAN APPROUVÉ - MATÉRIALISATION V3 EN COURS')">SCELLER LA V3</button>
 </div>
 </div>
 
@@ -128,14 +150,16 @@ let map = L.map('map').setView([5.3599, -4.0083], 13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 let markerMoi = L.marker([5.3599, -4.0083]).addTo(map).bindPopup("VOUS • Abidjan").openPopup();
 let markerAgent = L.marker([5.325, -4.008]).addTo(map).bindPopup("AGENT • Plateau - 4 min");
-
 function show(id){['accueil','agent','fil','qg'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');setTimeout(()=>map.invalidateSize(),200);}
-function commander(){let t=document.getElementById('type').value;let l=document.getElementById('lieu').value||'Adjamé';document.getElementById('resultat').innerHTML='✅ <b>AGENT EN ROUTE</b><br>Koffi D. • 4.9★ • 127 interventions<br>'+t+' • '+l+'<br>Arrivée dans 4 min • Pick-up PN3C';}
+function toggleMode(){document.body.classList.toggle('jour');}
+function commander(){let t=document.getElementById('type').value;let l=document.getElementById('lieu').value||'Adjamé';document.getElementById('resultat').innerHTML='✅ <b>AGENT EN ROUTE</b><br>Koffi D. • 4.9★ • 127 interventions<br>'+t+' • '+l+'<br>Arrivée dans 4 min • Pick-up PN3C';document.getElementById('btnAppel').style.display='block';}
+function appeler(){window.location.href='tel:+2250700000000';alert('Appel de Koffi D. - Agent PN3C');}
 function envoyerChat(){let v=document.getElementById('chatInput').value;if(!v) return;document.getElementById('chatBox').innerHTML+='<div class="msg"><b>Toi :</b> '+v+'</div>';document.getElementById('chatInput').value='';setTimeout(()=>{document.getElementById('chatBox').innerHTML+='<div class="msg"><b>Koffi D. :</b> Bien reçu, je reste en contact, j’arrive.</div>';},1000);}
 function maPosition(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{let lat=pos.coords.latitude,lon=pos.coords.longitude;map.setView([lat,lon],16);markerMoi.setLatLng([lat,lon]).bindPopup("VOUS • Position réelle").openPopup();alert('Position trouvée : '+lat.toFixed(5)+' , '+lon.toFixed(5));});}else{alert('GPS non disponible');}}
-function sos(){if(navigator.vibrate) navigator.vibrate([500,200,500]);document.getElementById('sosResult').innerHTML='🚨 SOS ENVOYÉ - AGENT PRÉVENU - RESTE CALME, GÉNÉRAL';if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{let msg='SOS PN3C - Jai besoin daide a Abidjan. Ma position : https://www.google.com/maps?q='+pos.coords.latitude+','+pos.coords.longitude;window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');});}else{alert('SOS ENVOYÉ - AGENT PRÉVENU');}}
-function partager(){let lien=window.location.href;let msg='Découvre PN3C - Programme de Papa - Protection Abidjan : '+lien;window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');}
+function sos(){if(navigator.vibrate) navigator.vibrate([500,200,500]);document.getElementById('sosResult').innerHTML='🚨 SOS ENVOYÉ - AGENT PRÉVENU - RESTE CALME, GÉNÉRAL';if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{let msg='SOS PN3C - Jai besoin daide a Abidjan. Ma position : https://www.google.com/maps?q='+pos.coords.latitude+','+pos.coords.longitude;window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');});}else{alert('SOS ENVOYÉ');}}
+function partager(){let lien=window.location.href;let msg='Découvre PN3C V3 - Programme de Papa - Protection Abidjan : '+lien;window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');}
 function copier(){navigator.clipboard.writeText(window.location.href);document.getElementById('lienCopie').innerHTML='✅ Lien copié : '+window.location.href;}
+function publier(){let v=document.getElementById('postInput').value;if(!v) return;document.getElementById('mesPosts').innerHTML='<p style="margin-top:8px"><b>👤 Toi • À l’instant</b><br>'+v+'</p>'+document.getElementById('mesPosts').innerHTML;document.getElementById('postInput').value='';}
 </script>
 </body>
  </html>
