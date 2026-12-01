@@ -1,26 +1,202 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PN3C - GÉNÉRAL</title>
-<style>*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}body{background:#0a0a0a;color:#fff;padding:12px}header{text-align:center;padding:15px;background:#1a1500;border:2px solid #d4af37;border-radius:15px}header h1{color:#d4af37;font-size:30px}.card{background:#1a1a1a;border:1px solid #333;border-radius:15px;padding:15px;margin-top:12px}.card h2{color:#d4af37;font-size:17px}.card p{font-size:14px;color:#ddd;line-height:1.5}button{width:100%;padding:14px;border:none;border-radius:12px;background:#d4af37;color:#000;font-weight:bold;font-size:16px;margin-top:10px}button.secondary{background:#222;color:#d4af37;border:1px solid #d4af37}button.sos{background:#ff1111;color:#fff;font-size:20px;padding:20px}input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin-top:8px}.chat{background:#111;border-radius:12px;padding:10px;margin-top:10px;max-height:250px;overflow:auto}.msg{background:#2a2500;padding:8px;border-radius:10px;margin-bottom:6px;font-size:13px}.msg.cco{background:#002a1a}.ok{color:#00ff88;font-weight:bold}</style></head>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PN3C V8 COMBINÉ</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}
+body{background:#0a0a0a;color:#fff;padding:12px;padding-bottom:90px}
+header{text-align:center;padding:15px;background:#1a1500;border:2px solid #d4af37;border-radius:15px}
+header h1{color:#d4af37;font-size:28px}
+.menu{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+.menu button{flex:1;padding:11px;font-size:13px;background:#222;color:#fff;border:1px solid #444;border-radius:12px;font-weight:bold;cursor:pointer}
+.menu button.actif{background:#d4af37;color:#000;border-color:#d4af37}
+.card{background:#1a1a1a;border:1px solid #333;border-radius:15px;padding:15px;margin-top:12px}
+.card h2{color:#d4af37;font-size:16px}
+.card p{font-size:14px;color:#ddd;line-height:1.5}
+button{width:100%;padding:13px;border:none;border-radius:12px;background:#d4af37;color:#000;font-weight:bold;font-size:15px;margin-top:10px;cursor:pointer}
+button.secondary{background:#222;color:#d4af37;border:1px solid #d4af37}
+button.cco{background:#00ff88;color:#000}
+button.okBtn{background:#00aa55;color:#fff}
+input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin-top:8px}
+.hidden{display:none}
+.post{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin-top:10px}
+.chat{background:#111;border-radius:12px;padding:10px;margin-top:10px;max-height:280px;overflow:auto}
+.msg{background:#2a2500;padding:8px 10px;border-radius:10px;margin-bottom:6px;font-size:13px}
+.msg.cco{background:#002a1a}
+.msg.general{background:#2a2500}
+#map{height:250px;border-radius:12px;margin-top:10px;border:1px solid #d4af37}
+.badge{display:inline-block;background:#d4af37;color:#000;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
+.alerte-rouge{background:#3a0000;border:2px solid #ff1111;border-radius:12px;padding:12px;margin-top:10px;font-weight:bold}
+.topbar{display:flex;gap:8px;margin-top:12px}
+.topbar button{margin-top:0;font-size:13px;padding:10px}
+/* BOUTON ROUGE FLOTTANT */
+.sos-flottant{position:fixed;bottom:20px;right:20px;width:70px;height:70px;border-radius:50%;background:#ff1111;color:#fff;font-size:30px;border:3px solid #fff;box-shadow:0 0 25px #ff1111;z-index:9999;cursor:pointer;animation:pulse 1.5s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,17,17,0.7)}70%{box-shadow:0 0 0 15px rgba(255,17,17,0)}100%{box-shadow:0 0 0 0 rgba(255,17,17,0)}}
+.sos-flottant:active{transform:scale(0.9)}
+</style>
+</head>
 <body>
-<header><h1>PN3C 👑</h1><p>GÉNÉRAL • ABIDJAN • LIÉ À PN3C CCO</p><p class="ok" id="statut">● CONNECTÉ AU CCO</p></header>
-<div class="card"><h2>🔑 CODE LIAISON - MÊME SUR LES 2 APPLIS</h2><input id="code" value="PN3C-ABIDJAN-001" oninput="localStorage.setItem('pn3c_code',this.value)"><button class="secondary" onclick="connecter()">🔗 CONNECTER À PN3C CCO</button></div>
-<div class="card"><h2>🚨 SIMULER UNE ALERTE - ENVOI AU CCO</h2>
-<button class="sos" onclick="envoyer('🚨 SOS GÉNÉRAL - JAI BESOIN DAIDE - Position Abidjan')">🚨 SOS</button>
-<button onclick="envoyer('🛡️ BUNKER ACTIVÉ - Général en sécurité')">🛡️ BUNKER</button>
-<button onclick="envoyer('👁️ SENTINELLE - Mouvement suspect devant domicile')">👁️ SENTINELLE</button>
-<button onclick="envoyer('🚗 ESCORTE DEMANDÉE - Adjamé vers Plateau')">🚗 ESCORTE</button>
+
+<header>
+<h1>PN3C V8 👑🛡️</h1>
+<p>COMBINÉ • GÉNÉRAL + CCO + FIL + CHAT • SANS WHATSAPP</p>
+<span class="badge" id="badgeMode">MODE : GÉNÉRAL</span>
+<p style="color:#00ff88;font-weight:bold;margin-top:6px" id="statut">● CONNECTÉ - PN3C-ABIDJAN-001</p>
+</header>
+
+<div class="topbar">
+<button class="secondary" onclick="setMode('GENERAL')">👑 JE SUIS GÉNÉRAL</button>
+<button class="secondary" onclick="setMode('CCO')">🛡️ JE SUIS CCO</button>
+</div>
+
+<div class="card">
+<h2>🔑 CODE LIAISON - MÊME SUR LES 2 TÉLÉPHONES</h2>
+<input id="code" value="PN3C-ABIDJAN-001" oninput="sauverCode()">
+<button class="secondary" onclick="connecter()">🔗 CONNECTER LES 2 TÉLÉPHONES</button>
+</div>
+
+<!-- MENU -->
+<div class="menu">
+<button id="btn-accueil" class="actif" onclick="show('accueil')">🏠 ACCUEIL</button>
+<button id="btn-fil" onclick="show('fil')">📰 FIL</button>
+<button id="btn-chat" onclick="show('chat-page')">💬 CHAT</button>
+<button id="btn-carte" onclick="show('carte-page')">🗺️ CARTE</button>
+<button id="btn-cco" onclick="show('cco-page')">🛡️ CCO</button>
+</div>
+
+<!-- ACCUEIL -->
+<div id="accueil">
+<div class="card"><h2>🚨 COMMANDES RAPIDES - GÉNÉRAL</h2>
+<button onclick="envoyer('🚨 SOS GÉNÉRAL - JAI BESOIN DAIDE')">🚨 SOS - ENVOYER AU CCO</button>
+<button onclick="envoyer('🛡️ BUNKER ACTIVÉ - Général en sécurité')">🛡️ BUNKER ACTIVÉ</button>
+<button onclick="envoyer('👁️ SENTINELLE - Mouvement suspect')">👁️ SENTINELLE</button>
+<button onclick="envoyer('🚗 ESCORTE DEMANDÉE - Adjamé vers Plateau')">🚗 ESCORTE DEMANDÉE</button>
 <button class="secondary" onclick="envoyerPosition()">📍 ENVOYER MA POSITION GPS AU CCO</button>
-<p id="retour" style="margin-top:10px"></p></div>
-<div class="card"><h2>💬 CHAT DIRECT AVEC LE CCO</h2><div class="chat" id="chat"></div><input id="msg" placeholder="Écrire au CCO..."><button class="secondary" onclick="envoyerChat()">ENVOYER AU CCO</button></div>
-<div class="card"><h2>📥 RÉPONSES DU CCO</h2><p id="reponseCCO">En attente du CCO...</p></div>
+<p id="retourAccueil" style="margin-top:10px;color:#00ff88;font-weight:bold"></p></div>
+<div class="card"><h2>📥 DERNIÈRES RÉPONSES DU CCO / GÉNÉRAL</h2><div id="dernieres">En attente...</div></div>
+</div>
+
+<!-- FIL -->
+<div id="fil" class="hidden">
+<div class="card"><h2>📝 PUBLIER DANS LE FIL</h2>
+<input id="nom" value="Général">
+<select id="cat"><option>🔴 ALERTE</option><option>🟡 INFO</option><option>🟢 SÉCURITÉ</option><option>💬 COMMUNAUTÉ</option></select>
+<textarea id="texteFil" rows="2" placeholder="Ex: Inondations au carrefour 9kilo..."></textarea>
+<select id="zone"><option>Adjamé</option><option>Plateau</option><option>Cocody</option><option>Marcory</option><option>Yopougon</option><option>Abobo</option></select>
+<button onclick="publierFil()">📢 PUBLIER DANS LE FIL + CCO + CARTE</button></div>
+<div class="card"><h2>📰 FIL D'ACTUALITÉ - ABIDJAN</h2><div id="filBox"></div></div>
+</div>
+
+<!-- CHAT DANS LE MENU -->
+<div id="chat-page" class="hidden">
+<div class="card"><h2>💬 CHAT DIRECT - DANS LE MENU</h2>
+<p style="font-size:12px">C'est le chat du Test 1, maintenant rangé dans le Menu. Tout ce que tu envoies arrive sur l'autre téléphone.</p>
+<div class="chat" id="chatBox"></div>
+<input id="chatInput" placeholder="Écrire à l'autre téléphone...">
+<button class="secondary" onclick="envoyerChat()">ENVOYER EN DIRECT</button>
+<button class="secondary" onclick="envoyer('🧪 TEST CHAT - Tu me reçois ?')">🧪 TESTER LE CHAT</button></div>
+</div>
+
+<!-- CARTE -->
+<div id="carte-page" class="hidden">
+<div class="card"><h2>🗺️ CARTE DES ALERTES - ABIDJAN</h2><div id="map"></div><p style="font-size:12px;color:#aaa;margin-top:6px">🔴 Alerte - 🟡 Info - Chaque post du Fil apparaît ici.</p></div>
+</div>
+
+<!-- CCO -->
+<div id="cco-page" class="hidden">
+<div class="card"><h2>🛡️ CCO - RÉPONSES RAPIDES</h2>
+<p style="font-size:12px">Si tu es en mode CCO, utilise ces boutons pour répondre au Général.</p>
+<button class="cco" onclick="repondreCCO('✅ CCO : MISSION ACCEPTÉE - Agent en route dans 4 min')">✅ MISSION ACCEPTÉE</button>
+<button class="cco" onclick="repondreCCO('🚗 CCO : AGENT EN ROUTE - Position suivie')">🚗 AGENT EN ROUTE</button>
+<button class="okBtn" onclick="repondreCCO('🏁 CCO : MISSION TERMINÉE - Général en sécurité')">🏁 MISSION TERMINÉE</button>
+<button onclick="repondreCCO('🚨 CCO : RENFORT ENVOYÉ - Reste calme Général')" style="background:#ff1111;color:#fff">🚨 ENVOYER RENFORT</button>
+<button class="secondary" onclick="repondreCCO('🧪 TEST CCO : Liaison PN3C <-> CCO OK - Tu me reçois Général ?')">🧪 TESTER LIAISON CCO → GÉNÉRAL</button></div>
+<div class="card"><h2>🚨 ALERTES REÇUES - EN DIRECT</h2><div id="alertesCCO"><p>Aucune alerte. En attente...</p></div></div>
+</div>
+
+<!-- BOUTON ROUGE FLOTTANT SOS - TOUJOURS VISIBLE -->
+<button class="sos-flottant" onclick="sosFlottant()" title="SOS">🚨</button>
+
 <script>
-let CODE=localStorage.getItem('pn3c_code')||'PN3C-ABIDJAN-001';document.getElementById('code').value=CODE;let last=0;
+let map = L.map('map').setView([5.3599, -4.0083], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+let zones = {"Adjamé":[5.35,-4.008],"Plateau":[5.325,-4.008],"Cocody":[5.35,-3.98],"Marcory":[5.30,-4.0],"Yopougon":[5.33,-4.07],"Abobo":[5.42,-4.01]};
+let MODE = localStorage.getItem('pn3c_mode')||'GENERAL';
+let CODE = localStorage.getItem('pn3c_code')||'PN3C-ABIDJAN-001';
+document.getElementById('code').value=CODE;
+let last=0;
+let posts=[
+{nom:"Général",cat:"🔴 ALERTE",texte:"Inondations au carrefour 9kilo de la riviere zone à éviter",zone:"Adjamé",likes:1},
+{nom:"ABIDJAN ALERTS",cat:"🔴 ALERTE",texte:"Incident Plateau - Police sur place. Évitez la zone.",zone:"Plateau",likes:13},
+{nom:"SAFETY NEWS",cat:"🟡 INFO",texte:"SMS arnaque CIE en circulation. Ne cliquez pas.",zone:"Cocody",likes:8},
+{nom:"Kadi F.",cat:"💬 COMMUNAUTÉ",texte:"Barrage Boulevard de la République. Embouteillage Adjamé → Plateau.",zone:"Plateau",likes:15}
+];
+function sauverCode(){CODE=document.getElementById('code').value.trim()||'PN3C-ABIDJAN-001';localStorage.setItem('pn3c_code',CODE);}
 function topic(){return 'pn3c-'+CODE.toLowerCase().replace(/[^a-z0-9-]/g,'-');}
-async function envoyer(txt){await fetch('https://ntfy.sh/'+topic(),{method:'POST',body:'GENERAL: '+txt});ajouter('Toi (Général)',txt);document.getElementById('retour').innerHTML='<span class=ok>✅ Envoyé au CCO : '+txt+'</span>';}
-function ajouter(q,t){document.getElementById('chat').innerHTML+='<div class=msg><b>'+q+' :</b> '+t+'</div>';}
-function envoyerChat(){let v=document.getElementById('msg').value;if(!v)return;envoyer('💬 '+v);document.getElementById('msg').value='';}
-function envoyerPosition(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{envoyer('📍 POSITION GÉNÉRAL : https://www.google.com/maps?q='+p.coords.latitude+','+p.coords.longitude)});}else{envoyer('📍 POSITION DEMANDÉE - GPS non dispo');}}
-async function ecouter(){try{let r=await fetch('https://ntfy.sh/'+topic()+'/json?since='+last+'&poll=1');let txt=await r.text();for(let l of txt.trim().split('\n').filter(Boolean)){let j=JSON.parse(l);if(j.id)last=j.id;if(j.message&&j.message.startsWith('CCO:')){let m=j.message.replace('CCO: ','');ajouter('CCO',m);document.getElementById('reponseCCO').innerHTML='<b style=color:#00ff88>'+m+'</b>';if(navigator.vibrate)navigator.vibrate([500,200,500]);}}}catch(e){}setTimeout(ecouter,3000);}
-function connecter(){CODE=document.getElementById('code').value;localStorage.setItem('pn3c_code',CODE);document.getElementById('statut').innerHTML='● CONNECTÉ AU CCO - '+CODE;ecouter();}
-connecter();
-</script></body></html>
+function setMode(m){MODE=m;localStorage.setItem('pn3c_mode',m);document.getElementById('badgeMode').innerHTML='MODE : '+m;if(m=='CCO'){document.getElementById('nom').value='CCO';}else{document.getElementById('nom').value='Général';}}
+setMode(MODE);
+function show(id){
+  ['accueil','fil','chat-page','carte-page','cco-page'].forEach(x=>document.getElementById(x).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+  document.querySelectorAll('.menu button').forEach(b=>b.classList.remove('actif'));
+  let mapBtn={'accueil':'btn-accueil','fil':'btn-fil','chat-page':'btn-chat','carte-page':'btn-carte','cco-page':'btn-cco'};
+  document.getElementById(mapBtn[id]).classList.add('actif');
+  setTimeout(()=>map.invalidateSize(),200);
+}
+function ajouterChat(qui,txt){document.getElementById('chatBox').innerHTML+='<div class="msg"><b>'+qui+' :</b> '+txt+'</div>';document.getElementById('chatBox').scrollTop=9999;}
+async function envoyer(txt){
+  let payload = MODE+': '+txt;
+  try{await fetch('https://ntfy.sh/'+topic(),{method:'POST',body:payload});}catch(e){}
+  ajouterChat('Toi ('+MODE+')',txt);
+  document.getElementById('retourAccueil').innerHTML='✅ Envoyé : '+txt;
+  document.getElementById('dernieres').innerHTML='<div class="alerte-rouge">'+txt+'</div>';
+}
+function envoyerChat(){let v=document.getElementById('chatInput').value;if(!v)return;envoyer('💬 '+v);document.getElementById('chatInput').value='';}
+function repondreCCO(txt){envoyer(txt);}
+function envoyerPosition(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{envoyer('📍 POSITION '+MODE+' : https://www.google.com/maps?q='+p.coords.latitude+','+p.coords.longitude);});}else{envoyer('📍 POSITION DEMANDÉE');}}
+function sosFlottant(){
+  if(navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
+  if(confirm('🚨 ENVOYER SOS AU CCO / GÉNÉRAL ?')){
+    envoyer('🚨 SOS URGENT - BOUTON ROUGE FLOTTANT - JAI BESOIN DAIDE IMMÉDIATEMENT');
+    if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{envoyer('📍 POSITION SOS : https://www.google.com/maps?q='+p.coords.latitude+','+p.coords.longitude);});}
+    alert('🚨 SOS ENVOYÉ PAR LE BOUTON ROUGE !');
+  }
+}
+function afficherFil(){
+  let h=""; posts.forEach(function(p,i){ h+='<div class="post"><b>'+p.nom+'</b> - '+p.cat+' - 📍 '+p.zone+'<p>'+p.texte+'</p><button class="secondary" onclick="liker('+i+')">❤️ '+p.likes+' J’aime</button></div>'; });
+  document.getElementById('filBox').innerHTML=h;
+}
+function liker(i){posts[i].likes++;afficherFil();}
+function ajouterSurCarte(p){let c=zones[p.zone]||[5.3599,-4.0083];let couleur=p.cat.includes('ALERTE')?'red':p.cat.includes('INFO')?'orange':'green';L.circleMarker(c,{color:couleur,radius:12,fillOpacity:0.8}).addTo(map).bindPopup('<b>'+p.cat+'</b><br>'+p.texte+'<br>📍 '+p.zone+' - '+p.nom);}
+function publierFil(){
+  let t=document.getElementById('texteFil').value;if(!t){alert('Écris quelque chose');return;}
+  let p={nom:document.getElementById('nom').value||MODE,cat:document.getElementById('cat').value,texte:t,zone:document.getElementById('zone').value,likes:0};
+  posts.unshift(p);afficherFil();ajouterSurCarte(p);document.getElementById('texteFil').value='';
+  envoyer('🚨 FIL - '+p.cat+' à '+p.zone+' : '+p.texte);
+  alert('✅ Publié dans le Fil + Envoyé au CCO + Sur la carte !');
+}
+async function ecouter(){
+  try{
+    let r=await fetch('https://ntfy.sh/'+topic()+'/json?since='+last+'&poll=1');
+    let txt=await r.text();
+    for(let l of txt.trim().split('\n').filter(Boolean)){
+      let j=JSON.parse(l);if(j.id)last=j.id;
+      if(j.message && !j.message.startsWith(MODE+':')){
+        let m=j.message; ajouterChat('AUTRE TÉLÉPHONE',m);
+        document.getElementById('dernieres').innerHTML='<div class="alerte-rouge">'+m+'</div>';
+        document.getElementById('alertesCCO').innerHTML='<div class="alerte-rouge">🚨 '+m+'<br><small>'+new Date().toLocaleString('fr-FR')+'</small></div>'+document.getElementById('alertesCCO').innerHTML;
+        if(navigator.vibrate) navigator.vibrate([500,200,500]);
+      }
+    }
+  }catch(e){}
+  setTimeout(ecouter,3000);
+}
+function connecter(){sauverCode();document.getElementById('statut').innerHTML='● CONNECTÉ - '+CODE;ecouter();}
+posts.forEach(ajouterSurCarte);afficherFil();connecter();
+</script>
+</body>
+  </html>
