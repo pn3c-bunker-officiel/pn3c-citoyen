@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>PN3C FIL - Réseau Social</title>
+<style>*{margin:0;padding:0;box-sizing:border-box;font-family:Arial}body{background:#0a0a0a;color:#fff;padding:12px}header{text-align:center;padding:15px;background:#1a1500;border:2px solid #d4af37;border-radius:15px}header h1{color:#d4af37;font-size:28px}.card{background:#1a1a1a;border:1px solid #333;border-radius:15px;padding:15px;margin-top:12px}.card h2{color:#d4af37;font-size:16px}.card p{font-size:14px;color:#ddd;line-height:1.5}button{width:100%;padding:12px;border:none;border-radius:12px;background:#d4af37;color:#000;font-weight:bold;font-size:15px;margin-top:10px}button.secondary{background:#222;color:#d4af37;border:1px solid #d4af37}button.like{background:#222;color:#fff;border:1px solid #555;padding:8px;font-size:13px;width:auto;margin-right:6px}input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin-top:8px}.post{background:#111;border:1px solid #333;border-radius:12px;padding:12px;margin-top:10px}.post b{color:#d4af37}.actions{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.badge{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;font-weight:bold}.rouge{background:#ff1111;color:#fff}.jaune{background:#ffcc00;color:#000}.vert{background:#00aa55;color:#fff}.bleu{background:#007bff;color:#fff}</style></head>
+<body>
+<header><h1>PN3C FIL 📰</h1><p>RÉSEAU SOCIAL ABIDJAN • EN DIRECT • SANS WHATSAPP</p><p style="color:#00ff88;font-weight:bold" id="statut">● CONNECTÉ - PN3C-ABIDJAN-001</p></header>
+
+<div class="card"><h2>📝 PUBLIER DANS LE FIL</h2>
+<input id="nom" value="Général" placeholder="Ton nom">
+<select id="categorie"><option value="🔴 ALERTE">🔴 ALERTE - Danger</option><option value="🟡 INFO">🟡 INFO - Circulation / Info</option><option value="🟢 SÉCURITÉ">🟢 SÉCURITÉ - Conseil</option><option value="💬 COMMUNAUTÉ">💬 COMMUNAUTÉ - Message</option></select>
+<textarea id="texte" rows="2" placeholder="Qu'est-ce qui se passe à Abidjan ? Ex: Barrage à Adjamé..."></textarea>
+<button onclick="publier()">📢 PUBLIER DANS LE FIL</button>
+<button class="secondary" onclick="publierTest()">🧪 TESTER UN POST AUTO</button></div>
+
+<div class="card"><h2>🔍 FILTRE</h2>
+<div class="actions"><button class="like" onclick="filtrer('TOUT')">TOUT</button><button class="like" onclick="filtrer('ALERTE')">🔴 ALERTES</button><button class="like" onclick="filtrer('INFO')">🟡 INFOS</button><button class="like" onclick="filtrer('SÉCURITÉ')">🟢 SÉCURITÉ</button></div></div>
+
+<div class="card"><h2>📰 FIL D'ACTUALITÉ - ABIDJAN EN DIRECT</h2><div id="fil"></div></div>
+
+<script>
+let CODE='PN3C-ABIDJAN-001';let last=0;let filtre='TOUT';
+let posts=[
+{nom:'ABIDJAN ALERTS',cat:'🔴 ALERTE',texte:'Incident Plateau - Police sur place. Évitez la zone.',likes:12,heure:'15:00',comments:['Kadi F. : Merci pour linfo']},
+{nom:'SAFETY NEWS',cat:'🟡 INFO',texte:'SMS arnaque CIE en circulation. Ne cliquez pas.',likes:8,heure:'14:45',comments:[]},
+{nom:'Kadi F.',cat:'💬 COMMUNAUTÉ',texte:'Barrage Boulevard de la République. Embouteillage Adjamé → Plateau.',likes:15,heure:'14:30',comments:['Général : Bien reçu, merci Kadi']}
+];
+function afficher(){
+ let html='';
+ posts.forEach((p,i)=>{
+  if(filtre!='TOUT' && !p.cat.includes(filtre)) return;
+  let badge = p.cat.includes('ALERTE')?'rouge':p.cat.includes('INFO')?'jaune':p.cat.includes('SÉCURITÉ')?'vert':'bleu';
+  html+='<div class=post><b>'+p.nom+'</b> • '+p.heure+'<br><span class="badge '+badge+'">'+p.cat+'</span><p style="margin-top:6px">'+p.texte+'</p><div class=actions><button class=like onclick="liker('+i+')">❤️ '+p.likes+' J’aime</button><button class=like onclick="commenter('+i+')">💬 '+p.comments.length+' Commenter</button><button class=like onclick="partagerPost('+i+')">📲 Partager</button></div><div style="font-size:12px;color:#aaa;margin-top:6px">'+p.comments.map(c=>'<div>• '+c+'</div>').join('')+'</div></div>';
+ });
+ document.getElementById('fil').innerHTML=html||'<p>Aucun post dans ce filtre.</p>';
+}
+function liker(i){posts[i].likes++;afficher();}
+function commenter(i){let c=prompt('Ton commentaire :');if(c){posts[i].comments.push((document.getElementById('nom').value||'Toi')+' : '+c);afficher();}}
+function partagerPost(i){alert('Post partagé : '+posts[i].texte);}
+async function publier(){
+ let t=document.getElementById('texte').value;if(!t) return alert('Écris quelque chose');
+ let p={nom:document.getElementById('nom').value||'Général',cat:document.getElementById('categorie').value,texte:t,likes:0,heure:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),comments:[]};
+ posts.unshift(p);afficher();document.getElementById('texte').value='';
+ try{await fetch('https://ntfy.sh/pn3c-fil-abidjan-001',{method:'POST',body:'FIL: '+p.nom+' ['+p.cat+'] '+p.texte});}catch(e){}
+}
+function publierTest(){document.getElementById('texte').value='Test Fil PN3C - Liaison Général <-> CCO OK à Abidjan';publier();}
+function filtrer(f){filtre=f;afficher();}
+async function ecouter(){
+ try{let r=await fetch('https://ntfy.sh/pn3c-fil-abidjan-001/json?since='+last+'&poll=1');let txt=await r.text();
+ for(let l of txt.trim().split('\n').filter(Boolean)){let j=JSON.parse(l);if(j.id)last=j.id;if(j.message&&j.message.startsWith('FIL: ')){let m=j.message.replace('FIL: ','');let existe=posts.some(p=>p.texte==m.split('] ')[1]);if(!existe){let parts=m.split('] ');posts.unshift({nom:'Autre téléphone',cat:parts[0].split('[')[1]||'💬 COMMUNAUTÉ',texte:parts[1]||m,likes:0,heure:new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}),comments:[]});afficher();}}}}catch(e){}setTimeout(ecouter,3000);
+}
+afficher();ecouter();
+</script></body></html>
