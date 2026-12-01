@@ -3,169 +3,115 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PN3C V4 - Programme de Papa</title>
+<title>PN3C V5</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#0a0a0a;color:#fff;padding:12px;transition:0.3s}
-body.jour{background:#f2f2f2;color:#111}
-body.jour .card{background:#fff;border-color:#ddd;color:#111}
-body.jour .card p{color:#333}
-body.jour header{background:#fff7d6}
+body{background:#0a0a0a;color:#fff;padding:12px}
 header{text-align:center;padding:15px;background:#1a1500;border:2px solid #d4af37;border-radius:15px}
-header h1{color:#d4af37;font-size:34px;letter-spacing:3px}
-header p{color:#aaa;font-size:12px;margin-top:4px}
-body.jour header p{color:#666}
+header h1{color:#d4af37;font-size:32px;letter-spacing:3px}
 .card{background:#1a1a1a;border:1px solid #333;border-radius:15px;padding:15px;margin-top:12px}
-.card h2{color:#d4af37;font-size:18px;margin-bottom:8px}
+.card h2{color:#d4af37;font-size:17px;margin-bottom:8px}
 .card p{font-size:14px;line-height:1.5;color:#ddd}
 button{width:100%;padding:14px;border:none;border-radius:12px;background:#d4af37;color:#000;font-weight:bold;font-size:16px;margin-top:10px;cursor:pointer}
 button.secondary{background:#222;color:#d4af37;border:1px solid #d4af37}
-body.jour button.secondary{background:#eee;color:#8a6d00}
 button.sos{background:#ff1111;color:#fff;font-size:20px;padding:20px;box-shadow:0 0 20px #ff1111}
-button.share{background:#25D366;color:#fff}
-button.call{background:#007bff;color:#fff}
-button.wa{background:#25D366;color:#fff}
+button.agentBtn{background:#007bff;color:#fff}
+button.okBtn{background:#00aa55;color:#fff}
 input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #444;background:#111;color:#fff;margin-top:8px}
-body.jour input,body.jour select{background:#fff;color:#111;border-color:#ccc}
 .badge{display:inline-block;background:#d4af37;color:#000;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold}
-#map{height:260px;border-radius:12px;margin-top:10px;border:1px solid #d4af37}
+#map{height:240px;border-radius:12px;margin-top:10px;border:1px solid #d4af37}
 .tabs{display:flex;gap:8px;margin-top:12px}
 .tabs button{flex:1;font-size:13px;padding:10px}
 .hidden{display:none}
-.chat{background:#111;border-radius:12px;padding:10px;margin-top:10px;font-size:13px}
-body.jour .chat{background:#eee}
+.chat{background:#111;border-radius:12px;padding:10px;margin-top:10px;font-size:13px;max-height:250px;overflow:auto}
 .msg{background:#2a2500;padding:8px 10px;border-radius:10px;margin-bottom:6px}
-body.jour .msg{background:#fff7d6}
+.msg.agent{background:#002a1a}
 .topbar{display:flex;gap:8px;margin-top:12px}
 .topbar button{margin-top:0;font-size:13px;padding:10px}
-.histo{background:#111;border-radius:10px;padding:10px;margin-top:8px;font-size:13px;line-height:1.6}
-body.jour .histo{background:#eee}
-.small{font-size:12px;color:#aaa}
 </style>
 </head>
 <body>
 <header>
-<h1>PN3C V4</h1>
-<p>PROGRAMME DE PAPA • ABIDJAN • V4 - HISTORIQUE + WHATSAPP + NUMÉRO RÉEL</p>
-<span class="badge">💪 V4 - 100% VALIDÉ</span>
+<h1>PN3C V5</h1>
+<p>PROGRAMME DE PAPA • SANS WHATSAPP • 2 APPLIS EN DIRECT</p>
+<span class="badge" id="badgeMode">MODE : GÉNÉRAL</span>
 </header>
 
 <div class="topbar">
-<button class="secondary" onclick="toggleMode()">☀️ / 🌙 JOUR / NUIT</button>
-<button class="share" onclick="partager()">📲 PARTAGER</button>
+<button class="secondary" onclick="setMode('GENERAL')">👑 JE SUIS GÉNÉRAL</button>
+<button class="secondary" onclick="setMode('AGENT')">🛡️ JE SUIS AGENT</button>
+</div>
+
+<div class="card">
+<h2>🔑 CODE MISSION - À METTRE IDENTIQUE SUR LES 2 TÉLÉPHONES</h2>
+<p style="font-size:12px">Ex: PN3C-ABIDJAN-001. Les 2 téléphones doivent avoir le MÊME code pour se parler.</p>
+<input id="codeMission" value="PN3C-ABIDJAN-001" oninput="sauverCode()">
+<button class="secondary" onclick="connecter()">🔗 CONNECTER LES 2 APPLIS</button>
+<p id="statutConnexion" style="margin-top:8px;color:#00ff88;font-weight:bold">● En attente de connexion...</p>
 </div>
 
 <div class="tabs">
 <button onclick="show('accueil')">Accueil</button>
-<button onclick="show('agent')">Agent</button>
-<button onclick="show('fil')">Fil</button>
+<button onclick="show('agent')">Mission</button>
 <button onclick="show('qg')">QG</button>
 </div>
 
 <div id="accueil">
 <div class="card">
-<h2>🚨 SOS RÉEL V4</h2>
-<p>GPS + alerte + WhatsApp direct vers ton agent.</p>
-<button class="sos" onclick="sos()">🚨 SOS - J'AI BESOIN D'AIDE</button>
+<h2>🚨 SOS DIRECT PN3C - SANS WHATSAPP</h2>
+<p>Envoie SOS + GPS direct à l'autre téléphone.</p>
+<button class="sos" onclick="envoyerSOS()">🚨 SOS - J'AI BESOIN D'AIDE</button>
 <p id="sosResult" style="margin-top:10px;color:#ff8888;font-weight:bold"></p>
-<button class="wa" onclick="whatsappAgent()">💬 WHATSAPP DIRECT - AGENT</button>
 </div>
-
 <div class="card">
-<h2>🛡️ 1. BUNKER</h2>
-<p>Abri sécurisé PN3C - Abidjan. Protection 24h/24.</p>
-<button onclick="ajouterHisto('BUNKER ACTIVÉ');alert('BUNKER ACTIVÉ - Tu es en sécurité, Général')">ACTIVER BUNKER</button>
-</div>
-
-<div class="card">
-<h2>👁️ 2. SENTINELLE</h2>
-<p id="sentinelle">Statut : <b style="color:#00ff88">EN VEILLE • AUCUN DANGER</b></p>
-<button class="secondary" onclick="document.getElementById('sentinelle').innerHTML='Statut : <b style=color:#ff4444>⚠️ ALERTE TEST - AGENT PRÉVENU</b>';ajouterHisto('SENTINELLE - ALERTE TEST')">TESTER SENTINELLE</button>
-</div>
-
-<div class="card">
-<h2>🗺️ 4. VRAIE CARTE - ABIDJAN</h2>
-<p>Carte réelle d'Abidjan.</p>
+<h2>🗺️ CARTE ABIDJAN</h2>
 <div id="map"></div>
-<button class="secondary" onclick="maPosition()">📍 ME LOCALISER</button>
+<button class="secondary" onclick="maPosition()">📍 ME LOCALISER + ENVOYER MA POSITION À L'AGENT</button>
 </div>
-
 <div class="card">
-<h2>🔗 PARTAGER PN3C V4</h2>
-<button class="share" onclick="partager()">📲 PARTAGER SUR WHATSAPP</button>
-<button class="secondary" onclick="copier()">COPIER LE LIEN PN3C</button>
-<p id="lienCopie" style="font-size:12px;margin-top:8px;color:#aaa"></p>
+<h2>🛡️ BUNKER + SENTINELLE</h2>
+<button onclick="envoyerMsg('BUNKER ACTIVÉ - Je suis en sécurité');alert('BUNKER ACTIVÉ')">ACTIVER BUNKER</button>
+<button class="secondary" onclick="envoyerMsg('⚠️ ALERTE SENTINELLE - AGENT PRÉVENU');alert('SENTINELLE TESTÉE')">TESTER SENTINELLE</button>
 </div>
 </div>
 
 <div id="agent" class="hidden">
-<div class="card">
-<h2>⚙️ NUMÉRO RÉEL DE L'AGENT</h2>
-<p class="small">Change le numéro une fois, il sera utilisé pour Appel + WhatsApp + SOS.</p>
-<label style="font-size:13px">Nom de l'agent :</label>
-<input id="nomAgent" value="Koffi D." oninput="sauver()">
-<label style="font-size:13px">Numéro WhatsApp / Appel (ex: 2250700000000) :</label>
-<input id="numAgent" value="2250700000000" oninput="sauver()">
-<p id="numAffiche" style="margin-top:8px;color:#00ff88;font-weight:bold">Agent actuel : Koffi D. - +225 07 00 00 00 00</p>
-<button class="secondary" onclick="resetNum()">RÉINITIALISER NUMÉRO</button>
-</div>
-
-<div class="card">
-<h2>🚨 6. COMMANDE D'AGENT V4</h2>
-<select id="type">
-<option>Protection rapprochée</option>
-<option>Escorte</option>
-<option>Surveillance domicile</option>
-<option>Urgence SOS</option>
-</select>
-<input id="lieu" placeholder="Où es-tu ? Ex: Adjamé, devant la banque">
-<button onclick="commander()">COMMANDER UN AGENT</button>
+<div class="card" id="carteGeneral">
+<h2>👑 VUE GÉNÉRAL - COMMANDER</h2>
+<input id="lieu" placeholder="Où es-tu ? Ex: Adjamé">
+<select id="type"><option>Protection rapprochée</option><option>Escorte</option><option>Urgence SOS</option></select>
+<button onclick="commanderMission()">COMMANDER UN AGENT - ENVOI DIRECT</button>
 <p id="resultat" style="margin-top:10px"></p>
-<button class="call" onclick="appeler()" id="btnAppel" style="display:none">📞 APPELER L'AGENT DIRECTEMENT</button>
-<button class="wa" onclick="whatsappAgent()" id="btnWA" style="display:none">💬 WHATSAPP DIRECT - AGENT</button>
 </div>
-
+<div class="card" id="carteAgent">
+<h2>🛡️ VUE AGENT - MISSION REÇUE</h2>
+<p id="missionRecue">Aucune mission pour le moment. Reste en attente, Général va envoyer.</p>
+<button class="okBtn" onclick="repondre('✅ MISSION ACCEPTÉE - Jarrive dans 4 min')">✅ J'ACCEPTE LA MISSION</button>
+<button class="agentBtn" onclick="repondre('🚗 JE SUIS EN ROUTE - Position GPS envoyée')">🚗 JE SUIS EN ROUTE</button>
+<button class="secondary" onclick="repondre('🏁 MISSION TERMINÉE - Général en sécurité')">🏁 MISSION TERMINÉE</button>
+</div>
 <div class="card">
-<h2>💬 CHAT AVEC L'AGENT</h2>
-<div class="chat" id="chatBox">
-<div class="msg"><b>Koffi D. :</b> Je suis à 300m, j'arrive dans 4 min. Veste PN3C noire.</div>
-</div>
-<input id="chatInput" placeholder="Écrire un message...">
-<button class="secondary" onclick="envoyerChat()">ENVOYER</button>
-</div>
-</div>
-
-<div id="fil" class="hidden">
-<div class="card">
-<h2>📰 7. FIL D'ACTUALITÉ</h2>
-<p><b>🔴 ABIDJAN ALERTS • LIVE</b><br>Incident Plateau - Police sur place.</p><hr style="margin:10px 0;border-color:#333">
-<p><b>🟡 SAFETY NEWS</b><br>SMS arnaque CIE en circulation.</p><hr style="margin:10px 0;border-color:#333">
-<p><b>👤 Kadi F. • Communauté</b><br>Barrage Boulevard de la République. Embouteillage Adjamé → Plateau.</p>
-<hr style="margin:10px 0;border-color:#333">
-<input id="postInput" placeholder="Signaler quelque chose à Abidjan...">
-<button class="secondary" onclick="publier()">PUBLIER DANS LE FIL</button>
-<div id="mesPosts" style="margin-top:10px"></div>
+<h2>💬 CHAT DIRECT PN3C - SANS WHATSAPP</h2>
+<div class="chat" id="chatBox"></div>
+<input id="chatInput" placeholder="Écrire à l'autre téléphone...">
+<button class="secondary" onclick="envoyerChat()">ENVOYER EN DIRECT</button>
 </div>
 </div>
 
 <div id="qg" class="hidden">
 <div class="card">
-<h2>⭐ 5. QG DU MARÉCHAL</h2>
-<p><b>Général :</b> Commandant PN3C</p>
-<p><b>Agents actifs :</b> 12</p>
-<p><b>Interventions :</b> <span id="compteur">27</span></p>
-<p><b>Zone :</b> Abidjan - Cocody, Plateau, Marcory, Adjamé</p>
-<p><b>Version :</b> V4 - Historique + WhatsApp + Numéro réel</p>
-<button onclick="alert('SCEAU V4 - PLAN APPROUVÉ - MATÉRIALISATION V4 EN COURS');ajouterHisto('QG - PLAN V4 SCELLÉ')">SCELLER LA V4</button>
+<h2>⭐ QG DU MARÉCHAL - V5</h2>
+<p><b>Mode :</b> <span id="qgMode">GÉNÉRAL</span></p>
+<p><b>Code Mission :</b> <span id="qgCode">PN3C-ABIDJAN-001</span></p>
+<p><b>Messages échangés :</b> <span id="compteurMsg">0</span></p>
+<button onclick="alert('SCEAU V5 - SANS WHATSAPP - VALIDÉ');envoyerMsg('⭐ PLAN V5 SCELLÉ PAR LE GÉNÉRAL')">SCELLER LA V5</button>
 </div>
-
 <div class="card">
-<h2>📜 HISTORIQUE DES INTERVENTIONS</h2>
-<p class="small">Tout ce que tu fais dans PN3C est enregistré ici, même si tu fermes l'app.</p>
-<div id="historique"></div>
-<button class="secondary" onclick="effacerHisto()">EFFACER L'HISTORIQUE</button>
+<h2>📲 INSTALLER PN3C COMME VRAIE APPLI</h2>
+<p>Sur chaque téléphone :<br>1. Ouvre dans Chrome<br>2. Menu ⋮ > Ajouter à l'écran d'accueil<br>3. PN3C apparaît comme une appli, sans barre navigateur.</p>
+<button class="secondary" onclick="alert('Sur Chrome : Menu ⋮ > Ajouter à lécran daccueil > Installer')">VOIR COMMENT INSTALLER</button>
 </div>
 </div>
 
@@ -173,69 +119,39 @@ body.jour .histo{background:#eee}
 let map = L.map('map').setView([5.3599, -4.0083], 13);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
 let markerMoi = L.marker([5.3599, -4.0083]).addTo(map).bindPopup("VOUS • Abidjan").openPopup();
-let markerAgent = L.marker([5.325, -4.008]).addTo(map).bindPopup("AGENT • Plateau - 4 min");
-
-function getNom(){return localStorage.getItem('pn3c_nom')||'Koffi D.';}
-function getNum(){return localStorage.getItem('pn3c_num')||'2250700000000';}
-function sauver(){
-  localStorage.setItem('pn3c_nom', document.getElementById('nomAgent').value);
-  localStorage.setItem('pn3c_num', document.getElementById('numAgent').value);
-  majNum();
+let MODE = localStorage.getItem('pn3c_mode')||'GENERAL';
+let CODE = localStorage.getItem('pn3c_code')||'PN3C-ABIDJAN-001';
+let lastId = 0;
+let compteur = 0;
+document.getElementById('codeMission').value = CODE;
+function sauverCode(){CODE=document.getElementById('codeMission').value.trim()||'PN3C-ABIDJAN-001';localStorage.setItem('pn3c_code',CODE);document.getElementById('qgCode').innerHTML=CODE;}
+function setMode(m){MODE=m;localStorage.setItem('pn3c_mode',m);document.getElementById('badgeMode').innerHTML='MODE : '+m;document.getElementById('qgMode').innerHTML=m;if(m=='AGENT'){document.getElementById('carteGeneral').style.display='none';document.getElementById('carteAgent').style.display='block';}else{document.getElementById('carteGeneral').style.display='block';document.getElementById('carteAgent').style.display='none';}}
+setMode(MODE);
+function topic(){return 'pn3c-'+CODE.toLowerCase().replace(/[^a-z0-9-]/g,'-');}
+async function envoyerMsg(texte){
+  let payload = MODE+': '+texte;
+  try{await fetch('https://ntfy.sh/'+topic(),{method:'POST',body:payload});}catch(e){}
+  ajouterChat('Toi ('+MODE+')',texte);
+  compteur++;document.getElementById('compteurMsg').innerHTML=compteur;
 }
-function majNum(){
-  document.getElementById('nomAgent').value = getNom();
-  document.getElementById('numAgent').value = getNum();
-  document.getElementById('numAffiche').innerHTML = 'Agent actuel : '+getNom()+' - +'+getNum();
+function ajouterChat(qui,txt){document.getElementById('chatBox').innerHTML+='<div class="msg"><b>'+qui+' :</b> '+txt+'</div>';document.getElementById('chatBox').scrollTop=9999;}
+async function recevoir(){
+  try{
+    let r = await fetch('https://ntfy.sh/'+topic()+'/json?since='+lastId+'&poll=1');
+    let txt = await r.text();
+    let lignes = txt.trim().split('\n').filter(Boolean);
+    for(let l of lignes){let j=JSON.parse(l);if(j.id) lastId=j.id;if(j.message && !j.message.startsWith(MODE+':')){ajouterChat('AUTRE TÉLÉPHONE',j.message);if(j.message.includes('MISSION')||j.message.includes('SOS')){document.getElementById('missionRecue').innerHTML='<b style=color:#00ff88>'+j.message+'</b>';if(navigator.vibrate) navigator.vibrate([500,200,500]);}}}}
+  }catch(e){}
+  setTimeout(recevoir,3000);
 }
-function resetNum(){localStorage.removeItem('pn3c_nom');localStorage.removeItem('pn3c_num');majNum();alert('Numéro réinitialisé');}
-majNum();
-
-function show(id){['accueil','agent','fil','qg'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');setTimeout(()=>map.invalidateSize(),200);afficherHisto();}
-function toggleMode(){document.body.classList.toggle('jour');}
-function commander(){
-  let t=document.getElementById('type').value;
-  let l=document.getElementById('lieu').value||'Adjamé';
-  document.getElementById('resultat').innerHTML='✅ <b>AGENT EN ROUTE</b><br>'+getNom()+' • 4.9★ • 127 interventions<br>'+t+' • '+l+'<br>Arrivée dans 4 min • Pick-up PN3C';
-  document.getElementById('btnAppel').style.display='block';
-  document.getElementById('btnWA').style.display='block';
-  ajouterHisto('AGENT COMMANDÉ - '+t+' à '+l+' - '+getNom());
-}
-function appeler(){ajouterHisto('APPEL - '+getNom());window.location.href='tel:+'+getNum();}
-function whatsappAgent(){
-  let msg='Bonjour '+getNom()+', c’est le Général PN3C. J’ai besoin d’aide à Abidjan. Ma position : '+window.location.href;
-  window.open('https://wa.me/'+getNum()+'?text='+encodeURIComponent(msg),'_blank');
-  ajouterHisto('WHATSAPP - Message à '+getNom());
-}
-function envoyerChat(){let v=document.getElementById('chatInput').value;if(!v) return;document.getElementById('chatBox').innerHTML+='<div class="msg"><b>Toi :</b> '+v+'</div>';document.getElementById('chatInput').value='';setTimeout(()=>{document.getElementById('chatBox').innerHTML+='<div class="msg"><b>'+getNom()+' :</b> Bien reçu, je reste en contact, j’arrive.</div>';},1000);}
-function maPosition(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{let lat=pos.coords.latitude,lon=pos.coords.longitude;map.setView([lat,lon],16);markerMoi.setLatLng([lat,lon]).bindPopup("VOUS • Position réelle").openPopup();alert('Position trouvée : '+lat.toFixed(5)+' , '+lon.toFixed(5));});}else{alert('GPS non disponible');}}
-function sos(){
-  if(navigator.vibrate) navigator.vibrate([500,200,500]);
-  document.getElementById('sosResult').innerHTML='🚨 SOS ENVOYÉ - AGENT PRÉVENU - RESTE CALME, GÉNÉRAL';
-  ajouterHisto('SOS ENVOYÉ - '+getNom()+' prévenu');
-  if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{let msg='SOS PN3C - Jai besoin daide a Abidjan. Ma position : https://www.google.com/maps?q='+pos.coords.latitude+','+pos.coords.longitude;window.open('https://wa.me/'+getNum()+'?text='+encodeURIComponent(msg),'_blank');});}
-}
-function partager(){let lien=window.location.href;let msg='Découvre PN3C V4 - Programme de Papa - Protection Abidjan : '+lien;window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank');}
-function copier(){navigator.clipboard.writeText(window.location.href);document.getElementById('lienCopie').innerHTML='✅ Lien copié : '+window.location.href;}
-function publier(){let v=document.getElementById('postInput').value;if(!v) return;document.getElementById('mesPosts').innerHTML='<p style="margin-top:8px"><b>👤 Toi • À l’instant</b><br>'+v+'</p>'+document.getElementById('mesPosts').innerHTML;document.getElementById('postInput').value='';ajouterHisto('FIL - Publié : '+v);}
-function ajouterHisto(txt){
-  let h = JSON.parse(localStorage.getItem('pn3c_histo')||'[]');
-  let date = new Date().toLocaleString('fr-FR');
-  h.unshift(date+' - '+txt);
-  localStorage.setItem('pn3c_histo', JSON.stringify(h.slice(0,50)));
-  let c = parseInt(localStorage.getItem('pn3c_compteur')||'27')+1;
-  localStorage.setItem('pn3c_compteur', c);
-  document.getElementById('compteur').innerHTML = c;
-  afficherHisto();
-}
-function afficherHisto(){
-  let h = JSON.parse(localStorage.getItem('pn3c_histo')||'[]');
-  let c = localStorage.getItem('pn3c_compteur')||'27';
-  document.getElementById('compteur').innerHTML = c;
-  if(h.length==0){document.getElementById('historique').innerHTML='<p class="small">Aucune intervention pour le moment. Teste SOS ou commande un agent.</p>';return;}
-  document.getElementById('historique').innerHTML = h.map(x=>'<div class="histo">• '+x+'</div>').join('');
-}
-function effacerHisto(){localStorage.removeItem('pn3c_histo');localStorage.setItem('pn3c_compteur','27');afficherHisto();}
-afficherHisto();
+function connecter(){sauverCode();document.getElementById('statutConnexion').innerHTML='● CONNECTÉ - Code '+CODE+' - Les 2 téléphones se parlent maintenant';envoyerMsg('🔗 '+MODE+' CONNECTÉ - Code '+CODE);recevoir();}
+function show(id){['accueil','agent','qg'].forEach(x=>document.getElementById(x).classList.add('hidden'));document.getElementById(id).classList.remove('hidden');setTimeout(()=>map.invalidateSize(),200);}
+function commanderMission(){let l=document.getElementById('lieu').value||'Adjamé';let t=document.getElementById('type').value;document.getElementById('resultat').innerHTML='✅ MISSION ENVOYÉE À LAGENT - '+t+' à '+l;envoyerMsg('🚨 MISSION - '+t+' à '+l+' - Réponds JACCEPTE');}
+function repondre(txt){envoyerMsg(txt);alert(txt);}
+function envoyerChat(){let v=document.getElementById('chatInput').value;if(!v) return;envoyerMsg(v);document.getElementById('chatInput').value='';}
+function envoyerSOS(){if(navigator.vibrate) navigator.vibrate([500,200,500]);document.getElementById('sosResult').innerHTML='🚨 SOS ENVOYÉ EN DIRECT - SANS WHATSAPP';if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{envoyerMsg('🚨 SOS GÉNÉRAL - Position : https://www.google.com/maps?q='+pos.coords.latitude+','+pos.coords.longitude);});}else{envoyerMsg('🚨 SOS GÉNÉRAL - Aide demandée');}}
+function maPosition(){if(navigator.geolocation){navigator.geolocation.getCurrentPosition(pos=>{map.setView([pos.coords.latitude,pos.coords.longitude],16);markerMoi.setLatLng([pos.coords.latitude,pos.coords.longitude]).bindPopup("VOUS").openPopup();envoyerMsg('📍 MA POSITION : https://www.google.com/maps?q='+pos.coords.latitude+','+pos.coords.longitude);alert('Position envoyée à lautre téléphone');});}}
+connecter();
 </script>
 </body>
- </html>
+                                                                          </html>
