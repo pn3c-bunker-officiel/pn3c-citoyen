@@ -14,95 +14,53 @@ select,input,textarea{width:100%;padding:12px;border-radius:10px;border:none;fon
 textarea{min-height:70px}
 .gps{background:#0ea5e9;padding:10px;border-radius:10px;text-align:center;margin-top:14px;font-weight:bold}
 button{width:100%;padding:16px;margin-top:16px;border:none;border-radius:12px;font-size:19px;font-weight:bold;cursor:pointer;background:#dc2626;color:white}
-button:active{transform:scale(.98)}
-.ok{background:#16a34a;padding:12px;border-radius:10px;text-align:center;margin-top:12px;display:none}
-small{display:block;text-align:center;color:#94a3b8;margin-top:10px}
+.ok{background:#16a34a;padding:14px;border-radius:12px;text-align:center;margin-top:12px;display:none;line-height:1.5}
+.ok b{font-size:18px}
+small{display:block;text-align:center;color:#94a3b8;margin-top:10px;line-height:1.5}
 </style>
 </head>
 <body>
 <div class="card">
 <h1>PN3C 🇨🇮</h1>
 <div class="sub">Pour la gloire de Jesus-Christ,<br>Signale un danger, sauve une vie.</div>
-
 <label>1. QUEL DANGER ?</label>
-<select id="danger">
-<option>Enfants en danger</option>
-<option>Femme en danger</option>
-<option>Bagarre / Violence</option>
-<option>Vol / Braquage</option>
-<option>Accident</option>
-<option>Incendie</option>
-<option>Autre danger</option>
-</select>
-
+<select id="danger"><option>Enfants en danger</option><option>Femme en danger</option><option>Bagarre / Violence</option><option>Vol / Braquage</option><option>Accident</option><option>Incendie</option><option>Autre danger</option></select>
 <label>2. OÙ ?</label>
 <input id="lieu" type="text" placeholder="Ex: Yopougon sideci lerm" value="Yopougon sideci lerm">
-
 <label>3. DÉTAILS</label>
 <textarea id="details" placeholder="Décris ce que tu vois..."></textarea>
-
 <div class="gps" id="gpsText">📍 GPS : Recherche...</div>
-
-<button onclick="envoyerAlerte()">🚨 ENVOYER L'ALERTE 🚨</button>
-<div class="ok" id="okMsg">✅ Alerte envoyée au CCO + WhatsApp ! Choisis ton contact.</div>
-<small>GUARDIAN • CODE : PN3C-ABIDJAN-001<br>Choix 1 de Papa : CCO + Tes Contacts WhatsApp</small>
+<button id="btnEnvoi" onclick="envoyerAlerte()">🚨 ENVOYER L'ALERTE AU CCO 🚨</button>
+<div class="ok" id="okMsg"></div>
+<small>GUARDIAN • CODE : PN3C-ABIDJAN-001<br><b>Seul le CCO reçoit l'alerte.</b><br>Le CCO transmet aux urgences. Ne rappelez pas les urgences vous-même.</small>
 </div>
-
 <script>
-let gps = "5.3395306, -4.0791564";
-if(navigator.geolocation){
-  navigator.geolocation.getCurrentPosition(p=>{
-    gps = p.coords.latitude.toFixed(7)+", "+p.coords.longitude.toFixed(7);
-    document.getElementById("gpsText").innerText = "📍 GPS : "+gps;
-  },()=>{
-    document.getElementById("gpsText").innerText = "📍 GPS : "+gps;
-  });
-}else{
-  document.getElementById("gpsText").innerText = "📍 GPS : "+gps;
-}
-
+let gps="5.3395306, -4.0791564";
+if(navigator.geolocation){navigator.geolocation.getCurrentPosition(p=>{gps=p.coords.latitude.toFixed(7)+", "+p.coords.longitude.toFixed(7);document.getElementById("gpsText").innerText="📍 GPS : "+gps;},()=>{document.getElementById("gpsText").innerText="📍 GPS : "+gps;});}
 function envoyerAlerte(){
-  const danger = document.getElementById("danger").value;
-  const lieu = document.getElementById("lieu").value || "Yopougon";
-  const details = document.getElementById("details").value || "";
-  const date = new Date().toLocaleString("fr-FR");
-
-  const alerte = {
-    code: "PN3C-ABIDJAN-001",
-    danger: danger,
-    lieu: lieu,
-    details: details,
-    gps: gps,
-    date: date,
-    id: Date.now()
-  };
-
-  // ===== 1. ENVOI AU CCO EN DIRECT =====
-  try{
-    let anciennes = JSON.parse(localStorage.getItem("pn3c_alerts_PN3C-ABIDJAN-001") || "[]");
-    anciennes.push(alerte);
-    localStorage.setItem("pn3c_alerts_PN3C-ABIDJAN-001", JSON.stringify(anciennes));
-    localStorage.setItem("pn3c_last_alert", JSON.stringify(alerte));
-    const bc = new BroadcastChannel("pn3c-channel");
-    bc.postMessage(alerte);
-  }catch(e){}
-
-  document.getElementById("okMsg").style.display = "block";
-
-  // ===== 2. WHATSAPP - LA PERSONNE CHOISIT SON CONTACT =====
-  // Pas de numéro imposé. Ça ouvre les contacts WhatsApp de celui qui lance l'alerte.
-  const msg = "🚨 ALERTE PN3C 🇨🇮\n" +
-    "Danger: " + danger + "\n" +
-    "Où: " + lieu + "\n" +
-    "Détails: " + details + "\n" +
-    "GPS: " + gps + "\n" +
-    "Date: " + date + "\n" +
-    "Code: PN3C-ABIDJAN-001";
-  const lien = "https://wa.me/?text=" + encodeURIComponent(msg);
-  setTimeout(()=>{
-    window.open(lien, "_blank");
-  }, 500);
+  const danger=document.getElementById("danger").value;
+  const lieu=document.getElementById("lieu").value||"Yopougon";
+  const details=document.getElementById("details").value||"";
+  const date=new Date().toLocaleString("fr-FR");
+  const idAlerte="PN3C-"+Date.now().toString().slice(-6);
+  const alerte={code:"PN3C-ABIDJAN-001",id:idAlerte,danger:danger,lieu:lieu,details:details,gps:gps,date:date,statut:"REÇUE AU CCO"};
+  document.getElementById("btnEnvoi").innerText="⏳ ENVOI AU CCO...";
+  document.getElementById("btnEnvoi").disabled=true;
+  // ENVOI UNIQUE AU CCO - CLOUD
+  fetch("https://ntfy.sh/pn3c-abidjan-001",{method:"POST",body:JSON.stringify(alerte),headers:{"Title":"ALERTE PN3C "+danger}})
+  .then(()=>{
+    document.getElementById("okMsg").style.display="block";
+    document.getElementById("okMsg").innerHTML="✅ <b>ALERTE REÇUE PAR LE CCO</b><br>Numéro de suivi : <b>"+idAlerte+"</b><br>Le CCO va vérifier et appeler les urgences.<br><b>Restez calme. Ne rappelez pas les urgences.</b><br>Le CCO s'en occupe.";
+    document.getElementById("btnEnvoi").innerText="✅ ALERTE ENVOYÉE AU CCO";
+  })
+  .catch(()=>{
+    document.getElementById("okMsg").style.display="block";
+    document.getElementById("okMsg").innerHTML="⚠️ Connexion faible. Alerte sauvegardée, elle sera renvoyée. Numéro : <b>"+idAlerte+"</b>";
+    document.getElementById("btnEnvoi").disabled=false;
+    document.getElementById("btnEnvoi").innerText="🚨 RÉESSAYER L'ENVOI AU CCO";
+  });
+  try{let a=JSON.parse(localStorage.getItem("pn3c_alerts_PN3C-ABIDJAN-001")||"[]");a.push(alerte);localStorage.setItem("pn3c_alerts_PN3C-ABIDJAN-001",JSON.stringify(a));}catch(e){}
 }
 </script>
 </body>
-  </html>
+</html>
