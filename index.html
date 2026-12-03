@@ -3,55 +3,63 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="color-scheme" content="light only">
+<meta name="color-scheme" content="light">
 <title>PN3C - Alerte Citoyenne</title>
 <style>
-:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f8fafc !important;color:#0f172a;padding:0}
-.top{background:#fff;padding:14px;text-align:center;border-bottom:3px solid #f97316}.top b{font-size:20px;color:#16a34a}
-.card{background:#fff !important;max-width:560px;margin:14px auto;padding:16px;border-radius:18px;border:1px solid #e2e8f0}
-h3{margin:14px 0 6px;font-size:14px;text-transform:uppercase}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.opt{border:2px solid #e2e8f0;background:#fff !important;border-radius:14px;padding:12px;text-align:center;cursor:pointer;font-weight:bold}.opt.active{border-color:#dc2626;background:#fef2f2 !important}
-label{font-weight:bold;font-size:13px;display:block;margin-top:12px}input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #cbd5e1 !important;background:#fff !important;color:#0f172a !important;font-size:15px;margin-top:5px}
-.btn{width:100%;padding:16px;border:none;border-radius:14px;font-weight:bold;font-size:17px;background:#dc2626;color:white;margin-top:16px;cursor:pointer}.btn2{width:100%;padding:12px;border-radius:12px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:bold;margin-top:8px;cursor:pointer}
-.ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:14px;border-radius:12px;text-align:center;font-weight:bold;display:none;margin-top:12px;font-size:15px}
+@media (prefers-color-scheme: dark){ :root{color-scheme:light} html,body{background:#f8fafc !important} }
+*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#f8fafc;color:#0f172a;padding:0}
+.top{background:#fff;padding:16px;text-align:center;border-bottom:4px solid #f97316}
+.top .logo{font-size:28px;font-weight:900;color:#16a34a;letter-spacing:1px}.top .logo i{color:#f97316;font-style:normal}
+.top small{color:#64748b;font-size:12px;font-weight:bold;letter-spacing:.5px}
+.hero{background:#0f172a;color:#fff;padding:20px 16px;text-align:center}
+.hero h1{margin:0;font-size:24px}.hero p{margin:8px 0 0;color:#cbd5e1;font-size:14px;line-height:1.5}
+.hero .badge{display:inline-block;background:#dc2626;color:#fff;padding:6px 12px;border-radius:20px;font-size:12px;font-weight:900;margin-top:12px}
+.card{background:#fff;max-width:520px;margin:-10px auto 14px;padding:18px;border-radius:22px;box-shadow:0 10px 30px rgba(0,0,0,.12);position:relative}
+.sosBig{text-align:center;margin:6px 0 14px}.sosBig .circle{width:96px;height:96px;background:#dc2626;color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;margin:0 auto;box-shadow:0 8px 20px rgba(220,38,38,.35);border:5px solid #fee2e2}.sosBig p{font-weight:900;margin:10px 0 0;font-size:16px}.sosBig small{color:#64748b;font-size:13px}
+h3{font-size:12px;letter-spacing:1px;color:#64748b;margin:16px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border:2px solid #e2e8f0;border-radius:16px;padding:14px 8px;text-align:center;cursor:pointer;background:#fff}
+.opt b{font-size:14px;display:block;margin-top:4px}.opt small{font-size:12px;color:#64748b}
+.opt.active{border-color:#dc2626;background:#fef2f2}.opt.active.g{border-color:#2563eb;background:#eff6ff}.opt.active.o{border-color:#ea580c;background:#fff7ed}.opt.active.y{border-color:#ca8a04;background:#fefce8}
+input,textarea{width:100%;padding:14px;border-radius:14px;border:1.5px solid #cbd5e1;background:#fff;color:#0f172a;font-size:15px;outline:none}input:focus{border-color:#f97316}
+.btn{width:100%;padding:17px;border:none;border-radius:16px;background:#dc2626;color:#fff;font-weight:900;font-size:17px;margin-top:16px;cursor:pointer;box-shadow:0 6px 18px rgba(220,38,38,.25)}
+.btn2{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:14px;background:#fff;color:#0f172a;font-weight:bold;margin-top:10px;cursor:pointer}
+.ok{display:none;background:#f0fdf4;border:1px solid #bbf7d0;color:#166534;padding:14px;border-radius:14px;text-align:center;font-weight:bold;margin-top:14px}
+.foot{text-align:center;color:#94a3b8;font-size:12px;line-height:1.6;padding:0 16px 20px}
 </style>
 </head>
 <body>
-<div class="top"><b>PN3C 🇨🇮</b><br><small>Côte d'Ivoire • Abidjan • Alerte Citoyenne</small></div>
+<div class="top"><div class="logo">PN3C <i>🇨🇮</i></div><small>PROTÉGEONS LA CÔTE D'IVOIRE</small></div>
+<div class="hero"><h1>Vous êtes en danger ?</h1><p>Appuyez. Le Centre de Commande PN3C reçoit votre alerte en quelques secondes.</p><span class="badge">● CENTRE EN LIGNE - ABIDJAN</span></div>
 <div class="card">
-<h3>1. QUEL DANGER ?</h3>
+<div class="sosBig"><div class="circle">SOS</div><p>ALERTE CITOYENNE</p><small>Rapide • Gratuit • Confidentiel</small></div>
+<h3>1 - QUEL DANGER ?</h3>
 <div class="grid">
-<div class="opt" data-danger="Braquage" onclick="sel(this)">🚨<br>Braquage</div>
-<div class="opt" data-danger="Violence" onclick="sel(this)">⚠️<br>Violence</div>
-<div class="opt" data-danger="Accident" onclick="sel(this)">🚑<br>Accident</div>
-<div class="opt" data-danger="Incendie" onclick="sel(this)">🔥<br>Incendie</div>
+<div class="opt" data-danger="Braquage" onclick="sel(this)"><div style="font-size:28px">🚨</div><b>BRAQUAGE</b><small>Vol à main armée</small></div>
+<div class="opt y" data-danger="Violence" onclick="sel(this)"><div style="font-size:28px">⚠️</div><b>VIOLENCE</b><small>Agression</small></div>
+<div class="opt g" data-danger="Accident" onclick="sel(this)"><div style="font-size:28px">🚑</div><b>ACCIDENT</b><small>Blessé, route</small></div>
+<div class="opt o" data-danger="Incendie" onclick="sel(this)"><div style="font-size:28px">🔥</div><b>INCENDIE</b><small>Feu</small></div>
 </div>
-<h3>2. OÙ ?</h3>
-<label>Commune / Quartier / Lieu précis</label>
-<input id="lieu" placeholder="Ex : Yopougon, Selmer...">
-<label>3. DÉTAILS (Si vous avez le temps)</label>
-<textarea id="details" rows="3" placeholder="Ex : 2 hommes sur moto..."></textarea>
-<label>Nom de la victime (Optionnel)</label><input id="victime" placeholder="Sinon laissez vide">
-<label>Téléphone du signalant (Optionnel)</label><input id="tel" placeholder="Si le CCO doit vous rappeler">
-<button class="btn" id="btnEnv" onclick="envoyer()">🚨 ENVOYER MON ALERTE AU CENTRE</button>
-<button class="btn2" onclick="gpsAuto()">📍 UTILISER MA POSITION GPS</button>
+<h3>2 - OÙ EXACTEMENT ?</h3>
+<input id="lieu" placeholder="Ex : Yopougon, Selmer, près de la gare...">
+<h3>DÉTAILS RAPIDES (Optionnel)</h3>
+<textarea id="details" rows="2" placeholder="Ex : 2 hommes sur moto..."></textarea>
+<button class="btn" id="btnEnv" onclick="envoyer()">ENVOYER MON ALERTE AU CENTRE →</button>
+<button class="btn2" onclick="gpsAuto()">📍 Utiliser ma position GPS</button>
 <div class="ok" id="okBox">✅ Alerte envoyée au CCO.<br>Restez calme. L'équipe arrive.</div>
 </div>
+<div class="foot">PN3C • Test officiel 7 mois - Abidjan, Côte d'Ivoire<br>En cas de danger extrême, appelez aussi les secours.<br>Ce service ne remplace pas les numéros d'urgence officiels.</div>
 <script>
 let dangerChoisi="",gpsVal="";
 function sel(el){document.querySelectorAll(".opt").forEach(o=>o.classList.remove("active"));el.classList.add("active");dangerChoisi=el.getAttribute("data-danger");}
 function gpsAuto(){if(!navigator.geolocation){alert("GPS non disponible.");return;}navigator.geolocation.getCurrentPosition(p=>{gpsVal=p.coords.latitude+","+p.coords.longitude;alert("Position récupérée.");},()=>alert("Écrivez le lieu."));}
 function envoyer(){
-const lieu=document.getElementById("lieu").value.trim();
-const details=document.getElementById("details").value.trim();
-const victime=document.getElementById("victime").value.trim()||"À compléter par l'équipe terrain";
-const tel=document.getElementById("tel").value.trim()||"À compléter par l'équipe terrain";
-if(!dangerChoisi){alert("Choisissez le danger.");return;}
-if(!lieu){alert("Écrivez le lieu.");return;}
+const lieu=document.getElementById("lieu").value.trim();const details=document.getElementById("details").value.trim();
+if(!dangerChoisi){alert("Choisissez le danger.");return;}if(!lieu){alert("Écrivez le lieu.");return;}
 const btn=document.getElementById("btnEnv");btn.disabled=true;btn.innerText="ENVOI...";
-const alerte={id:"PN3C-"+Date.now().toString().slice(-6),danger:dangerChoisi,lieu:lieu,details:details||"Aucun détail - Urgence Vitale",gps:gpsVal||"Non fourni",date:new Date().toLocaleDateString("fr-FR"),heure:new Date().toLocaleTimeString("fr-FR"),code:"PN3C-ABIDJAN-001",victime:victime,tel:tel};
+const alerte={id:"PN3C-"+Date.now().toString().slice(-6),danger:dangerChoisi,lieu:lieu,details:details||"Aucun détail - Urgence Vitale",gps:gpsVal||"Non fourni",date:new Date().toLocaleDateString("fr-FR"),heure:new Date().toLocaleTimeString("fr-FR"),code:"PN3C-ABIDJAN-001",victime:"À compléter par l'équipe terrain",tel:"À compléter par l'équipe terrain"};
 try{let o=JSON.parse(localStorage.getItem("pn3c_alerts_PN3C-ABIDJAN-001")||"[]");o.push(alerte);localStorage.setItem("pn3c_alerts_PN3C-ABIDJAN-001",JSON.stringify(o));}catch(e){}
-fetch("https://ntfy.sh/pn3c-abidjan-001",{method:"POST",body:JSON.stringify(alerte)}).then(()=>{document.getElementById("okBox").style.display="block";btn.disabled=false;btn.innerText="🚨 ENVOYER MON ALERTE AU CENTRE";}).catch(()=>{document.getElementById("okBox").style.display="block";btn.disabled=false;btn.innerText="🚨 ENVOYER MON ALERTE AU CENTRE";});
+fetch("https://ntfy.sh/pn3c-abidjan-001",{method:"POST",body:JSON.stringify(alerte)}).then(()=>{document.getElementById("okBox").style.display="block";btn.disabled=false;btn.innerText="ENVOYER MON ALERTE AU CENTRE →";}).catch(()=>{document.getElementById("okBox").style.display="block";btn.disabled=false;btn.innerText="ENVOYER MON ALERTE AU CENTRE →";});
 }
 </script>
 </body>
