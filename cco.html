@@ -3,116 +3,57 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PN3C CCO 🛡️ - DOSSIER V5 FINAL</title>
+<title>PN3C - CCO - Centre de Commandement</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:Arial,sans-serif;background:#0f172a;color:white;padding:12px}
-.top{background:#1e293b;border:2px solid #22c55e;border-radius:16px;padding:14px;max-width:580px;margin:0 auto}
-h1{text-align:center;color:#22c55e;margin:0;font-size:26px}
-.sub{text-align:center;color:#cbd5e1;font-size:13px}
-.statut{background:#16a34a;padding:11px;border-radius:10px;text-align:center;font-weight:bold;margin:12px 0}
-.code{background:#0f172a;padding:10px;border-radius:10px;text-align:center;border:1px dashed #22c55e;font-size:14px}
-.stats{display:flex;gap:8px;margin-top:12px}
-.stats div{flex:1;background:#0f172a;padding:10px;border-radius:10px;text-align:center}
-.stats b{font-size:20px;display:block}
-.btn{width:100%;padding:14px;border:none;border-radius:12px;font-weight:bold;font-size:16px;background:#22c55e;color:white;margin-top:10px;cursor:pointer}
-.btn2{width:100%;padding:10px;border:none;border-radius:10px;font-weight:bold;background:#f97316;color:white;margin-top:8px;cursor:pointer}
-.btn3{width:100%;padding:10px;border:none;border-radius:10px;font-weight:bold;background:#0ea5e9;color:white;margin-top:8px;cursor:pointer}
-.alerte{background:white;color:#111;padding:13px;border-radius:14px;margin-top:12px;border-left:7px solid #dc2626}
-.alerte b{color:#dc2626}
-.meta{font-size:13px;color:#475569;margin:4px 0;line-height:1.5}
-.badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:bold;color:white}
-.btns{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
-.btns button{flex:1;padding:10px;border:none;border-radius:10px;font-weight:bold;cursor:pointer;font-size:13px;min-width:110px}
-label{font-weight:bold;font-size:13px;display:block;margin-top:10px}
-select,input,textarea{width:100%;padding:9px;border-radius:8px;border:1px solid #cbd5e1;font-size:14px;margin-top:4px}
-.dossier{background:#f1f5f9;padding:10px;border-radius:10px;margin-top:10px;display:none}
-.dossier.show{display:block}
-small{display:block;text-align:center;color:#94a3b8;margin-top:10px;line-height:1.5}
-.rapport{background:white;color:#111;padding:14px;border-radius:12px;margin-top:12px;display:none;white-space:pre-wrap;font-size:13px;line-height:1.6}
-.victimeBox{background:#fef2f2;border:1px solid #fca5a5;padding:10px;border-radius:10px;margin-top:8px}
+body{font-family:Arial;background:#000;color:#fff;padding:15px;margin:0}
+h1{text-align:center;font-size:20px;color:#ffcc00}
+#alertes{margin-top:15px}
+.carte{border:2px solid #ffcc00;padding:12px;margin:12px 0;background:#111;white-space:pre-wrap}
+.heure{font-size:13px;color:#aaa}
+button{padding:10px;background:#fff;color:#000;font-weight:bold;width:100%;margin-top:8px}
 </style>
 </head>
 <body>
-<div class="top">
-<h1>PN3C CCO 🛡️</h1>
-<div class="sub">CENTRE DE COMMANDE • ABIDJAN • DOSSIER V5 FINAL • ZÉRO FAILLE</div>
-<div class="statut" id="statut">🔴 NON CONNECTÉ - Clique sur CONNECTER</div>
-<div class="code">🔑 CODE LIAISON : <b>PN3C-ABIDJAN-001</b> | Canal : ntfy.sh / pn3c-abidjan-001</div>
-<div class="stats">
-<div>📥 REÇUES<br><b id="cTotal">0</b></div>
-<div>🟡 ATTENTE<br><b id="cAttente" style="color:#facc15">0</b></div>
-<div>🟢 EN COURS<br><b id="cCours" style="color:#22c55e">0</b></div>
-<div>✅ TERMINÉES<br><b id="cFin" style="color:#38bdf8">0</b></div>
-</div>
-<button class="btn" onclick="connecter()">🔗 CONNECTER AU GÉNÉRAL</button>
-<button class="btn3" onclick="voirRapport()">📊 VOIR LE RAPPORT DU JOUR</button>
-<button class="btn2" onclick="archiverJournee()">📦 CLÔTURER LA JOURNÉE - ARCHIVER (NE SUPPRIME PAS)</button>
-<div class="rapport" id="rapportBox"></div>
-<h3>🚨 DOSSIERS DU GUARDIAN - EN DIRECT :</h3>
-<div id="liste"><p style="text-align:center;color:#cbd5e1">Aucune alerte. En attente du GUARDIAN...</p></div>
-<small>CCO V5 FINAL • Dossier Structuré • Victime + Tél Signalant inclus<br>On archive, on n'efface jamais. Prêt pour Rapport Gouvernement.</small>
-</div>
-<script>
-const liste=document.getElementById("liste");
-let dejaVus=new Set(); let stats={total:0,attente:0,cours:0,fin:0}; let dossiers={};
-function heure(){return new Date().toLocaleTimeString("fr-FR");}
-function majStats(){document.getElementById("cTotal").innerText=stats.total;document.getElementById("cAttente").innerText=stats.attente;document.getElementById("cCours").innerText=stats.cours;document.getElementById("cFin").innerText=stats.fin;}
-function sonAlerte(){try{const ctx=new (window.AudioContext||window.webkitAudioContext)();[0,0.3,0.6].forEach((d)=>{const o=ctx.createOscillator();const g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=880;o.type="sine";g.gain.setValueAtTime(0.0001,ctx.currentTime+d);g.gain.exponentialRampToValueAtTime(0.5,ctx.currentTime+d+0.05);g.gain.exponentialRampToValueAtTime(0.0001,ctx.currentTime+d+0.25);o.start(ctx.currentTime+d);o.stop(ctx.currentTime+d+0.3);});}catch(e){}}
-function afficher(a){
-if(!a||!a.id)return; if(dejaVus.has(a.id))return; dejaVus.add(a.id);
-a.hRecue=a.hRecue||heure(); a.hAcceptee=""; a.hDepart=""; a.hArrivee=""; a.hFin=""; a.statut="EN ATTENTE";
-a.commissariat="Yopougon - 16ème Arrondissement"; a.chef=""; a.agents=""; a.plaque=""; a.vehicule="Voiture PN3C"; a.hopital=""; a.obs="";
-a.victime=a.victime||"À compléter par l'équipe terrain"; a.tel=a.tel||"À compléter par l'équipe terrain";
-dossiers[a.id]=a; stats.total++; stats.attente++; majStats();
-if(liste.innerHTML.includes("Aucune alerte")) liste.innerHTML="";
-const d=document.createElement("div"); d.className="alerte"; d.id="alerte-"+a.id;
-d.innerHTML=
-"<span class='badge' style='background:#dc2626' id='badge-"+a.id+"'>🟡 EN ATTENTE</span> <b style='float:right'>"+a.id+"</b><br><br>"+
-"<b style='font-size:18px'>🚨 "+(a.danger||"ALERTE")+"</b><br>"+
-"<div class='victimeBox'>🧑 <b>VICTIME :</b> "+a.victime+"<br>📞 <b>TÉL SIGNALANT :</b> "+a.tel+"</div>"+
-"<div class='meta'>📍 <b>Lieu :</b> "+(a.lieu||"")+"<br>📝 <b>Détails :</b> "+(a.details||"")+"<br>📌 <b>GPS :</b> "+(a.gps||"")+"<br>🕒 <b>Reçue :</b> "+a.hRecue+" | <b>Date :</b> "+(a.date||"")+"<br>🔑 <b>Code :</b> "+(a.code||"PN3C-ABIDJAN-001")+"</div>"+
-"<a href='https://www.google.com/maps?q="+(a.gps||"")+"' target='_blank' style='color:#2563eb;font-weight:bold'>🗺️ VOIR SUR LA CARTE</a>"+
-"<div class='btns'><button style='background:#16a34a;color:white' onclick=\"accepter('"+a.id+"')\">✅ MISSION ACCEPTÉE</button><button style='background:#2563eb;color:white' onclick=\"toggleDossier('"+a.id+"')\">📋 OUVRIR DOSSIER</button></div>"+
-"<div class='dossier' id='dossier-"+a.id+"'>"+
-"<label>🧑 NOM DE LA VICTIME (Équipe terrain)</label><input id='vic-"+a.id+"' value='"+a.victime+"'>"+
-"<label>📞 NUMÉRO DU SIGNALANT (Équipe terrain)</label><input id='tel-"+a.id+"' value='"+a.tel+"'>"+
-"<label>🏛️ COMMISSARIAT / ZONE (Écrire, pas sélectionner)</label><input id='com-"+a.id+"' value='Yopougon - 16ème Arrondissement' placeholder='Ex: Yopougon 16ème, Abobo, Cocody...'>"+
-"<label>👮 CHEF D'ÉQUIPE / AGENT CHEF</label><input id='chef-"+a.id+"' placeholder='Ex: Agent Koffi Jean'>"+
-"<label>👥 AGENTS DÉPLOYÉS</label><textarea id='agents-"+a.id+"' placeholder='Ex: Agent Yao, Agent Aïcha, Agent Koné' rows='2'></textarea>"+
-"<label>🚗 PLAQUE VÉHICULE DE COMMANDEMENT</label><input id='plaque-"+a.id+"' placeholder='Ex: 1234-AB-01'>"+
-"<label>🚑 TYPE DE VÉHICULE</label><select id='veh-"+a.id+"'><option>Voiture PN3C</option><option>Moto PN3C</option><option>Ambulance</option><option>Véhicule Police</option><option>Autre</option></select>"+
-"<label>🏥 RÉSULTAT / HÔPITAL / LIEU DE TRANSFERT</label><input id='hop-"+a.id+"' placeholder='Ex: CHU de Yopougon / Blessé sauvé'>"+
-"<label>📝 OBSERVATIONS DU CHEF</label><textarea id='obs-"+a.id+"' placeholder='Ce qui s’est passé sur place...' rows='2'></textarea>"+
-"<div class='btns'><button style='background:#f97316;color:white' onclick=\"sauverDossier('"+a.id+"')\">💾 ENREGISTRER DOSSIER</button><button style='background:#dc2626;color:white' onclick=\"transmettre('"+a.id+"')\">📤 TRANSMETTRE AUX URGENCES</button></div>"+
-"<div class='btns'><button style='background:#0f172a;color:white' onclick=\"marquer('"+a.id+"','hDepart','🚔 DÉPART')\">🚔 DÉPART CCO</button><button style='background:#0ea5e9;color:white' onclick=\"marquer('"+a.id+"','hArrivee','📍 ARRIVÉE SUR PLACE')\">📍 ARRIVÉE</button></div>"+
-"<div class='btns'><button style='background:#16a34a;color:white' onclick=\"terminer('"+a.id+"')\">🏁 MISSION TERMINÉE</button></div>"+
-"<div class='meta' id='temps-"+a.id+"'>⏱️ Suivi : Reçue "+a.hRecue+"</div>"+
-"</div>";
-liste.prepend(d); sonAlerte(); if(navigator.vibrate) navigator.vibrate([300,100,300]);
-}
-function toggleDossier(id){const el=document.getElementById("dossier-"+id); el.classList.toggle("show");}
-function accepter(id){const a=dossiers[id]; if(!a) return; a.hAcceptee=heure(); a.statut="EN COURS"; const b=document.getElementById("badge-"+id); if(b){b.innerText="🟢 EN COURS"; b.style.background="#16a34a";} stats.attente=Math.max(0,stats.attente-1); stats.cours++; majStats(); toggleDossier(id); alert("✅ Mission "+id+" acceptée à "+a.hAcceptee+".");}
-function sauverDossier(id){const a=dossiers[id]; a.victime=document.getElementById("vic-"+id).value; a.tel=document.getElementById("tel-"+id).value; a.commissariat=document.getElementById("com-"+id).value; a.chef=document.getElementById("chef-"+id).value; a.agents=document.getElementById("agents-"+id).value; a.plaque=document.getElementById("plaque-"+id).value; a.vehicule=document.getElementById("veh-"+id).value; a.hopital=document.getElementById("hop-"+id).value; a.obs=document.getElementById("obs-"+id).value; alert("💾 Dossier "+id+" enregistré !\nVictime: "+a.victime+"\nTél: "+a.tel+"\nChef: "+a.chef+"\nPlaque: "+a.plaque);}
-function marquer(id,champ,txt){const a=dossiers[id]; a[champ]=heure(); document.getElementById("temps-"+id).innerText="⏱️ Suivi : Reçue "+a.hRecue+" | Acceptée "+(a.hAcceptee||"-")+" | Départ "+(a.hDepart||"-")+" | Arrivée "+(a.hArrivee||"-")+" | Fin "+(a.hFin||"-"); alert(txt+" - "+a[champ]);}
-function terminer(id){const a=dossiers[id]; if(!a||a.statut==="TERMINÉE")return; sauverDossier(id); a.hFin=heure(); a.statut="TERMINÉE"; const b=document.getElementById("badge-"+id); if(b){b.innerText="✅ TERMINÉE"; b.style.background="#0ea5e9";} stats.cours=Math.max(0,stats.cours-1); stats.fin++; majStats(); document.getElementById("temps-"+id).innerText="⏱️ Suivi : Reçue "+a.hRecue+" | Acceptée "+(a.hAcceptee||"-")+" | Départ "+(a.hDepart||"-")+" | Arrivée "+(a.hArrivee||"-")+" | Fin "+a.hFin; const el=document.getElementById("alerte-"+id); if(el) el.style.opacity="0.7"; alert("🏁 Mission "+id+" terminée à "+a.hFin);}
-function transmettre(id){const a=dossiers[id]; sauverDossier(id); const msg="🚨 TRANSMISSION CCO - PN3C 🇨🇮\nN° Dossier: "+a.id+"\nType: "+a.danger+"\nVictime: "+a.victime+"\nTél Signalant: "+a.tel+"\nOù: "+a.lieu+"\nDétails: "+a.details+"\nGPS: "+a.gps+"\nCarte: https://www.google.com/maps?q="+a.gps+"\nCommissariat: "+a.commissariat+"\nChef: "+a.chef+"\nAgents: "+a.agents+"\nVéhicule: "+a.vehicule+" Plaque: "+a.plaque+"\nDate: "+a.date+"\n---\nEnvoyé par CCO PN3C-ABIDJAN-001."; window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");}
-function voirRapport(){
-let txt="📊 RAPPORT DU JOUR - PN3C 🇨🇮\nDate: "+new Date().toLocaleDateString("fr-FR")+"\nCode: PN3C-ABIDJAN-001\n--------------------------------\nTotal dossiers: "+stats.total+"\nEn attente: "+stats.attente+"\nEn cours: "+stats.cours+"\nTerminés: "+stats.fin+"\n--------------------------------\n";
-Object.values(dossiers).forEach(a=>{
-txt+="\n🔹 DOSSIER "+a.id+"\nType: "+a.danger+"\nVictime: "+(a.victime||"-")+"\nTél Signalant: "+(a.tel||"-")+"\nLieu: "+a.lieu+"\nGPS: "+a.gps+"\nCommissariat: "+a.commissariat+"\nChef: "+(a.chef||"-")+"\nAgents: "+(a.agents||"-")+"\nVéhicule: "+a.vehicule+" | Plaque: "+(a.plaque||"-")+"\nHeures: Reçue "+a.hRecue+" | Acceptée "+(a.hAcceptee||"-")+" | Départ "+(a.hDepart||"-")+" | Arrivée "+(a.hArrivee||"-")+" | Fin "+(a.hFin||"-")+"\nRésultat: "+(a.hopital||"-")+"\nObs: "+(a.obs||"-")+"\nStatut: "+a.statut+"\n";
+<h1>PN3C - CCO<br>CENTRE DE COMMANDEMENT DES OPERATIONS</h1>
+<div style="text-align:center">EN ECOUTE PERMANENTE - ALERTES EN DIRECT</div>
+<div id="alertes"><p>En attente d'alerte...</p></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, onChildAdded } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+// METS LA MEME CONFIG QUE DANS pn3c.html
+const firebaseConfig = {
+  apiKey: "TA_CLE_ICI",
+  authDomain: "TON_PROJET.firebaseapp.com",
+  databaseURL: "https://TON_PROJET-default-rtdb.firebaseio.com",
+  projectId: "TON_PROJET",
+  storageBucket: "TON_PROJET.appspot.com",
+  messagingSenderId: "0000000000",
+  appId: "TON_APP_ID"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+const listRef = ref(db, 'alertes_pn3c');
+
+onChildAdded(listRef, (snap)=>{
+  const d = snap.val();
+  const heureArrivee = new Date().toLocaleString('fr-FR');
+  const div = document.createElement('div');
+  div.className = 'carte';
+  div.innerHTML = "<b>" + d.poste + " - " + d.type + "</b><br>" +
+  "<span class='heure'>Envoi : " + d.heureEnvoi + " | Arrivee CCO : " + heureArrivee + "</span><br>" +
+  "<b>Nom :</b> " + d.nom + "<br>" +
+  "<b>Lieu :</b> " + d.lieu + "<br>" +
+  "<b>Message :</b><br>" + d.message + "<br>" +
+  "<b>Statut :</b> " + d.statut;
+  const btn = document.createElement('button');
+  btn.innerText = "PRISE EN CHARGE - CONFIRMER RECEPTION";
+  btn.onclick = ()=>{ alert("ALERTE PRISE EN CHARGE A : " + heureArrivee); };
+  div.appendChild(btn);
+  document.getElementById('alertes').prepend(div);
 });
-txt+="\n--------------------------------\nRapport généré par CCO PN3C - Pour collaborateurs et Gouvernement.";
-const box=document.getElementById("rapportBox"); box.style.display="block"; box.innerText=txt;
-const btn=document.createElement("button"); btn.className="btn2"; btn.innerText="📤 COPIER LE RAPPORT POUR ENVOYER"; btn.onclick=()=>{navigator.clipboard.writeText(txt).then(()=>alert("✅ Rapport copié !"));}; box.appendChild(document.createElement("br")); box.appendChild(btn);
-}
-function archiverJournee(){if(!confirm("📦 CLÔTURER LA JOURNÉE ?\nLes dossiers TERMINÉS vont passer en ARCHIVES (ils ne sont pas effacés)."))return; document.querySelectorAll(".alerte").forEach(el=>{const badge=el.querySelector(".badge"); if(badge&&badge.innerText.includes("TERMINÉE")){el.style.display="none";}}); alert("✅ Journée clôturée. Dossiers archivés, pas effacés.");}
-function connecter(){
-document.getElementById("statut").innerText="🟢 CONNECTÉ - EN ÉCOUTE DU GUARDIAN..."; document.getElementById("statut").style.background="#16a34a"; sonAlerte();
-try{let a=JSON.parse(localStorage.getItem("pn3c_alerts_PN3C-ABIDJAN-001")||"[]"); a.forEach(afficher);}catch(e){}
-try{const es=new EventSource("https://ntfy.sh/pn3c-abidjan-001/sse"); es.onopen=()=>{document.getElementById("statut").innerText="🟢 CONNECTÉ - EN ÉCOUTE DU GUARDIAN... (CLOUD OK)";}; es.onmessage=e=>{try{const data=JSON.parse(e.data); if(data.message){afficher(JSON.parse(data.message));}}catch(err){}};}catch(e){}
-setInterval(async()=>{try{const r=await fetch("https://ntfy.sh/pn3c-abidjan-001/json?poll=1&since=all"); const t=await r.text(); t.split("\n").forEach(l=>{if(!l.trim())return; try{const j=JSON.parse(l); if(j.message) afficher(JSON.parse(j.message));}catch(e){}});}catch(e){}},5000);
-alert("✅ CCO connecté au GUARDIAN !");
-}
 </script>
 </body>
-  </html>
+</html>
