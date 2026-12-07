@@ -15,7 +15,6 @@ button{width:100%;padding:16px;background:#ff0000;color:#fff;font-weight:bold;fo
 </head>
 <body>
 <h1>PN3C - PUBLIC<br>BOUTON D'ALERTE CITOYENNE 1 CLIC = SECOURS</h1>
-
 <div class="box">
 <label>NOM / PRENOM :</label>
 <input id="nom" placeholder="Nom Prenom">
@@ -41,25 +40,21 @@ Fin du message test 1. AMEN.</textarea>
 <button onclick="envoyerAlerte()">ENVOYER ALERTE VERS CCO</button>
 <div id="statut">EN ATTENTE...</div>
 </div>
-
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase, ref, push, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-// COLLE TA CONFIG FIREBASE ICI
 const firebaseConfig = {
-  apiKey: "TA_CLE_ICI",
-  authDomain: "TON_PROJET.firebaseapp.com",
-  databaseURL: "https://TON_PROJET-default-rtdb.firebaseio.com",
-  projectId: "TON_PROJET",
-  storageBucket: "TON_PROJET.appspot.com",
-  messagingSenderId: "0000000000",
-  appId: "TON_APP_ID"
+  apiKey: "AIzaSyC35_1qOUTGZwwBUU8zNzIq0CW2MfKvY2g",
+  authDomain: "pn3c-bunker.firebaseapp.com",
+  databaseURL: "https://pn3c-bunker-default-rtdb.firebaseio.com",
+  projectId: "pn3c-bunker",
+  storageBucket: "pn3c-bunker.firebasestorage.app",
+  messagingSenderId: "835769353545",
+  appId: "1:835769353545:web:21e151e7f24477ab6d4698",
+  measurementId: "G-0K6D8MSD55"
 };
-
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
-
 window.envoyerAlerte = async function(){
   const heureEnvoi = new Date().toLocaleString('fr-FR');
   const data = {
@@ -73,9 +68,9 @@ window.envoyerAlerte = async function(){
   };
   const newRef = push(ref(db, 'alertes_pn3c'));
   await set(newRef, data);
-  document.getElementById('statut').innerText = "ALERTE ENVOYEE A : " + heureEnvoi + " - EN ATTENTE DE RECEPTION CCO";
+  document.getElementById('statut').innerText = "ALERTE ENVOYEE A : " + heureEnvoi;
   alert("ALERTE ENVOYEE VERS CCO A : " + heureEnvoi);
 }
 </script>
 </body>
-  </html>
+</html>
