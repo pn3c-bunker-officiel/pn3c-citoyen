@@ -1,30 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PN3C - Alerte Citoyenne</title>
+<style>body{margin:0;font-family:Arial;background:#0a0f1e;color:#fff;text-align:center;padding:15px} .box{background:#fff;color:#111;border-radius:15px;padding:15px;max-width:480px;margin:auto} .sos{background:#ff1e1e;color:#fff;font-size:32px;font-weight:900;padding:18px;border-radius:50%;width:110px;height:110px;border:5px solid #fff;margin:10px auto;display:flex;align-items:center;justify-content:center} select,input,textarea{width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:10px;font-size:16px} button{background:#ff1e1e;color:#fff;border:none;padding:15px;width:100%;border-radius:10px;font-size:18px;font-weight:900}</style></head>
+<body>
+<div style="max-width:480px;margin:auto">
+<h2>🇨🇮 PN3C</h2><p>CENTRE EN LIGNE - ABIDJAN</p>
+<div class="sos">SOS</div>
+<div class="box">
+<h3>ALERTE CITOYENNE</h3><p>Rapide • Gratuit • Confidentiel</p>
+<label>1 - QUEL DANGER ?</label>
+<select id="message"><option>BRAQUAGE</option><option>VIOLENCE</option><option>ACCIDENT</option><option>INCENDIE</option></select>
+<label>2 - OÙ EXACTEMENT ?</label>
+<input id="zone" placeholder="Ex: Yopougon, Selmer, près de la gare" value="Yopougon, Selmer">
+<textarea id="details" placeholder="DÉTAILS RAPIDES..."></textarea>
+<button onclick="envoyerAlerteReelle()">ENVOYER MON ALERTE AU CENTRE →</button>
+<p id="msg"></p>
+<button onclick="alert('GPS activé')" style="background:#111;margin-top:10px">📍 Utiliser ma position GPS</button>
+</div></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
-const firebaseConfig = {
-  apiKey: "TA_CLE_ICI",
-  authDomain: "pn3c-bunker.firebaseapp.com",
-  databaseURL: "https://pn3c-bunker-default-rtdb.firebaseio.com",
-  projectId: "pn3c-bunker",
-  storageBucket: "pn3c-bunker.firebasestorage.app",
-  messagingSenderId: "835769353545",
-  appId: "1:835769353545:web:21e151e7f24477ab6d4698"
-};
+const firebaseConfig={apiKey:"TA_CLE_ICI",authDomain:"pn3c-bunker.firebaseapp.com",databaseURL:"https://pn3c-bunker-default-rtdb.firebaseio.com",projectId:"pn3c-bunker",storageBucket:"pn3c-bunker.firebasestorage.app",messagingSenderId:"835769353545",appId:"1:835769353545:web:21e151e7f24477ab6d4698"};
 firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-
-function envoyerAlerteReelle() {
-  const zone = document.getElementById('zone').value || 'Yopougon, Selmer';
-  const message = document.getElementById('message').value || 'BRAQUAGE - TEST';
-  db.ref('alertes').push({
-    zone: zone,
-    message: message,
-    date: new Date().toLocaleString('fr-FR'),
-    timestamp: Date.now()
-  }).then(() => {
-    alert('Alerte envoyée au CCO pour de vrai');
-  }).catch((e) => {
-    alert('Erreur: ' + e.message);
-  });
+const db=firebase.database();
+function envoyerAlerteReelle(){
+  const zone=document.getElementById('zone').value;
+  const message=document.getElementById('message').value+" - "+document.getElementById('details').value;
+  db.ref('alertes').push({zone:zone,message:message,date:new Date().toLocaleString('fr-FR'),timestamp:Date.now()}).then(()=>{document.getElementById('msg').innerText="✅ Alerte envoyée au CCO pour de vrai. Restez calme.";}).catch(e=>{document.getElementById('msg').innerText="Erreur: "+e.message;});
 }
-</script>
+</script></body></html>
