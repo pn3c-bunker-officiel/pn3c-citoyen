@@ -1,54 +1,23 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PN3C - CCO - Centre de Commandement</title>
-<style>
-body{font-family:Arial;background:#000;color:#fff;padding:15px;margin:0}
-h1{text-align:center;font-size:20px;color:#ffcc00}
-.carte{border:2px solid #ffcc00;padding:12px;margin:12px 0;background:#111;white-space:pre-wrap}
-.heure{font-size:13px;color:#aaa}
-button{padding:10px;background:#fff;color:#000;font-weight:bold;width:100%;margin-top:8px}
-</style>
-</head>
-<body>
-<h1>PN3C - CCO<br>CENTRE DE COMMANDEMENT DES OPERATIONS</h1>
-<div style="text-align:center">EN ECOUTE PERMANENTE - ALERTES EN DIRECT</div>
-<div id="alertes"><p>En attente d'alerte...</p></div>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onChildAdded } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script>
 const firebaseConfig = {
-  apiKey: "AIzaSyC35_1qOUTGZwwBUU8zNzIq0CW2MfKvY2g",
+  apiKey: "TA_CLE_ICI",
   authDomain: "pn3c-bunker.firebaseapp.com",
   databaseURL: "https://pn3c-bunker-default-rtdb.firebaseio.com",
   projectId: "pn3c-bunker",
   storageBucket: "pn3c-bunker.firebasestorage.app",
   messagingSenderId: "835769353545",
-  appId: "1:835769353545:web:21e151e7f24477ab6d4698",
-  measurementId: "G-0K6D8MSD55"
+  appId: "1:835769353545:web:21e151e7f24477ab6d4698"
 };
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-const listRef = ref(db, 'alertes_pn3c');
-onChildAdded(listRef, (snap)=>{
-  const d = snap.val();
-  const heureArrivee = new Date().toLocaleString('fr-FR');
-  const div = document.createElement('div');
-  div.className = 'carte';
-  div.innerHTML = "<b>" + d.poste + " - " + d.type + "</b><br>" +
-  "<span class='heure'>Envoi : " + d.heureEnvoi + " | Arrivee CCO : " + heureArrivee + "</span><br>" +
-  "<b>Nom :</b> " + d.nom + "<br>" +
-  "<b>Lieu :</b> " + d.lieu + "<br>" +
-  "<b>Message :</b><br>" + d.message + "<br>" +
-  "<b>Statut :</b> " + d.statut;
-  const btn = document.createElement('button');
-  btn.innerText = "PRISE EN CHARGE - CONFIRMER RECEPTION";
-  btn.onclick = ()=>{ alert("ALERTE PRISE EN CHARGE A : " + heureArrivee); };
-  div.appendChild(btn);
-  document.getElementById('alertes').prepend(div);
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+db.ref('alertes').on('child_added', (snap) => {
+  const a = snap.val();
+  const box = document.getElementById('liste-alertes');
+  if(box){
+    box.innerHTML = `<div style="background:#ff1e1e;color:white;padding:15px;border-radius:10px;margin-bottom:10px;"><b>${a.message}</b><br>${a.zone}<br><small>${a.date}</small></div>` + box.innerHTML;
+  }
 });
 </script>
-</body>
-</html>
