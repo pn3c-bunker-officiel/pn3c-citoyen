@@ -1,23 +1,18 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PN3C - CCO</title>
+<style>body{margin:0;font-family:Arial;background:#0a0f1e;color:#fff;padding:15px} .card{background:#1a2340;padding:15px;border-radius:12px;margin:10px 0} .alerte{background:#ff1e1e;padding:15px;border-radius:10px;margin:10px 0}</style></head>
+<body><h2>PN3C - CCO</h2><p>CENTRE DE COMMANDEMENT DES OPÉRATIONS</p><p>🟢 EN ÉCOUTE PERMANENTE - ALERTES EN DIRECT</p>
+<div id="liste-alertes"><div class="card">En attente d'alerte...</div></div>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
 <script>
-const firebaseConfig = {
-  apiKey: "TA_CLE_ICI",
-  authDomain: "pn3c-bunker.firebaseapp.com",
-  databaseURL: "https://pn3c-bunker-default-rtdb.firebaseio.com",
-  projectId: "pn3c-bunker",
-  storageBucket: "pn3c-bunker.firebasestorage.app",
-  messagingSenderId: "835769353545",
-  appId: "1:835769353545:web:21e151e7f24477ab6d4698"
-};
+const firebaseConfig={apiKey:"TA_CLE_ICI",authDomain:"pn3c-bunker.firebaseapp.com",databaseURL:"https://pn3c-bunker-default-rtdb.firebaseio.com",projectId:"pn3c-bunker",storageBucket:"pn3c-bunker.firebasestorage.app",messagingSenderId:"835769353545",appId:"1:835769353545:web:21e151e7f24477ab6d4698"};
 firebase.initializeApp(firebaseConfig);
-const db = firebase.database();
-
-db.ref('alertes').on('child_added', (snap) => {
-  const a = snap.val();
-  const box = document.getElementById('liste-alertes');
-  if(box){
-    box.innerHTML = `<div style="background:#ff1e1e;color:white;padding:15px;border-radius:10px;margin-bottom:10px;"><b>${a.message}</b><br>${a.zone}<br><small>${a.date}</small></div>` + box.innerHTML;
-  }
+const db=firebase.database();
+db.ref('alertes').on('child_added',(snap)=>{
+  const a=snap.val();
+  const box=document.getElementById('liste-alertes');
+  box.innerHTML=`<div class="alerte"><b>${a.message}</b><br>${a.zone}<br><small>${a.date}</small></div>`+box.innerHTML;
 });
-</script>
+</script></body></html>
