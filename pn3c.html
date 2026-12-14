@@ -1,76 +1,30 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PN3C - PUBLIC - Alerte Citoyenne</title>
-<style>
-body{font-family:Arial;background:#111;color:#fff;padding:15px;margin:0}
-h1{text-align:center;font-size:20px}
-.box{border:2px solid #fff;padding:12px;margin:12px 0;background:#000}
-input,textarea,select{width:100%;padding:12px;margin:6px 0;background:#fff;color:#000;font-size:16px;box-sizing:border-box}
-button{width:100%;padding:16px;background:#ff0000;color:#fff;font-weight:bold;font-size:18px;border:none}
-#statut{text-align:center;margin-top:10px;font-weight:bold}
-</style>
-</head>
-<body>
-<h1>PN3C - PUBLIC<br>BOUTON D'ALERTE CITOYENNE 1 CLIC = SECOURS</h1>
-<div class="box">
-<label>NOM / PRENOM :</label>
-<input id="nom" placeholder="Nom Prenom">
-<label>TYPE D'URGENCE :</label>
-<select id="type">
-<option>ACCIDENT</option>
-<option>AGRESSION</option>
-<option>INCENDIE</option>
-<option>MALAISE / SANTE</option>
-<option>ENLEVEMENT</option>
-<option>AUTRE URGENCE</option>
-</select>
-<label>LOCALISATION / QUARTIER :</label>
-<input id="lieu" placeholder="Ex: Abidjan - Cocody - Riviera">
-<label>MESSAGE :</label>
-<textarea id="msg" rows="3">TEST 1 - PN3C - 7/12 - 07:07
-Mission PN3C - Public vers CCO
-Ceci est un test pour la gloire de JESUS-CHRIST.
-Ligne 1 : Paix
-Ligne 2 : Amour
-Ligne 3 : Puissance
-Fin du message test 1. AMEN.</textarea>
-<button onclick="envoyerAlerte()">ENVOYER ALERTE VERS CCO</button>
-<div id="statut">EN ATTENTE...</div>
-</div>
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, push, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<script>
 const firebaseConfig = {
-  apiKey: "AIzaSyC35_1qOUTGZwwBUU8zNzIq0CW2MfKvY2g",
+  apiKey: "TA_CLE_ICI",
   authDomain: "pn3c-bunker.firebaseapp.com",
   databaseURL: "https://pn3c-bunker-default-rtdb.firebaseio.com",
   projectId: "pn3c-bunker",
   storageBucket: "pn3c-bunker.firebasestorage.app",
   messagingSenderId: "835769353545",
-  appId: "1:835769353545:web:21e151e7f24477ab6d4698",
-  measurementId: "G-0K6D8MSD55"
+  appId: "1:835769353545:web:21e151e7f24477ab6d4698"
 };
-const app = initializeApp(firebaseConfig);
-const db = getDatabase(app);
-window.envoyerAlerte = async function(){
-  const heureEnvoi = new Date().toLocaleString('fr-FR');
-  const data = {
-    poste: "PN3C PUBLIC",
-    nom: document.getElementById('nom').value || "ANONYME",
-    type: document.getElementById('type').value,
-    lieu: document.getElementById('lieu').value || "NON PRECISE",
-    message: document.getElementById('msg').value,
-    heureEnvoi: heureEnvoi,
-    statut: "NOUVELLE ALERTE"
-  };
-  const newRef = push(ref(db, 'alertes_pn3c'));
-  await set(newRef, data);
-  document.getElementById('statut').innerText = "ALERTE ENVOYEE A : " + heureEnvoi;
-  alert("ALERTE ENVOYEE VERS CCO A : " + heureEnvoi);
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+
+function envoyerAlerteReelle() {
+  const zone = document.getElementById('zone').value || 'Yopougon, Selmer';
+  const message = document.getElementById('message').value || 'BRAQUAGE - TEST';
+  db.ref('alertes').push({
+    zone: zone,
+    message: message,
+    date: new Date().toLocaleString('fr-FR'),
+    timestamp: Date.now()
+  }).then(() => {
+    alert('Alerte envoyée au CCO pour de vrai');
+  }).catch((e) => {
+    alert('Erreur: ' + e.message);
+  });
 }
-</script>
-</body>
-</html>
+    </script>
