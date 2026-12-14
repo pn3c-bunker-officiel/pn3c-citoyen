@@ -14,17 +14,13 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database();
 
 function envoyerAlerteReelle() {
-  const zone = document.getElementById('zone').value || 'Yopougon, Selmer';
-  const message = document.getElementById('message').value || 'BRAQUAGE - TEST';
+  const zone = document.getElementById('zone')?.value || 'Yopougon, Selmer';
+  const message = document.getElementById('message')?.value || 'BRAQUAGE - TEST';
   db.ref('alertes').push({
     zone: zone,
     message: message,
     date: new Date().toLocaleString('fr-FR'),
     timestamp: Date.now()
-  }).then(() => {
-    alert('Alerte envoyée au CCO pour de vrai');
-  }).catch((e) => {
-    alert('Erreur: ' + e.message);
-  });
+  }).then(() => { alert('Alerte envoyée au CCO pour de vrai'); });
 }
-    </script>
+  </script>
