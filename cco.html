@@ -16,14 +16,16 @@
   .btn-stop { background:#333; color:white; }
   .btn-rapport { background:#198754; color:white; }
   .btn-effacer { background:#FF9800; color:white; }
+  .filtres { background:white; color:#333; margin:12px; padding:12px; border-radius:12px; }
+  .filtres h3 { font-size:14px; margin-bottom:8px; color:#0B3D91; }
+  .filtre-btn { display:inline-block; padding:9px 12px; margin:4px 3px; border-radius:20px; border:2px solid #0B3D91; background:white; color:#0B3D91; font-weight:bold; font-size:12px; cursor:pointer; }
+  .filtre-btn.actif { background:#0B3D91; color:white; }
   .alerte { background:white; color:#222; margin:12px; padding:14px; border-radius:14px; border-left:8px solid #FF0000; }
-  .alerte.vital { border-left-color:#FF0000; background:#FFE8E8; }
-  .alerte.normale { border-left-color:#0B3D91; background:white; }
-  .alerte.prise { border-left-color:#198754; background:#D1E7DD; opacity:0.9; }
+  .alerte.prise { border-left-color:#198754; background:#D1E7DD; }
   .alerte.clignote { animation: clignote 1s infinite; }
   @keyframes clignote { 0%{box-shadow:0 0 0 0 rgba(255,0,0,0.7);} 100%{box-shadow:0 0 0 12px rgba(255,0,0,0);} }
-  .alerte h3 { font-size:16px; color:#FF0000; }
-  .alerte.prise h3 { color:#198754; }
+  .alerte h3 { font-size:16px; }
+  .dest { display:inline-block; margin-top:6px; padding:6px 10px; border-radius:20px; color:white; font-size:12px; font-weight:bold; }
   .alerte p { font-size:14px; margin-top:6px; line-height:1.5; }
   .alerte small { font-size:12px; color:#555; }
   .btn-map { background:#0B3D91; color:white; padding:11px; border-radius:8px; display:inline-block; margin-top:8px; text-decoration:none; font-size:13px; font-weight:bold; }
@@ -42,23 +44,41 @@
 </div>
 
 <div class="controls">
-  <p><b>ÉTAPE 2 - SONNERIE :</b> Appuie une fois ici pour autoriser le son.</p>
+  <p><b>SONNERIE :</b> Appuie une fois pour autoriser le son.</p>
   <button class="btn btn-son" onclick="autoriserSon()">🔊 ACTIVER LA SONNERIE DU CCO</button>
   <button class="btn btn-stop" onclick="arreterSon()">🔇 ARRÊTER LA SONNERIE</button>
-  <button class="btn btn-rapport" onclick="telechargerRapport()">📄 TÉLÉCHARGER LE RAPPORT DES ALERTES</button>
-  <button class="btn btn-effacer" onclick="effacerAnciennes()">🗑️ EFFACER LES ANCIENNES ALERTES SANS POSITION</button>
-  <p style="margin-top:8px; font-size:12px; color:#666;">Laisse cette page ouverte. Quand un SOS arrive, ça sonne, ça vibre, ça clignote.</p>
+  <button class="btn btn-rapport" onclick="telechargerRapport()">📄 TÉLÉCHARGER LE RAPPORT</button>
+  <button class="btn btn-effacer" onclick="effacerAnciennes()">🗑️ EFFACER LES ANCIENNES ALERTES</button>
+</div>
+
+<div class="filtres">
+  <h3>🎯 DIVISION DU CCO - Chaque service ne voit que SES alertes :</h3>
+  <button class="filtre-btn actif" id="f-TOUS" onclick="changerFiltre('TOUS')">👁️ TOUT VOIR - CCO CENTRAL</button>
+  <button class="filtre-btn" id="f-POMPIERS" onclick="changerFiltre('POMPIERS')">🔥 POMPIERS</button>
+  <button class="filtre-btn" id="f-POLICE" onclick="changerFiltre('POLICE')">🚨 POLICE / GENDARMERIE</button>
+  <button class="filtre-btn" id="f-SAMU" onclick="changerFiltre('SAMU')">🚑 SAMU</button>
+  <button class="filtre-btn" id="f-PROTECTION" onclick="changerFiltre('PROTECTION')">👶 PROTECTION</button>
+  <button class="filtre-btn" id="f-SODECI" onclick="changerFiltre('SODECI')">💧 SODECI / CIE</button>
+  <button class="filtre-btn" id="f-ORPAILLAGE" onclick="changerFiltre('ORPAILLAGE')">⛏️ ORPAILLAGE</button>
+  <button class="filtre-btn" id="f-DROGUE" onclick="changerFiltre('DROGUE')">💊 ANTI-DROGUE</button>
+  <button class="filtre-btn" id="f-VITAL" onclick="changerFiltre('VITAL')">🚨 SOS VITAL SEUL</button>
+  <p style="font-size:12px; color:#666; margin-top:8px;">Astuce : Le SOS VITAL apparaît dans TOUS les filtres, parce que c'est une vie en danger.</p>
 </div>
 
 <div class="compteur" id="compteur">0 alerte reçue</div>
 <div id="liste"></div>
-<div class="vide" id="vide">Aucune alerte pour le moment.</div>
+<div class="vide" id="vide">Aucune alerte pour ce service pour le moment.</div>
 
 <script>
 let sonAutorise = false;
 let audioCtx = null;
 let intervalSon = null;
+let filtreActuel = "TOUS";
 let dejaVues = new Set(JSON.parse(localStorage.getItem("pn3c_cco_vues") || "[]"));
+
+// Si on ouvre avec ?service=SODECI dans le lien, ça filtre tout seul
+let params = new URLSearchParams(window.location.search);
+if (params.get("service")) { filtreActuel = params.get("service").toUpperCase(); }
 
 function autoriserSon() {
   sonAutorise = true;
@@ -79,10 +99,7 @@ function demarrerSonnerie() {
   if (!sonAutorise) return;
   if (intervalSon) return;
   if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
-  intervalSon = setInterval(()=>{
-    jouerBip(); setTimeout(jouerBip, 600);
-    if (navigator.vibrate) navigator.vibrate([500,200,500]);
-  }, 1500);
+  intervalSon = setInterval(()=>{ jouerBip(); setTimeout(jouerBip, 600); if (navigator.vibrate) navigator.vibrate([500,200,500]); }, 1500);
   document.getElementById("etat").innerHTML = "🚨🚨 ALERTE REÇUE - SONNERIE EN COURS 🚨🚨";
 }
 function arreterSon() {
@@ -90,57 +107,68 @@ function arreterSon() {
   if (navigator.vibrate) navigator.vibrate(0);
   document.getElementById("etat").innerHTML = "✅ ALERTE PRISE EN CHARGE - CCO PRÊT";
 }
-
-// C'EST ICI QUE LE BOUTON J'AI REÇU MARCHE MAINTENANT
+function changerFiltre(nouveau) {
+  filtreActuel = nouveau;
+  document.querySelectorAll(".filtre-btn").forEach(b=>b.classList.remove("actif"));
+  let btn = document.getElementById("f-" + nouveau);
+  if (btn) btn.classList.add("actif");
+  afficherAlertes();
+}
 function marquerRecu(id) {
   arreterSon();
   let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  liste = liste.map(a=>{
-    if (a.id == id) { a.statut = "PRISE EN CHARGE"; a.heurePrise = new Date().toLocaleString("fr-FR"); }
-    return a;
-  });
+  liste = liste.map(a=>{ if (a.id == id) { a.statut = "PRISE EN CHARGE"; a.heurePrise = new Date().toLocaleString("fr-FR"); } return a; });
   localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
   afficherAlertes();
-  alert("✅ ALERTE PRISE EN CHARGE. Tu as dit au citoyen : J'ARRIVE, TIENS BON. Gloire à Dieu.");
+  alert("✅ ALERTE PRISE EN CHARGE. J'ARRIVE, TIENS BON.");
 }
-
 function effacerAnciennes() {
-  if (confirm("Effacer toutes les anciennes alertes sans position pour repartir propre ?")) {
-    localStorage.removeItem("pn3c_alertes");
-    localStorage.removeItem("pn3c_cco_vues");
-    dejaVues = new Set();
-    afficherAlertes();
-    alert("Anciennes alertes effacées. Maintenant, envoie une NOUVELLE alerte avec la localisation activée.");
+  if (confirm("Effacer toutes les alertes pour repartir propre avec les nouvelles orientations ?")) {
+    localStorage.removeItem("pn3c_alertes"); localStorage.removeItem("pn3c_cco_vues"); dejaVues = new Set(); afficherAlertes(); alert("Effacé. Envoie de nouvelles alertes.");
   }
 }
-
+// C'EST ICI QUE LA DIVISION SE FAIT
+function alerteCorrespondAuFiltre(a) {
+  if (filtreActuel === "TOUS") return true;
+  if (a.type && a.type.includes("VITAL")) return true; // SOS Vital visible partout
+  let dest = (a.destination || "") + " " + (a.type || "") + " " + (a.orientation || "");
+  if (filtreActuel === "POMPIERS") return dest.includes("POMPIERS") || dest.includes("INCENDIE");
+  if (filtreActuel === "POLICE") return dest.includes("POLICE") || dest.includes("GENDARMERIE") && !dest.includes("STUP") && !dest.includes("ORPAILLAGE");
+  if (filtreActuel === "SAMU") return dest.includes("SAMU") || dest.includes("SANTÉ");
+  if (filtreActuel === "PROTECTION") return dest.includes("PROTECTION");
+  if (filtreActuel === "SODECI") return dest.includes("SODECI") || dest.includes("INFRASTRUCTURE");
+  if (filtreActuel === "ORPAILLAGE") return dest.includes("ORPAILLAGE") || dest.includes("EAUX ET FOR");
+  if (filtreActuel === "DROGUE") return dest.includes("DROGUE") || dest.includes("STUP");
+  if (filtreActuel === "VITAL") return a.type && a.type.includes("VITAL");
+  return true;
+}
 function afficherAlertes() {
   let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  document.getElementById("compteur").innerHTML = liste.length + " alerte(s) reçue(s)";
+  let filtree = liste.filter(alerteCorrespondAuFiltre);
+  document.getElementById("compteur").innerHTML = filtree.length + " alerte(s) pour ce service / " + liste.length + " au total";
   let zone = document.getElementById("liste");
   let vide = document.getElementById("vide");
-  if (liste.length === 0) { zone.innerHTML = ""; vide.style.display = "block"; return; }
+  if (filtree.length === 0) { zone.innerHTML = ""; vide.style.display = "block"; return; }
   vide.style.display = "none";
   zone.innerHTML = "";
-  liste.forEach(a=>{
+  filtree.forEach(a=>{
     let estPrise = a.statut === "PRISE EN CHARGE";
     let div = document.createElement("div");
-    div.className = "alerte " + (a.type.includes("VITAL") ? "vital" : "normale") + (estPrise ? " prise" : " clignote");
-    let lienMap = (a.lat && a.lon && a.lat !== "" ) 
-      ? `<a class="btn-map" target="_blank" href="https://www.google.com/maps?q=${a.lat},${a.lon}">📍 VOIR SUR LA CARTE - SECOURIR AVEC PRÉCISION</a><br><small>Appuie pour ouvrir Google Maps et guider le secours.</small>`
-      : `<p style="background:#FFE8E8; padding:8px; border-radius:8px; margin-top:8px;"><b>⚠️ Position non disponible</b><br>Cette alerte a été envoyée AVANT que le citoyen autorise la localisation.<br>Demande au citoyen de ré-envoyer après avoir autorisé la localisation.</p>`;
-    div.innerHTML = `<h3>${estPrise ? "✅ PRISE EN CHARGE - " : ""}${a.type}</h3><p>${a.texte}</p><small>🕐 Envoyée : ${a.heure}<br>${estPrise ? "✅ Prise en charge : " + a.heurePrise + "<br>" : ""}📍 Lat: ${a.lat || "-"} | Lon: ${a.lon || "-"} | Précision: ${a.precision || "-"}</small><br>${lienMap}<br><button class="btn-recu" ${estPrise ? "disabled" : ""} onclick="marquerRecu(${a.id})">${estPrise ? "✅ DÉJÀ PRIS EN CHARGE - SECOURS EN ROUTE" : "✅ J'AI REÇU - J'ARRIVE, TIENS BON"}</button>`;
+    div.className = "alerte " + (estPrise ? "prise" : "clignote");
+    let couleur = a.couleur || "#FF0000";
+    let dest = a.destination || "CCO CENTRAL";
+    let titre = a.orientation || a.type || "ALERTE";
+    let lienMap = (a.lat && a.lon && a.lat !== "") ? `<a class="btn-map" target="_blank" href="https://www.google.com/maps?q=${a.lat},${a.lon}">📍 VOIR SUR LA CARTE - SECOURIR AVEC PRÉCISION</a><br><small>Appuie pour ouvrir Google Maps.</small>` : `<p style="background:#FFE8E8; padding:8px; border-radius:8px; margin-top:8px;"><b>⚠️ Position non disponible</b></p>`;
+    div.innerHTML = `<h3 style="color:${couleur}">${estPrise ? "✅ PRISE EN CHARGE - " : ""}${titre}</h3><span class="dest" style="background:${couleur}">→ À ENVOYER À : ${dest}</span><p>${a.texte}</p><small>🕐 Envoyée : ${a.heure}<br>${estPrise ? "✅ Prise en charge : " + a.heurePrise + "<br>" : ""}📍 Lat: ${a.lat || "-"} | Lon: ${a.lon || "-"} | Précision: ${a.precision || "-"}</small><br>${lienMap}<br><button class="btn-recu" ${estPrise ? "disabled" : ""} onclick="marquerRecu(${a.id})">${estPrise ? "✅ DÉJÀ PRIS EN CHARGE - SECOURS EN ROUTE" : "✅ J'AI REÇU - J'ARRIVE, TIENS BON"}</button>`;
     zone.appendChild(div);
   });
 }
-
 let canal = new BroadcastChannel("pn3c_canal");
 canal.onmessage = function(e){
   let a = e.data;
   if (!dejaVues.has(a.id)) {
-    dejaVues.add(a.id);
-    localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
-    demarrerSonnerie();
+    dejaVues.add(a.id); localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
+    if (alerteCorrespondAuFiltre(a)) demarrerSonnerie();
     afficherAlertes();
   }
 };
@@ -150,23 +178,25 @@ setInterval(()=>{
   if (nouvelles.length > 0) {
     nouvelles.forEach(a=>dejaVues.add(a.id));
     localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
-    if (localStorage.getItem("pn3c_cco_deja_ouvert") === "oui") demarrerSonnerie();
+    if (localStorage.getItem("pn3c_cco_deja_ouvert") === "oui") {
+      if (nouvelles.some(alerteCorrespondAuFiltre)) demarrerSonnerie();
+    }
     afficherAlertes();
   }
   localStorage.setItem("pn3c_cco_deja_ouvert", "oui");
 }, 2000);
-
 function telechargerRapport() {
   let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
   if (liste.length === 0) { alert("Aucune alerte."); return; }
   let texte = "RAPPORT PN3C - CCO\nPour la Gloire de JÉSUS-CHRIST\nDate : " + new Date().toLocaleString("fr-FR") + "\nNombre : " + liste.length + "\n----------------------------------------\n\n";
-  liste.forEach((a,i)=>{ texte += (i+1) + ". [" + a.type + "] - " + a.heure + " - Statut: " + (a.statut || "NOUVELLE") + "\nTexte : " + a.texte + "\nPosition : " + a.lat + " , " + a.lon + "\nMaps : https://www.google.com/maps?q=" + a.lat + "," + a.lon + "\n\n"; });
+  liste.forEach((a,i)=>{ texte += (i+1) + ". [" + (a.orientation || a.type) + "] -> " + (a.destination || "") + " - " + a.heure + " - Statut: " + (a.statut || "NOUVELLE") + "\nTexte : " + a.texte + "\nPosition : " + a.lat + " , " + a.lon + "\nMaps : https://www.google.com/maps?q=" + a.lat + "," + a.lon + "\n\n"; });
   let blob = new Blob([texte], {type:"text/plain"});
   let url = URL.createObjectURL(blob);
   let lien = document.createElement("a"); lien.href = url; lien.download = "rapport-pn3c-" + Date.now() + ".txt"; lien.click();
   alert("Rapport téléchargé. Gloire à Dieu.");
 }
+changerFiltre(filtreActuel);
 afficherAlertes();
 </script>
 </body>
-   </html>
+</html>
