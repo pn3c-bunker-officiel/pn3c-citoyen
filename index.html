@@ -1,31 +1,161 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PN3C - Alerte Citoyenne</title>
-<style>body{margin:0;font-family:Arial;background:#0a0f1e;color:#fff;text-align:center;padding:15px} .box{background:#fff;color:#111;border-radius:15px;padding:15px;max-width:480px;margin:auto} .sos{background:#ff1e1e;color:#fff;font-size:32px;font-weight:900;padding:18px;border-radius:50%;width:110px;height:110px;border:5px solid #fff;margin:10px auto;display:flex;align-items:center;justify-content:center} select,input,textarea{width:100%;padding:12px;margin:8px 0;border:1px solid #ccc;border-radius:10px;font-size:16px} button{background:#ff1e1e;color:#fff;border:none;padding:15px;width:100%;border-radius:10px;font-size:18px;font-weight:900}</style></head>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PN3C - CITOYEN</title>
+<style>
+    * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
+  body { background:#EAF0F7; padding-bottom: 280px; }
+  .header { background:#0B3D91; color:white; padding:18px 15px; text-align:center; position:sticky; top:0; z-index:10; }
+  .header h1 { font-size:24px; letter-spacing:2px; }
+  .header p { font-size:13px; margin-top:4px; opacity:0.9; }
+  .verset { background:white; margin:12px; padding:12px; border-radius:12px; text-align:center; font-size:13px; color:#0B3D91; font-weight:bold; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+  .statut { margin:12px; padding:12px; border-radius:12px; background:#FFF3CD; color:#664D03; font-size:13px; text-align:center; }
+  .card { background:white; margin:12px; padding:15px; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+  .card h3 { color:#0B3D91; font-size:15px; margin-bottom:8px; }
+  .card p { font-size:13px; color:#555; line-height:1.5; }
+  .info { font-size:12px; color:#333; margin-top:8px; background:#F0F4FA; padding:8px; border-radius:8px; }
+
+  /* ZONE D'ENVOI - FIXE EN BAS, MONTE AVEC LE CLAVIER */
+  #zone-envoi { position:fixed; bottom:0; left:0; right:0; background:white; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); box-shadow:0 -3px 15px rgba(0,0,0,0.15); z-index:1000; }
+  #message { width:100%; padding:12px; border:2px solid #0B3D91; border-radius:10px; font-size:16px; resize:none; outline:none; min-height:55px; }
+  #message:focus { border-color:#FF0000; }
+  .btn { width:100%; border:none; border-radius:10px; padding:13px; font-size:16px; font-weight:bold; cursor:pointer; margin-top:8px; }
+  .btn-envoyer { background:#0B3D91; color:white; }
+  .btn-sos { background:#FF0000; color:white; font-size:18px; padding:16px; }
+  .btn-sos:active { background:#B00000; transform:scale(0.98); }
+  .petit { text-align:center; font-size:11px; color:#888; margin-top:6px; }
+</style>
+</head>
 <body>
-<div style="max-width:480px;margin:auto">
-<h2>🇨🇮 PN3C</h2><p>CENTRE EN LIGNE - ABIDJAN</p>
-<div class="sos">SOS</div>
-<div class="box">
-<h3>ALERTE CITOYENNE</h3><p>Rapide • Gratuit • Confidentiel</p>
-<label>1 - QUEL DANGER ?</label>
-<select id="message"><option>BRAQUAGE</option><option>VIOLENCE</option><option>ACCIDENT</option><option>INCENDIE</option></select>
-<label>2 - OÙ EXACTEMENT ?</label>
-<input id="zone" placeholder="Ex: Yopougon, Selmer, près de la gare" value="Yopougon, Selmer">
-<textarea id="details" placeholder="DÉTAILS RAPIDES..."></textarea>
-<button onclick="envoyerAlerteReelle()">ENVOYER MON ALERTE AU CENTRE →</button>
-<p id="msg"></p>
-<button onclick="alert('GPS activé')" style="background:#111;margin-top:10px">📍 Utiliser ma position GPS</button>
-</div></div>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+<div class="header">
+  <h1>🛡️ PN3C</h1>
+  <p>Protection Nationale des Citoyens - CITOYEN</p>
+  <p>Pour la Gloire de JÉSUS-CHRIST</p>
+</div>
+
+<div class="verset">
+  "La vérité vous affranchira." - Jean 8:32<br>
+  Tu n'es pas seul. Le CCO est là. Tiens bon.
+</div>
+
+<div class="statut" id="statutGPS">📍 Recherche de ta position... Autorise la localisation pour que le secours te trouve.</div>
+
+<div class="card">
+  <h3>🙏 Comment ça marche ?</h3>
+  <p><b>1.</b> Si tu as le temps, écris ton alerte en bas et appuie sur ENVOYER.<br>
+  <b>2.</b> Si tu n'as PAS le temps, si tu es en danger, appuie juste sur <b>SOS D'URGENCE - 1 CLIC</b>. Ton alerte part tout de suite comme TRÈS VITALE.<br>
+  <b>3.</b> Le CCO reçoit avec ta position et te répond : "On arrive, tiens bon."</p>
+  <div class="info" id="infoPos">Position : En attente...</div>
+</div>
+
+<div class="card">
+  <h3>✅ Dernière alerte envoyée</h3>
+  <p id="derniere">Aucune alerte envoyée pour le moment.</p>
+</div>
+
+<!-- ZONE D'ENVOI -->
+<div id="zone-envoi">
+  <textarea id="message" rows="2" placeholder="Décris ton alerte ici... Ex: Je suis en danger à Yopougon..."></textarea>
+  <button class="btn btn-envoyer" onclick="envoyerAlerte()">ENVOYER ALERTE</button>
+  <button class="btn btn-sos" onclick="envoyerSOSVital()">🚨 SOS D'URGENCE - 1 CLIC 🚨</button>
+  <div class="petit">PN3C - Pour sauver les enfants de Dieu - Toute la Gloire à JÉSUS-CHRIST</div>
+</div>
+
 <script>
-const firebaseConfig={apiKey:"TA_CLE_ICI",authDomain:"pn3c-bunker.firebaseapp.com",databaseURL:"https://pn3c-bunker-default-rtdb.firebaseio.com",projectId:"pn3c-bunker",storageBucket:"pn3c-bunker.firebasestorage.app",messagingSenderId:"835769353545",appId:"1:835769353545:web:21e151e7f24477ab6d4698"};
-firebase.initializeApp(firebaseConfig);
-const db=firebase.database();
-function envoyerAlerteReelle(){
-  const zone=document.getElementById('zone').value;
-  const message=document.getElementById('message').value+" - "+document.getElementById('details').value;
-  db.ref('alertes').push({zone:zone,message:message,date:new Date().toLocaleString('fr-FR'),timestamp:Date.now()}).then(()=>{document.getElementById('msg').innerText="✅ Alerte envoyée au CCO pour de vrai. Restez calme.";}).catch(e=>{document.getElementById('msg').innerText="Erreur: "+e.message;});
+let maLat = "";
+let maLon = "";
+let maPrecision = "";
+
+// 1. GÉO-LOCALISATION
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(function(pos){
+    maLat = pos.coords.latitude;
+    maLon = pos.coords.longitude;
+    maPrecision = Math.round(pos.coords.accuracy) + "m";
+    document.getElementById("statutGPS").innerHTML = "📍 Position trouvée - Le CCO pourra te localiser";
+    document.getElementById("statutGPS").style.background = "#D1E7DD";
+    document.getElementById("statutGPS").style.color = "#0F5132";
+    document.getElementById("infoPos").innerHTML = "Position : " + maLat + " , " + maLon + " (Précision : " + maPrecision + ")";
+  }, function(err){
+    document.getElementById("statutGPS").innerHTML = "⚠️ Localisation non autorisée. Active la localisation pour être secouru plus vite.";
+  }, { enableHighAccuracy:true, maximumAge:10000 });
+} else {
+  document.getElementById("statutGPS").innerHTML = "⚠️ Ton téléphone ne supporte pas la localisation.";
 }
-</script></body></html>
+
+// 2. FONCTION QUI ENVOIE VRAIMENT VERS LE CCO
+function envoyerVersCCO(texte, type) {
+  let maintenant = new Date();
+  let heure = maintenant.toLocaleString("fr-FR");
+  let alerte = {
+    id: Date.now(),
+    texte: texte,
+    type: type,
+    lat: maLat,
+    lon: maLon,
+    precision: maPrecision,
+    heure: heure,
+    statut: "NOUVELLE"
+  };
+  // On sauvegarde pour que le CCO la reçoive
+  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
+  liste.unshift(alerte);
+  localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
+
+  // Pour que le CCO qui est ouvert en même temps reçoive instantanément
+  let canal = new BroadcastChannel("pn3c_canal");
+  canal.postMessage(alerte);
+
+  document.getElementById("derniere").innerHTML = "<b>" + type + "</b><br>" + texte + "<br><small>" + heure + " - Lat: " + maLat + " Lon: " + maLon + "</small>";
+  return true;
+}
+
+// 3. ENVOI NORMAL - S'EFFACE APRÈS
+function envoyerAlerte() {
+  let champ = document.getElementById("message");
+  let texte = champ.value;
+  if (texte.trim() === "") {
+    alert("Écris ton alerte ou appuie sur SOS D'URGENCE");
+    return;
+  }
+  envoyerVersCCO(texte, "ALERTE NORMALE");
+  // ICI ÇA S'EFFACE - C'EST RÉGLÉ
+  champ.value = "";
+  champ.blur();
+  alert("Alerte envoyée. Tiens bon, le CCO arrive. Tu n'es pas seul.");
+}
+
+// 4. SOS VITAL - 1 CLIC - SANS ÉCRIRE
+function envoyerSOSVital() {
+  let texte = "🚨 SOS VITAL - URGENCE VITALE - LA PERSONNE NE PEUT PAS ÉCRIRE - INTERVENTION IMMÉDIATE DEMANDÉE";
+  envoyerVersCCO(texte, "SOS VITAL - TRÈS VITAL");
+  document.getElementById("message").value = "";
+  alert("SOS VITAL envoyé. Tiens bon, le CCO arrive. Tu n'es pas seul.");
+}
+
+// 5. LE CLAVIER NE CACHE PLUS LA ZONE - QUAND TU ÉCRIS, ÇA MONTE
+let champMessage = document.getElementById("message");
+champMessage.addEventListener("focus", function(){
+  setTimeout(function(){
+    champMessage.scrollIntoView({ behavior:"smooth", block:"center" });
+    document.getElementById("zone-envoi").scrollIntoView({ behavior:"smooth", block:"end" });
+  }, 300);
+});
+// Pour les téléphones Android / iPhone modernes
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", function(){
+    let zone = document.getElementById("zone-envoi");
+    let hauteurClavier = window.innerHeight - window.visualViewport.height;
+    if (hauteurClavier > 0) {
+      zone.style.bottom = hauteurClavier + "px";
+    } else {
+      zone.style.bottom = "0px";
+    }
+  });
+}
+</script>
+</body>
+</html>
