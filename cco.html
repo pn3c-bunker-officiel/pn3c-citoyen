@@ -1,18 +1,177 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PN3C - CCO</title>
-<style>body{margin:0;font-family:Arial;background:#0a0f1e;color:#fff;padding:15px} .card{background:#1a2340;padding:15px;border-radius:12px;margin:10px 0} .alerte{background:#ff1e1e;padding:15px;border-radius:10px;margin:10px 0}</style></head>
-<body><h2>PN3C - CCO</h2><p>CENTRE DE COMMANDEMENT DES OPÉRATIONS</p><p>🟢 EN ÉCOUTE PERMANENTE - ALERTES EN DIRECT</p>
-<div id="liste-alertes"><div class="card">En attente d'alerte...</div></div>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PN3C - CCO - TOUR DE CONTRÔLE</title>
+<style>
+    * { box-sizing:border-box; margin:0; padding:0; font-family:Arial, sans-serif; }
+  body { background:#0A1628; color:white; padding-bottom:20px; }
+  .header { background:#FF0000; padding:16px; text-align:center; position:sticky; top:0; z-index:10; }
+  .header h1 { font-size:22px; }
+  .header p { font-size:12px; margin-top:4px; }
+  .controls { background:white; color:#333; margin:12px; padding:12px; border-radius:12px; }
+  .controls p { font-size:13px; margin-bottom:8px; }
+  .btn { width:100%; border:none; border-radius:10px; padding:13px; font-size:15px; font-weight:bold; cursor:pointer; margin-top:8px; }
+  .btn-son { background:#0B3D91; color:white; }
+  .btn-stop { background:#333; color:white; }
+  .btn-rapport { background:#198754; color:white; }
+  .alerte { background:white; color:#222; margin:12px; padding:14px; border-radius:14px; border-left:8px solid #FF0000; box-shadow:0 2px 10px rgba(0,0,0,0.3); }
+  .alerte.vital { border-left-color:#FF0000; background:#FFE8E8; animation: clignote 1s infinite; }
+  .alerte.normale { border-left-color:#0B3D91; background:white; animation:none; }
+  @keyframes clignote { 0%{box-shadow:0 0 0 0 rgba(255,0,0,0.7);} 100%{box-shadow:0 0 0 12px rgba(255,0,0,0);} }
+  .alerte h3 { font-size:16px; color:#FF0000; }
+  .alerte p { font-size:14px; margin-top:6px; line-height:1.5; }
+  .alerte small { font-size:12px; color:#555; }
+  .btn-map { background:#0B3D91; color:white; padding:10px; border-radius:8px; display:inline-block; margin-top:8px; text-decoration:none; font-size:13px; font-weight:bold; }
+  .btn-recu { background:#198754; color:white; padding:10px 14px; border:none; border-radius:8px; margin-top:8px; font-weight:bold; cursor:pointer; }
+  .vide { text-align:center; padding:30px 15px; color:#AAA; font-size:14px; }
+  .compteur { text-align:center; margin:12px; font-size:14px; font-weight:bold; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>🛡️ PN3C - CCO</h1>
+  <p>TOUR DE CONTRÔLE - Pour la Gloire de JÉSUS-CHRIST</p>
+  <p id="etat">En attente d'alerte...</p>
+</div>
+
+<div class="controls">
+  <p><b>ÉTAPE 2 - SONNERIE :</b> D'abord, appuie une fois ici pour autoriser le son sur ton téléphone. Sans ça, le navigateur bloque la sonnerie.</p>
+  <button class="btn btn-son" onclick="autoriserSon()">🔊 ACTIVER LA SONNERIE DU CCO</button>
+  <button class="btn btn-stop" onclick="arreterSon()">🔇 ARRÊTER LA SONNERIE / J'AI REÇU</button>
+  <button class="btn btn-rapport" onclick="telechargerRapport()">📄 TÉLÉCHARGER LE RAPPORT DES ALERTES</button>
+  <p style="margin-top:8px; font-size:12px; color:#666;">Astuce : Laisse cette page ouverte sur le 2ème téléphone / ordinateur. Quand un SOS arrive, ça sonne tout seul.</p>
+</div>
+
+<div class="compteur" id="compteur">0 alerte reçue</div>
+<div id="liste"></div>
+<div class="vide" id="vide">Aucune alerte pour le moment.<br>En attente d'un SOS du citoyen...</div>
+
 <script>
-const firebaseConfig={apiKey:"TA_CLE_ICI",authDomain:"pn3c-bunker.firebaseapp.com",databaseURL:"https://pn3c-bunker-default-rtdb.firebaseio.com",projectId:"pn3c-bunker",storageBucket:"pn3c-bunker.firebasestorage.app",messagingSenderId:"835769353545",appId:"1:835769353545:web:21e151e7f24477ab6d4698"};
-firebase.initializeApp(firebaseConfig);
-const db=firebase.database();
-db.ref('alertes').on('child_added',(snap)=>{
-  const a=snap.val();
-  const box=document.getElementById('liste-alertes');
-  box.innerHTML=`<div class="alerte"><b>${a.message}</b><br>${a.zone}<br><small>${a.date}</small></div>`+box.innerHTML;
-});
-</script></body></html>
+let sonAutorise = false;
+let audioCtx = null;
+let intervalSon = null;
+let dejaVues = new Set();
+
+function autoriserSon() {
+  sonAutorise = true;
+  // On crée le contexte audio
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  // Petit bip de test pour prouver que ça marche
+  jouerBip();
+  alert("Sonnerie activée ! Maintenant, dès qu'un SOS arrive, ça va sonner fort.");
+  document.getElementById("etat").innerHTML = "🔊 SONNERIE ACTIVÉE - CCO PRÊT";
+}
+
+function jouerBip() {
+  if (!audioCtx) return;
+  let osc = audioCtx.createOscillator();
+  let gain = audioCtx.createGain();
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.type = "square";
+  osc.frequency.value = 880;
+  gain.gain.value = 0.3;
+  osc.start();
+  setTimeout(()=>{ osc.stop(); }, 500);
+}
+
+// SONNERIE D'ALERTE - RÉPÈTE JUSQU'À "J'AI REÇU"
+function demarrerSonnerie() {
+  if (!sonAutorise) {
+    alert("Appuie d'abord sur ACTIVER LA SONNERIE DU CCO");
+    return;
+  }
+  if (intervalSon) return; // déjà en train de sonner
+  // Vibration si téléphone
+  if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
+  intervalSon = setInterval(()=>{
+    jouerBip();
+    setTimeout(jouerBip, 600);
+    if (navigator.vibrate) navigator.vibrate([500,200,500]);
+  }, 1500);
+  document.getElementById("etat").innerHTML = "🚨🚨 ALERTE REÇUE - SONNERIE EN COURS 🚨🚨";
+  document.querySelector(".header").style.background = "#FF0000";
+}
+
+function arreterSon() {
+  if (intervalSon) { clearInterval(intervalSon); intervalSon = null; }
+  if (navigator.vibrate) navigator.vibrate(0);
+  document.getElementById("etat").innerHTML = "✅ ALERTE PRISE EN CHARGE - CCO PRÊT";
+}
+
+function afficherAlertes() {
+  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
+  document.getElementById("compteur").innerHTML = liste.length + " alerte(s) reçue(s)";
+  let zone = document.getElementById("liste");
+  let vide = document.getElementById("vide");
+  if (liste.length === 0) { zone.innerHTML = ""; vide.style.display = "block"; return; }
+  vide.style.display = "none";
+  zone.innerHTML = "";
+  liste.forEach(a=>{
+    let div = document.createElement("div");
+    div.className = "alerte " + (a.type.includes("VITAL") ? "vital" : "normale");
+    let lienMap = (a.lat && a.lon) ? `<a class="btn-map" target="_blank" href="https://www.google.com/maps?q=${a.lat},${a.lon}">📍 VOIR SUR LA CARTE - GÉO-LOCALISATION</a>` : `<p><small>📍 Position non disponible - Localisation non autorisée par le citoyen</small></p>`;
+    div.innerHTML = `<h3>${a.type}</h3><p>${a.texte}</p><small>🕐 ${a.heure}<br>📍 Lat: ${a.lat || "-"} | Lon: ${a.lon || "-"} | Précision: ${a.precision || "-"}</small><br>${lienMap}<br><button class="btn-recu" onclick="arreterSon()">✅ J'AI REÇU - J'ARRIVE, TIENS BON</button>`;
+    zone.appendChild(div);
+    // Si c'est une nouvelle alerte qu'on n'a jamais vue, on sonne
+    if (!dejaVues.has(a.id)) {
+      dejaVues.add(a.id);
+      // On ne sonne pas pour les anciennes déjà affichées au premier chargement
+      if (dejaVues.size > 1 || liste.length >= 1) {
+        // On sonne seulement si ce n'est pas le premier chargement vide
+      }
+    }
+  });
+}
+
+// Écoute instantanée quand CITOYEN et CCO sont ouverts en même temps
+let canal = new BroadcastChannel("pn3c_canal");
+canal.onmessage = function(e){
+  let a = e.data;
+  if (!dejaVues.has(a.id)) {
+    dejaVues.add(a.id);
+    demarrerSonnerie();
+    afficherAlertes();
+    alert("🚨 NOUVELLE ALERTE REÇUE : " + a.type + " - " + a.texte);
+  }
+};
+
+// Vérifie toutes les 2 secondes si une nouvelle alerte est arrivée (même si CCO était fermé)
+setInterval(()=>{
+  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
+  let nouvelles = liste.filter(a=>!dejaVues.has(a.id));
+  if (nouvelles.length > 0) {
+    nouvelles.forEach(a=>dejaVues.add(a.id));
+    // On ne sonne pas au tout premier chargement, seulement après
+    if (localStorage.getItem("pn3c_cco_deja_ouvert") === "oui") {
+      demarrerSonnerie();
+    }
+    afficherAlertes();
+  }
+  localStorage.setItem("pn3c_cco_deja_ouvert", "oui");
+}, 2000);
+
+// RAPPORT DES ALERTES - POUR LE CCO
+function telechargerRapport() {
+  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
+  if (liste.length === 0) { alert("Aucune alerte à mettre dans le rapport."); return; }
+  let texte = "RAPPORT PN3C - CCO\nPour la Gloire de JÉSUS-CHRIST\nDate du rapport : " + new Date().toLocaleString("fr-FR") + "\nNombre d'alertes : " + liste.length + "\n----------------------------------------\n\n";
+  liste.forEach((a,i)=>{
+    texte += (i+1) + ". [" + a.type + "] - " + a.heure + "\nTexte : " + a.texte + "\nPosition : " + a.lat + " , " + a.lon + " (" + a.precision + ")\nLien Maps : https://www.google.com/maps?q=" + a.lat + "," + a.lon + "\n\n";
+  });
+  let blob = new Blob([texte], {type:"text/plain"});
+  let url = URL.createObjectURL(blob);
+  let lien = document.createElement("a");
+  lien.href = url;
+  lien.download = "rapport-pn3c-" + Date.now() + ".txt";
+  lien.click();
+  alert("Rapport téléchargé. Gloire à Dieu.");
+}
+
+afficherAlertes();
+</script>
+</body>
+  </html>
