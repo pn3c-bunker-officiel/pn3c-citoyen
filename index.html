@@ -6,7 +6,7 @@
 <title>PN3C - CITOYEN</title>
 <style>
     * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
-  body { background:#EAF0F7; padding-bottom: 280px; }
+  body { background:#EAF0F7; padding-bottom: 300px; }
   .header { background:#0B3D91; color:white; padding:18px 15px; text-align:center; position:sticky; top:0; z-index:10; }
   .header h1 { font-size:24px; letter-spacing:2px; }
   .header p { font-size:13px; margin-top:4px; opacity:0.9; }
@@ -16,15 +16,13 @@
   .card h3 { color:#0B3D91; font-size:15px; margin-bottom:8px; }
   .card p { font-size:13px; color:#555; line-height:1.5; }
   .info { font-size:12px; color:#333; margin-top:8px; background:#F0F4FA; padding:8px; border-radius:8px; }
-
-  /* ZONE D'ENVOI - FIXE EN BAS, MONTE AVEC LE CLAVIER */
+  .orientation { margin:12px; padding:12px; border-radius:12px; background:#E8F0FE; color:#0B3D91; font-size:13px; text-align:center; font-weight:bold; display:none; }
   #zone-envoi { position:fixed; bottom:0; left:0; right:0; background:white; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); box-shadow:0 -3px 15px rgba(0,0,0,0.15); z-index:1000; }
   #message { width:100%; padding:12px; border:2px solid #0B3D91; border-radius:10px; font-size:16px; resize:none; outline:none; min-height:55px; }
   #message:focus { border-color:#FF0000; }
   .btn { width:100%; border:none; border-radius:10px; padding:13px; font-size:16px; font-weight:bold; cursor:pointer; margin-top:8px; }
   .btn-envoyer { background:#0B3D91; color:white; }
   .btn-sos { background:#FF0000; color:white; font-size:18px; padding:16px; }
-  .btn-sos:active { background:#B00000; transform:scale(0.98); }
   .petit { text-align:center; font-size:11px; color:#888; margin-top:6px; }
 </style>
 </head>
@@ -41,13 +39,15 @@
   Tu n'es pas seul. Le CCO est là. Tiens bon.
 </div>
 
-<div class="statut" id="statutGPS">📍 Recherche de ta position... Autorise la localisation pour que le secours te trouve.</div>
+<div class="statut" id="statutGPS">📍 Recherche de ta position... Autorise la localisation.</div>
+
+<div class="orientation" id="orientation">🧭 PN3C a compris : Cette alerte ira à...</div>
 
 <div class="card">
   <h3>🙏 Comment ça marche ?</h3>
-  <p><b>1.</b> Si tu as le temps, écris ton alerte en bas et appuie sur ENVOYER.<br>
-  <b>2.</b> Si tu n'as PAS le temps, si tu es en danger, appuie juste sur <b>SOS D'URGENCE - 1 CLIC</b>. Ton alerte part tout de suite comme TRÈS VITALE.<br>
-  <b>3.</b> Le CCO reçoit avec ta position et te répond : "On arrive, tiens bon."</p>
+  <p>Écris simplement ce que tu vois. PN3C comprend tout seul et envoie au bon service.<br>
+  Ex : <i>"Incendie"</i> → Pompiers. <i>"Tuyau SODECI cassé"</i> → SODECI. <i>"Fumoir"</i> → Anti-Drogue.<br>
+  Si tu n'as pas le temps, appuie sur <b>SOS D'URGENCE - 1 CLIC</b>.</p>
   <div class="info" id="infoPos">Position : En attente...</div>
 </div>
 
@@ -56,106 +56,119 @@
   <p id="derniere">Aucune alerte envoyée pour le moment.</p>
 </div>
 
-<!-- ZONE D'ENVOI -->
 <div id="zone-envoi">
-  <textarea id="message" rows="2" placeholder="Décris ton alerte ici... Ex: Je suis en danger à Yopougon..."></textarea>
+  <textarea id="message" rows="2" placeholder="Décris ton alerte ici... Ex: Tuyau SODECI cassé à Sicogi, l'eau coule partout..."></textarea>
   <button class="btn btn-envoyer" onclick="envoyerAlerte()">ENVOYER ALERTE</button>
   <button class="btn btn-sos" onclick="envoyerSOSVital()">🚨 SOS D'URGENCE - 1 CLIC 🚨</button>
   <div class="petit">PN3C - Pour sauver les enfants de Dieu - Toute la Gloire à JÉSUS-CHRIST</div>
 </div>
 
 <script>
-let maLat = "";
-let maLon = "";
-let maPrecision = "";
+let maLat = ""; let maLon = ""; let maPrecision = "";
 
-// 1. GÉO-LOCALISATION
 if (navigator.geolocation) {
   navigator.geolocation.watchPosition(function(pos){
-    maLat = pos.coords.latitude;
-    maLon = pos.coords.longitude;
-    maPrecision = Math.round(pos.coords.accuracy) + "m";
+    maLat = pos.coords.latitude; maLon = pos.coords.longitude; maPrecision = Math.round(pos.coords.accuracy) + "m";
     document.getElementById("statutGPS").innerHTML = "📍 Position trouvée - Le CCO pourra te localiser";
     document.getElementById("statutGPS").style.background = "#D1E7DD";
     document.getElementById("statutGPS").style.color = "#0F5132";
     document.getElementById("infoPos").innerHTML = "Position : " + maLat + " , " + maLon + " (Précision : " + maPrecision + ")";
   }, function(err){
-    document.getElementById("statutGPS").innerHTML = "⚠️ Localisation non autorisée. Active la localisation pour être secouru plus vite.";
+    document.getElementById("statutGPS").innerHTML = "⚠️ Localisation non autorisée. Active la localisation.";
   }, { enableHighAccuracy:true, maximumAge:10000 });
-} else {
-  document.getElementById("statutGPS").innerHTML = "⚠️ Ton téléphone ne supporte pas la localisation.";
 }
 
-// 2. FONCTION QUI ENVOIE VRAIMENT VERS LE CCO
-function envoyerVersCCO(texte, type) {
+// CERVEAU DE PN3C - ORIENTATION AUTOMATIQUE - 8 ORIENTATIONS
+function detecterOrientation(texte) {
+  let t = texte.toLowerCase();
+
+  // 7 - DROGUE - TRES SPECIFIQUE - SEUL
+  if (t.includes("drogue") || t.includes("fumoir") || t.includes("comprim") || t.includes("tramadol") || t.includes("cannabis") || t.includes("herbe") || t.includes("crack") || t.includes("cocaine") || t.includes("cocaïne") || t.includes("gban") || t.includes("joint") || t.includes("dealer") || t.includes("vend de la drogue") || t.includes("kadhafi") || t.includes("poudre")) {
+    return { label: "💊 ALERTE DROGUE - FLÉAU", dest: "POLICE DES STUPÉFIANTS / DPSD / CELLULE ANTI-DROGUE", couleur: "#212121" };
+  }
+  // 6 - ORPAILLAGE - SEUL, SANS DROGUE
+  if (t.includes("orpaillage") || t.includes("or clandestin") || t.includes("creusent de l'or") || t.includes("drague") || t.includes("mercure") || t.includes("cyanure") || t.includes("chercheurs d'or") || t.includes("riviere detruite") || t.includes("rivière détruite") || t.includes("chercheur d'or")) {
+    return { label: "⛏️ ALERTE ORPAILLAGE CLANDESTIN", dest: "EAUX ET FORÊTS / BRIGADE LUTTE ORPAILLAGE", couleur: "#4E342E" };
+  }
+  // 5 - SODECI / INFRASTRUCTURE
+  if (t.includes("sodeci") || t.includes("tuyau") || t.includes("fuite") || t.includes("eau coule") || t.includes("inondation") || t.includes("eau partout") || t.includes("cie") || t.includes("electricite") || t.includes("électricité") || t.includes("poteau") || t.includes("route coup") || t.includes("canalisation")) {
+    return { label: "💧 ALERTE INFRASTRUCTURE - EAU / ÉLECTRICITÉ / ROUTE", dest: "SODECI / CIE / MAIRIE / SERVICES TECHNIQUES", couleur: "#00BCD4" };
+  }
+  // 1 - INCENDIE
+  if (t.includes("incendie") || t.includes("feu") || t.includes("flamme") || t.includes("brule") || t.includes("brûle") || t.includes("fumee") || t.includes("fumée")) {
+    return { label: "🔥 ALERTE INCENDIE", dest: "SAPEURS POMPIERS", couleur: "#FF6D00" };
+  }
+  // 2 - SECURITE
+  if (t.includes("braquage") || t.includes("vol") || t.includes("agress") || t.includes("arme") || t.includes("voleur") || t.includes("kidnap") || t.includes("enlev") || t.includes("cambriol") || t.includes("attaque")) {
+    return { label: "🚨 ALERTE SÉCURITÉ", dest: "POLICE / GENDARMERIE", couleur: "#FF0000" };
+  }
+  // 3 - SANTE
+  if (t.includes("accident") || t.includes("bless") || t.includes("sang") || t.includes("malade") || t.includes("tombe") || t.includes("mourant") || t.includes("evanou")) {
+    return { label: "🚑 ALERTE SANTÉ", dest: "SAMU / SECOURS MÉDICAL", couleur: "#0B3D91" };
+  }
+  // 4 - PROTECTION
+  if (t.includes("enfant") || t.includes("femme batt") || t.includes("viol") || t.includes("bebe") || t.includes("bébé") || t.includes("perdu")) {
+    return { label: "👶 ALERTE PROTECTION", dest: "PROTECTION ENFANTS / FAMILLE", couleur: "#9C27B0" };
+  }
+  return { label: "📢 ALERTE GÉNÉRALE", dest: "CCO CENTRAL - TOUS LES SERVICES", couleur: "#0B3D91" };
+}
+
+function envoyerVersCCO(texte, type, orientation) {
   let maintenant = new Date();
   let heure = maintenant.toLocaleString("fr-FR");
-  let alerte = {
-    id: Date.now(),
-    texte: texte,
-    type: type,
-    lat: maLat,
-    lon: maLon,
-    precision: maPrecision,
-    heure: heure,
-    statut: "NOUVELLE"
-  };
-  // On sauvegarde pour que le CCO la reçoive
+  let alerte = { id: Date.now(), texte: texte, type: type, orientation: orientation.label, destination: orientation.dest, couleur: orientation.couleur, lat: maLat, lon: maLon, precision: maPrecision, heure: heure, statut: "NOUVELLE" };
   let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
   liste.unshift(alerte);
   localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
-
-  // Pour que le CCO qui est ouvert en même temps reçoive instantanément
   let canal = new BroadcastChannel("pn3c_canal");
   canal.postMessage(alerte);
-
-  document.getElementById("derniere").innerHTML = "<b>" + type + "</b><br>" + texte + "<br><small>" + heure + " - Lat: " + maLat + " Lon: " + maLon + "</small>";
+  document.getElementById("derniere").innerHTML = "<b>" + orientation.label + "</b><br>Destination : <b>" + orientation.dest + "</b><br>" + texte + "<br><small>" + heure + " - Lat: " + maLat + " Lon: " + maLon + "</small>";
   return true;
 }
 
-// 3. ENVOI NORMAL - S'EFFACE APRÈS
 function envoyerAlerte() {
   let champ = document.getElementById("message");
   let texte = champ.value;
-  if (texte.trim() === "") {
-    alert("Écris ton alerte ou appuie sur SOS D'URGENCE");
-    return;
-  }
-  envoyerVersCCO(texte, "ALERTE NORMALE");
-  // ICI ÇA S'EFFACE - C'EST RÉGLÉ
+  if (texte.trim() === "") { alert("Écris ton alerte ou appuie sur SOS D'URGENCE"); return; }
+  let o = detecterOrientation(texte);
+  envoyerVersCCO(texte, o.label, o);
   champ.value = "";
   champ.blur();
-  alert("Alerte envoyée. Tiens bon, le CCO arrive. Tu n'es pas seul.");
+  document.getElementById("orientation").style.display = "none";
+  alert("Alerte envoyée à : " + o.dest + "\nTiens bon, le CCO arrive.");
 }
 
-// 4. SOS VITAL - 1 CLIC - SANS ÉCRIRE
 function envoyerSOSVital() {
   let texte = "🚨 SOS VITAL - URGENCE VITALE - LA PERSONNE NE PEUT PAS ÉCRIRE - INTERVENTION IMMÉDIATE DEMANDÉE";
-  envoyerVersCCO(texte, "SOS VITAL - TRÈS VITAL");
+  let o = { label: "🚨 SOS VITAL - TRÈS VITAL", dest: "TOUS LES SERVICES - URGENCE ABSOLUE", couleur: "#FF0000" };
+  envoyerVersCCO(texte, o.label, o);
   document.getElementById("message").value = "";
-  alert("SOS VITAL envoyé. Tiens bon, le CCO arrive. Tu n'es pas seul.");
+  alert("SOS VITAL envoyé à TOUS LES SERVICES. Tiens bon.");
 }
 
-// 5. LE CLAVIER NE CACHE PLUS LA ZONE - QUAND TU ÉCRIS, ÇA MONTE
 let champMessage = document.getElementById("message");
-champMessage.addEventListener("focus", function(){
-  setTimeout(function(){
-    champMessage.scrollIntoView({ behavior:"smooth", block:"center" });
-    document.getElementById("zone-envoi").scrollIntoView({ behavior:"smooth", block:"end" });
-  }, 300);
+champMessage.addEventListener("input", function(){
+  let txt = champMessage.value;
+  if (txt.trim().length > 3) {
+    let o = detecterOrientation(txt);
+    let box = document.getElementById("orientation");
+    box.style.display = "block";
+    box.innerHTML = "🧭 PN3C a compris : <br>" + o.label + "<br>→ Ça ira à : " + o.dest;
+    box.style.background = "#E8F0FE";
+  } else {
+    document.getElementById("orientation").style.display = "none";
+  }
 });
-// Pour les téléphones Android / iPhone modernes
+champMessage.addEventListener("focus", function(){
+  setTimeout(function(){ champMessage.scrollIntoView({ behavior:"smooth", block:"center" }); }, 300);
+});
 if (window.visualViewport) {
   window.visualViewport.addEventListener("resize", function(){
     let zone = document.getElementById("zone-envoi");
-    let hauteurClavier = window.innerHeight - window.visualViewport.height;
-    if (hauteurClavier > 0) {
-      zone.style.bottom = hauteurClavier + "px";
-    } else {
-      zone.style.bottom = "0px";
-    }
+    let h = window.innerHeight - window.visualViewport.height;
+    zone.style.bottom = h > 0 ? h + "px" : "0px";
   });
 }
 </script>
 </body>
-</html>
+   </html>
