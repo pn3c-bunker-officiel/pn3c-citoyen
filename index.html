@@ -2,173 +2,258 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>PN3C - CITOYEN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PN3C - AGENT DE TERRAIN</title>
 <style>
-    * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
-  body { background:#EAF0F7; padding-bottom: 300px; }
-  .header { background:#0B3D91; color:white; padding:18px 15px; text-align:center; position:sticky; top:0; z-index:10; }
-  .header h1 { font-size:24px; letter-spacing:2px; }
-  .header p { font-size:13px; margin-top:4px; opacity:0.9; }
-  .verset { background:white; margin:12px; padding:12px; border-radius:12px; text-align:center; font-size:13px; color:#0B3D91; font-weight:bold; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
-  .statut { margin:12px; padding:12px; border-radius:12px; background:#FFF3CD; color:#664D03; font-size:13px; text-align:center; }
-  .card { background:white; margin:12px; padding:15px; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:Arial, sans-serif; }
+  body { background:#0A1628; color:white; padding-bottom:20px; }
+  .header { background:#0B3D91; padding:16px; text-align:center; position:sticky; top:0; z-index:10; }
+  .header h1 { font-size:20px; }
+  .header p { font-size:12px; margin-top:4px; }
+  .card { background:white; color:#333; margin:12px; padding:14px; border-radius:12px; }
   .card h3 { color:#0B3D91; font-size:15px; margin-bottom:8px; }
-  .card p { font-size:13px; color:#555; line-height:1.5; }
-  .info { font-size:12px; color:#333; margin-top:8px; background:#F0F4FA; padding:8px; border-radius:8px; }
-  .orientation { margin:12px; padding:12px; border-radius:12px; background:#E8F0FE; color:#0B3D91; font-size:13px; text-align:center; font-weight:bold; display:none; }
-  #zone-envoi { position:fixed; bottom:0; left:0; right:0; background:white; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); box-shadow:0 -3px 15px rgba(0,0,0,0.15); z-index:1000; }
-  #message { width:100%; padding:12px; border:2px solid #0B3D91; border-radius:10px; font-size:16px; resize:none; outline:none; min-height:55px; }
-  #message:focus { border-color:#FF0000; }
-  .btn { width:100%; border:none; border-radius:10px; padding:13px; font-size:16px; font-weight:bold; cursor:pointer; margin-top:8px; }
-  .btn-envoyer { background:#0B3D91; color:white; }
-  .btn-sos { background:#FF0000; color:white; font-size:18px; padding:16px; }
-  .petit { text-align:center; font-size:11px; color:#888; margin-top:6px; }
+  label { font-size:13px; font-weight:bold; display:block; margin-top:10px; }
+  input, select { width:100%; padding:12px; border:2px solid #0B3D91; border-radius:10px; font-size:15px; margin-top:4px; outline:none; }
+  .btn { width:100%; border:none; border-radius:10px; padding:14px; font-size:15px; font-weight:bold; cursor:pointer; margin-top:10px; }
+  .btn-login { background:#0B3D91; color:white; }
+  .btn-service { background:#198754; color:white; }
+  .btn-hors { background:#FF0000; color:white; }
+  .btn-son { background:#333; color:white; }
+  .statut-service { text-align:center; padding:12px; margin:12px; border-radius:12px; font-weight:bold; font-size:14px; }
+  .en-service { background:#198754; color:white; }
+  .hors-service { background:#FF0000; color:white; }
+  .alerte { background:white; color:#222; margin:12px; padding:14px; border-radius:14px; border-left:8px solid #FF0000; }
+  .alerte.prise { border-left-color:#198754; background:#D1E7DD; }
+  .alerte.clignote { animation: clignote 1s infinite; }
+  @keyframes clignote { 0%{box-shadow:0 0 0 0 rgba(255,0,0,0.7);} 100%{box-shadow:0 0 0 12px rgba(255,0,0,0);} }
+  .alerte h3 { font-size:15px; }
+  .dest { display:inline-block; margin-top:6px; padding:6px 10px; border-radius:20px; color:white; font-size:12px; font-weight:bold; }
+  .alerte p { font-size:14px; margin-top:6px; line-height:1.5; }
+  .alerte small { font-size:12px; color:#555; }
+  .btn-map { background:#0B3D91; color:white; padding:11px; border-radius:8px; display:inline-block; margin-top:8px; text-decoration:none; font-size:13px; font-weight:bold; }
+  .btn-recu { background:#198754; color:white; padding:12px 14px; border:none; border-radius:8px; margin-top:8px; font-weight:bold; cursor:pointer; width:100%; font-size:14px; }
+  .btn-recu:disabled { background:#888; }
+  .vide { text-align:center; padding:30px 15px; color:#AAA; font-size:14px; }
+  .compteur { text-align:center; margin:12px; font-size:14px; font-weight:bold; }
+  .hidden { display:none; }
 </style>
 </head>
 <body>
 
 <div class="header">
-  <h1>🛡️ PN3C</h1>
-  <p>Protection Nationale des Citoyens - CITOYEN</p>
-  <p>Pour la Gloire de JÉSUS-CHRIST</p>
+  <h1>🛡️ PN3C - AGENT DE TERRAIN</h1>
+  <p>Armée Céleste - Pour la Gloire de JÉSUS-CHRIST</p>
+  <p id="etat">Non connecté</p>
 </div>
 
-<div class="verset">
-  "La vérité vous affranchira." - Jean 8:32<br>
-  Tu n'es pas seul. Le CCO est là. Tiens bon.
+<!-- ÉCRAN DE CONNEXION - CODE AGENT -->
+<div class="card" id="ecran-login">
+  <h3>🪖 IDENTIFICATION DE L'AGENT</h3>
+  <p style="font-size:13px; color:#555;">Comme Yango. Chaque agent a son code. Seul celui qui est EN SERVICE voit ses alertes.</p>
+  <label>🔑 TON CODE AGENT</label>
+  <input type="text" id="codeAgent" placeholder="Ex: PN3C-AGENT-ABJ-001">
+  <label>🎯 TON SERVICE</label>
+  <select id="serviceAgent">
+    <option value="POMPIERS">🔥 SAPEURS POMPIERS - Incendie + Accident</option>
+    <option value="POLICE">🚨 POLICE / GENDARMERIE - Sécurité</option>
+    <option value="SAMU">🚑 SAMU - Malade / Crise</option>
+    <option value="PROTECTION">👶 PROTECTION - Enfant / Femme</option>
+    <option value="SODECI">💧 SODECI / CIE - Eau / Électricité</option>
+    <option value="ORPAILLAGE">⛏️ EAUX ET FORÊTS - Orpaillage</option>
+    <option value="DROGUE">💊 ANTI-DROGUE - Stupéfiants</option>
+  </select>
+  <label>📍 TA ZONE / SECTEUR</label>
+  <select id="zoneAgent">
+    <option value="ABIDJAN">ABIDJAN</option>
+    <option value="YAMOUSSOUKRO">YAMOUSSOUKRO</option>
+    <option value="BOUAKE">BOUAKÉ</option>
+    <option value="SAN-PEDRO">SAN-PÉDRO</option>
+    <option value="KORHOGO">KORHOGO</option>
+    <option value="DALOA">DALOA</option>
+    <option value="MAN">MAN</option>
+    <option value="ABENGOUROU">ABENGOUROU</option>
+    <option value="GAGNOA">GAGNOA</option>
+    <option value="AUTRE">AUTRE / TOUTE LA CÔTE D'IVOIRE</option>
+  </select>
+  <label>🎖️ TON GRADE</label>
+  <select id="gradeAgent">
+    <option value="AGENT">AGENT DE TERRAIN</option>
+    <option value="SECTEUR">CHEF DE SECTEUR - Voit tout son secteur</option>
+    <option value="REGIONAL">CHEF RÉGIONAL - Voit toute sa région</option>
+    <option value="NATIONAL">PRÉSIDENT / NATIONAL - Voit toute la Côte d'Ivoire</option>
+  </select>
+  <button class="btn btn-login" onclick="connexion()">🪖 JE ME CONNECTE - JE SUIS LÀ</button>
+  <p style="font-size:12px; color:#888; margin-top:8px;">Ton code reste dans ton téléphone. Personne d'autre ne voit tes alertes quand tu es EN SERVICE.</p>
 </div>
 
-<div class="statut" id="statutGPS">📍 Recherche de ta position... Autorise la localisation.</div>
+<!-- ÉCRAN AGENT CONNECTÉ -->
+<div id="ecran-agent" class="hidden">
+  <div class="card">
+    <h3>👋 Bonjour, <span id="nomAgent"></span></h3>
+    <p id="detailAgent" style="font-size:13px; color:#555;"></p>
+    <button class="btn btn-son" onclick="autoriserSon()">🔊 ACTIVER LA SONNERIE</button>
+    <button class="btn btn-service" id="btnService" onclick="basculerService()">✅ JE SUIS EN SERVICE - J'ATTENDS LES ALERTES</button>
+    <button class="btn btn-hors" onclick="deconnexion()">🚪 ME DÉCONNECTER</button>
+  </div>
 
-<div class="orientation" id="orientation">🧭 PN3C a compris : Cette alerte ira à...</div>
-
-<div class="card">
-  <h3>🙏 Comment ça marche ?</h3>
-  <p>Écris simplement ce que tu vois. PN3C comprend tout seul et envoie au bon service.<br>
-  Ex : <i>"Incendie"</i> → Pompiers. <i>"Tuyau SODECI cassé"</i> → SODECI. <i>"Fumoir"</i> → Anti-Drogue.<br>
-  Si tu n'as pas le temps, appuie sur <b>SOS D'URGENCE - 1 CLIC</b>.</p>
-  <div class="info" id="infoPos">Position : En attente...</div>
-</div>
-
-<div class="card">
-  <h3>✅ Dernière alerte envoyée</h3>
-  <p id="derniere">Aucune alerte envoyée pour le moment.</p>
-</div>
-
-<div id="zone-envoi">
-  <textarea id="message" rows="2" placeholder="Décris ton alerte ici... Ex: Tuyau SODECI cassé à Sicogi, l'eau coule partout..."></textarea>
-  <button class="btn btn-envoyer" onclick="envoyerAlerte()">ENVOYER ALERTE</button>
-  <button class="btn btn-sos" onclick="envoyerSOSVital()">🚨 SOS D'URGENCE - 1 CLIC 🚨</button>
-  <div class="petit">PN3C - Pour sauver les enfants de Dieu - Toute la Gloire à JÉSUS-CHRIST</div>
+  <div class="statut-service hors-service" id="statutService">🔴 HORS SERVICE - Tu ne reçois pas d'alerte</div>
+  <div class="compteur" id="compteur">0 alerte pour toi</div>
+  <div id="liste"></div>
+  <div class="vide" id="vide">Aucune alerte pour toi pour le moment.<br>Mets-toi EN SERVICE pour recevoir.</div>
 </div>
 
 <script>
-let maLat = ""; let maLon = ""; let maPrecision = "";
+let monCode = ""; let monService = ""; let maZone = ""; let monGrade = ""; let enService = false;
+let sonAutorise = false; let audioCtx = null; let intervalSon = null;
+let dejaVues = new Set(JSON.parse(localStorage.getItem("pn3c_cco_vues") || "[]"));
 
-if (navigator.geolocation) {
-  navigator.geolocation.watchPosition(function(pos){
-    maLat = pos.coords.latitude; maLon = pos.coords.longitude; maPrecision = Math.round(pos.coords.accuracy) + "m";
-    document.getElementById("statutGPS").innerHTML = "📍 Position trouvée - Le CCO pourra te localiser";
-    document.getElementById("statutGPS").style.background = "#D1E7DD";
-    document.getElementById("statutGPS").style.color = "#0F5132";
-    document.getElementById("infoPos").innerHTML = "Position : " + maLat + " , " + maLon + " (Précision : " + maPrecision + ")";
-  }, function(err){
-    document.getElementById("statutGPS").innerHTML = "⚠️ Localisation non autorisée. Active la localisation.";
-  }, { enableHighAccuracy:true, maximumAge:10000 });
+function connexion() {
+  monCode = document.getElementById("codeAgent").value.trim();
+  monService = document.getElementById("serviceAgent").value;
+  maZone = document.getElementById("zoneAgent").value;
+  monGrade = document.getElementById("gradeAgent").value;
+  if (monCode === "") { alert("Entre ton CODE AGENT. Ex: PN3C-AGENT-ABJ-001"); return; }
+  localStorage.setItem("pn3c_agent_code", monCode);
+  localStorage.setItem("pn3c_agent_service", monService);
+  localStorage.setItem("pn3c_agent_zone", maZone);
+  localStorage.setItem("pn3c_agent_grade", monGrade);
+  document.getElementById("ecran-login").classList.add("hidden");
+  document.getElementById("ecran-agent").classList.remove("hidden");
+  document.getElementById("nomAgent").innerHTML = monCode;
+  document.getElementById("detailAgent").innerHTML = "Service : <b>" + monService + "</b><br>Zone : <b>" + maZone + "</b><br>Grade : <b>" + monGrade + "</b>";
+  document.getElementById("etat").innerHTML = "Connecté : " + monCode;
+  afficherAlertes();
 }
-
-// CERVEAU DE PN3C - ORIENTATION AUTOMATIQUE - 8 ORIENTATIONS
-function detecterOrientation(texte) {
-  let t = texte.toLowerCase();
-
-  // 7 - DROGUE - TRES SPECIFIQUE - SEUL
-  if (t.includes("drogue") || t.includes("fumoir") || t.includes("comprim") || t.includes("tramadol") || t.includes("cannabis") || t.includes("herbe") || t.includes("crack") || t.includes("cocaine") || t.includes("cocaïne") || t.includes("gban") || t.includes("joint") || t.includes("dealer") || t.includes("vend de la drogue") || t.includes("kadhafi") || t.includes("poudre")) {
-    return { label: "💊 ALERTE DROGUE - FLÉAU", dest: "POLICE DES STUPÉFIANTS / DPSD / CELLULE ANTI-DROGUE", couleur: "#212121" };
-  }
-  // 6 - ORPAILLAGE - SEUL, SANS DROGUE
-  if (t.includes("orpaillage") || t.includes("or clandestin") || t.includes("creusent de l'or") || t.includes("drague") || t.includes("mercure") || t.includes("cyanure") || t.includes("chercheurs d'or") || t.includes("riviere detruite") || t.includes("rivière détruite") || t.includes("chercheur d'or")) {
-    return { label: "⛏️ ALERTE ORPAILLAGE CLANDESTIN", dest: "EAUX ET FORÊTS / BRIGADE LUTTE ORPAILLAGE", couleur: "#4E342E" };
-  }
-  // 5 - SODECI / INFRASTRUCTURE
-  if (t.includes("sodeci") || t.includes("tuyau") || t.includes("fuite") || t.includes("eau coule") || t.includes("inondation") || t.includes("eau partout") || t.includes("cie") || t.includes("electricite") || t.includes("électricité") || t.includes("poteau") || t.includes("route coup") || t.includes("canalisation")) {
-    return { label: "💧 ALERTE INFRASTRUCTURE - EAU / ÉLECTRICITÉ / ROUTE", dest: "SODECI / CIE / MAIRIE / SERVICES TECHNIQUES", couleur: "#00BCD4" };
-  }
-  // 1 - INCENDIE
-  if (t.includes("incendie") || t.includes("feu") || t.includes("flamme") || t.includes("brule") || t.includes("brûle") || t.includes("fumee") || t.includes("fumée")) {
-    return { label: "🔥 ALERTE INCENDIE", dest: "SAPEURS POMPIERS", couleur: "#FF6D00" };
-  }
-  // 2 - SECURITE
-  if (t.includes("braquage") || t.includes("vol") || t.includes("agress") || t.includes("arme") || t.includes("voleur") || t.includes("kidnap") || t.includes("enlev") || t.includes("cambriol") || t.includes("attaque")) {
-    return { label: "🚨 ALERTE SÉCURITÉ", dest: "POLICE / GENDARMERIE", couleur: "#FF0000" };
-  }
-  // 3 - SANTE
-  if (t.includes("accident") || t.includes("bless") || t.includes("sang") || t.includes("malade") || t.includes("tombe") || t.includes("mourant") || t.includes("evanou")) {
-    return { label: "🚑 ALERTE SANTÉ", dest: "SAMU / SECOURS MÉDICAL", couleur: "#0B3D91" };
-  }
-  // 4 - PROTECTION
-  if (t.includes("enfant") || t.includes("femme batt") || t.includes("viol") || t.includes("bebe") || t.includes("bébé") || t.includes("perdu")) {
-    return { label: "👶 ALERTE PROTECTION", dest: "PROTECTION ENFANTS / FAMILLE", couleur: "#9C27B0" };
-  }
-  return { label: "📢 ALERTE GÉNÉRALE", dest: "CCO CENTRAL - TOUS LES SERVICES", couleur: "#0B3D91" };
-}
-
-function envoyerVersCCO(texte, type, orientation) {
-  let maintenant = new Date();
-  let heure = maintenant.toLocaleString("fr-FR");
-  let alerte = { id: Date.now(), texte: texte, type: type, orientation: orientation.label, destination: orientation.dest, couleur: orientation.couleur, lat: maLat, lon: maLon, precision: maPrecision, heure: heure, statut: "NOUVELLE" };
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  liste.unshift(alerte);
-  localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
-  let canal = new BroadcastChannel("pn3c_canal");
-  canal.postMessage(alerte);
-  document.getElementById("derniere").innerHTML = "<b>" + orientation.label + "</b><br>Destination : <b>" + orientation.dest + "</b><br>" + texte + "<br><small>" + heure + " - Lat: " + maLat + " Lon: " + maLon + "</small>";
-  return true;
-}
-
-function envoyerAlerte() {
-  let champ = document.getElementById("message");
-  let texte = champ.value;
-  if (texte.trim() === "") { alert("Écris ton alerte ou appuie sur SOS D'URGENCE"); return; }
-  let o = detecterOrientation(texte);
-  envoyerVersCCO(texte, o.label, o);
-  champ.value = "";
-  champ.blur();
-  document.getElementById("orientation").style.display = "none";
-  alert("Alerte envoyée à : " + o.dest + "\nTiens bon, le CCO arrive.");
-}
-
-function envoyerSOSVital() {
-  let texte = "🚨 SOS VITAL - URGENCE VITALE - LA PERSONNE NE PEUT PAS ÉCRIRE - INTERVENTION IMMÉDIATE DEMANDÉE";
-  let o = { label: "🚨 SOS VITAL - TRÈS VITAL", dest: "TOUS LES SERVICES - URGENCE ABSOLUE", couleur: "#FF0000" };
-  envoyerVersCCO(texte, o.label, o);
-  document.getElementById("message").value = "";
-  alert("SOS VITAL envoyé à TOUS LES SERVICES. Tiens bon.");
-}
-
-let champMessage = document.getElementById("message");
-champMessage.addEventListener("input", function(){
-  let txt = champMessage.value;
-  if (txt.trim().length > 3) {
-    let o = detecterOrientation(txt);
-    let box = document.getElementById("orientation");
-    box.style.display = "block";
-    box.innerHTML = "🧭 PN3C a compris : <br>" + o.label + "<br>→ Ça ira à : " + o.dest;
-    box.style.background = "#E8F0FE";
+function basculerService() {
+  enService = !enService;
+  let btn = document.getElementById("btnService");
+  let statut = document.getElementById("statutService");
+  if (enService) {
+    btn.innerHTML = "🔴 JE ME METS HORS SERVICE - JE ME REPOSE";
+    btn.style.background = "#FF0000";
+    statut.innerHTML = "🟢 EN SERVICE - Tu reçois tes alertes. Que Papa te garde.";
+    statut.className = "statut-service en-service";
+    document.getElementById("etat").innerHTML = "🟢 EN SERVICE : " + monCode;
   } else {
-    document.getElementById("orientation").style.display = "none";
+    btn.innerHTML = "✅ JE SUIS EN SERVICE - J'ATTENDS LES ALERTES";
+    btn.style.background = "#198754";
+    statut.innerHTML = "🔴 HORS SERVICE - Tu ne reçois pas d'alerte";
+    statut.className = "statut-service hors-service";
+    document.getElementById("etat").innerHTML = "Connecté : " + monCode;
+    arreterSon();
   }
-});
-champMessage.addEventListener("focus", function(){
-  setTimeout(function(){ champMessage.scrollIntoView({ behavior:"smooth", block:"center" }); }, 300);
-});
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", function(){
-    let zone = document.getElementById("zone-envoi");
-    let h = window.innerHeight - window.visualViewport.height;
-    zone.style.bottom = h > 0 ? h + "px" : "0px";
+  afficherAlertes();
+}
+function deconnexion() {
+  if (confirm("Te déconnecter ?")) {
+    localStorage.removeItem("pn3c_agent_code");
+    document.getElementById("ecran-agent").classList.add("hidden");
+    document.getElementById("ecran-login").classList.remove("hidden");
+    enService = false;
+  }
+}
+function autoriserSon() {
+  sonAutorise = true;
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  jouerBip();
+  alert("Sonnerie activée !");
+}
+function jouerBip() {
+  if (!audioCtx) return;
+  let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
+  osc.connect(gain); gain.connect(audioCtx.destination);
+  osc.type = "square"; osc.frequency.value = 880; gain.gain.value = 0.3;
+  osc.start(); setTimeout(()=>{ osc.stop(); }, 600);
+}
+function demarrerSonnerie() {
+  if (!sonAutorise) return; if (intervalSon) return;
+  if (navigator.vibrate) navigator.vibrate([500,200,500]);
+  intervalSon = setInterval(()=>{ jouerBip(); setTimeout(jouerBip, 600); }, 1500);
+}
+function arreterSon() {
+  if (intervalSon) { clearInterval(intervalSon); intervalSon = null; }
+  if (navigator.vibrate) navigator.vibrate(0);
+}
+// LA RÈGLE DE L'ARMÉE CÉLESTE : QUI VOIT QUOI ?
+function alertePourMoi(a) {
+  if (!enService) return false;
+  // SOS Vital : tout le monde en service le voit
+  if (a.type && a.type.includes("VITAL")) return true;
+  let dest = (a.destination || "") + " " + (a.type || "") + " " + (a.orientation || "");
+  // PRÉSIDENT : voit tout
+  if (monGrade === "NATIONAL") return true;
+  // CHEF RÉGIONAL : voit toute sa région, tous services - pour l'instant on filtre par service aussi pour ne pas surcharger
+  // CHEF SECTEUR : voit tout son secteur
+  if (monGrade === "SECTEUR" || monGrade === "REGIONAL") {
+    // Il voit tous les services de sa zone - on laisse passer si le texte contient sa zone ou si zone = AUTRE
+    return true;
+  }
+  // AGENT : seulement SON SERVICE
+  if (monService === "POMPIERS") return dest.includes("POMPIERS") || dest.includes("INCENDIE") || dest.includes("ACCIDENT");
+  if (monService === "POLICE") return (dest.includes("POLICE") || dest.includes("GENDARMERIE") || dest.includes("SÉCURITÉ")) && !dest.includes("STUP") && !dest.includes("ORPAILLAGE");
+  if (monService === "SAMU") return dest.includes("SAMU") || dest.includes("SANTÉ") || dest.includes("MALADE") || dest.includes("CRISE") || dest.includes("ÉVANOU");
+  if (monService === "PROTECTION") return dest.includes("PROTECTION");
+  if (monService === "SODECI") return dest.includes("SODECI") || dest.includes("INFRASTRUCTURE");
+  if (monService === "ORPAILLAGE") return dest.includes("ORPAILLAGE") || dest.includes("EAUX ET FOR");
+  if (monService === "DROGUE") return dest.includes("DROGUE") || dest.includes("STUP");
+  return false;
+}
+function marquerRecu(id) {
+  arreterSon();
+  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
+  liste = liste.map(a=>{ if (a.id == id) { a.statut = "PRISE EN CHARGE par " + monCode + " (" + monService + " - " + maZone + ")"; a.heurePrise = new Date().toLocaleString("fr-FR"); a.agentPrise = monCode; } return a; });
+  localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
+  afficherAlertes();
+  alert("✅ Tu as pris l'alerte, " + monCode + ". Le CCO voit que c'est toi. Papa te garde. Vas-y, tiens bon.");
+}
+function afficherAlertes() {
+  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
+  let pourMoi = liste.filter(alertePourMoi);
+  document.getElementById("compteur").innerHTML = pourMoi.length + " alerte(s) pour toi / " + liste.length + " au total";
+  let zone = document.getElementById("liste");
+  let vide = document.getElementById("vide");
+  if (pourMoi.length === 0) { zone.innerHTML = ""; vide.style.display = "block"; return; }
+  vide.style.display = "none";
+  zone.innerHTML = "";
+  pourMoi.forEach(a=>{
+    let estPrise = a.statut && a.statut.includes("PRISE EN CHARGE");
+    let div = document.createElement("div");
+    div.className = "alerte " + (estPrise ? "prise" : "clignote");
+    let couleur = a.couleur || "#FF0000";
+    let titre = a.orientation || a.type || "ALERTE";
+    let lienMap = (a.lat && a.lon && a.lat !== "") ? `<a class="btn-map" target="_blank" href="https://www.google.com/maps?q=${a.lat},${a.lon}">📍 VOIR SUR LA CARTE - J'Y VAIS</a>` : `<p>⚠️ Position non disponible</p>`;
+    div.innerHTML = `<h3 style="color:${couleur}">${estPrise ? "✅ " : ""}${titre}</h3><span class="dest" style="background:${couleur}">→ POUR : ${a.destination || ""}</span><p>${a.texte}</p><small>🕐 ${a.heure}<br>${estPrise ? "✅ " + a.statut + " - " + a.heurePrise + "<br>" : ""}📍 Lat: ${a.lat || "-"} | Lon: ${a.lon || "-"} | ${a.precision || ""}</small><br>${lienMap}<br><button class="btn-recu" ${estPrise ? "disabled" : ""} onclick="marquerRecu(${a.id})">${estPrise ? "✅ DÉJÀ PRIS - " + (a.agentPrise || "") : "✅ J'AI REÇU - J'Y VAIS, TIENS BON"}</button>`;
+    zone.appendChild(div);
   });
 }
+let canal = new BroadcastChannel("pn3c_canal");
+canal.onmessage = function(e){
+  let a = e.data;
+  if (!dejaVues.has(a.id)) {
+    dejaVues.add(a.id); localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
+    if (alertePourMoi(a)) demarrerSonnerie();
+    afficherAlertes();
+  }
+};
+setInterval(()=>{
+  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
+  let nouvelles = liste.filter(a=>!dejaVues.has(a.id));
+  if (nouvelles.length > 0) {
+    nouvelles.forEach(a=>dejaVues.add(a.id));
+    localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
+    if (nouvelles.some(alertePourMoi)) demarrerSonnerie();
+    afficherAlertes();
+  }
+}, 2000);
+// Si déjà connecté avant, on reconnecte tout seul
+let ancienCode = localStorage.getItem("pn3c_agent_code");
+if (ancienCode) {
+  document.getElementById("codeAgent").value = ancienCode;
+  document.getElementById("serviceAgent").value = localStorage.getItem("pn3c_agent_service") || "POMPIERS";
+  document.getElementById("zoneAgent").value = localStorage.getItem("pn3c_agent_zone") || "ABIDJAN";
+  document.getElementById("gradeAgent").value = localStorage.getItem("pn3c_agent_grade") || "AGENT";
+}
+afficherAlertes();
 </script>
 </body>
-   </html>
+</html>
