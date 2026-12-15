@@ -2,201 +2,164 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PN3C - CCO - TOUR DE CONTRÔLE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PN3C - CITOYEN</title>
 <style>
-    * { box-sizing:border-box; margin:0; padding:0; font-family:Arial, sans-serif; }
-  body { background:#0A1628; color:white; }
-  .header { background:#FF0000; padding:16px; text-align:center; position:sticky; top:0; z-index:10; }
-  .header h1 { font-size:22px; }
-  .header p { font-size:12px; margin-top:4px; }
-  .controls { background:white; color:#333; margin:12px; padding:12px; border-radius:12px; }
-  .btn { width:100%; border:none; border-radius:10px; padding:13px; font-size:15px; font-weight:bold; cursor:pointer; margin-top:8px; }
-  .btn-son { background:#0B3D91; color:white; }
-  .btn-stop { background:#333; color:white; }
-  .btn-rapport { background:#198754; color:white; }
-  .btn-effacer { background:#FF9800; color:white; }
-  .filtres { background:white; color:#333; margin:12px; padding:12px; border-radius:12px; }
-  .filtres h3 { font-size:14px; margin-bottom:8px; color:#0B3D91; }
-  .filtre-btn { display:inline-block; padding:9px 12px; margin:4px 3px; border-radius:20px; border:2px solid #0B3D91; background:white; color:#0B3D91; font-weight:bold; font-size:12px; cursor:pointer; }
-  .filtre-btn.actif { background:#0B3D91; color:white; }
-  .alerte { background:white; color:#222; margin:12px; padding:14px; border-radius:14px; border-left:8px solid #FF0000; }
-  .alerte.prise { border-left-color:#198754; background:#D1E7DD; }
-  .alerte.clignote { animation: clignote 1s infinite; }
-  @keyframes clignote { 0%{box-shadow:0 0 0 0 rgba(255,0,0,0.7);} 100%{box-shadow:0 0 0 12px rgba(255,0,0,0);} }
-  .alerte h3 { font-size:16px; }
-  .dest { display:inline-block; margin-top:6px; padding:6px 10px; border-radius:20px; color:white; font-size:12px; font-weight:bold; }
-  .alerte p { font-size:14px; margin-top:6px; line-height:1.5; }
-  .alerte small { font-size:12px; color:#555; }
-  .btn-map { background:#0B3D91; color:white; padding:11px; border-radius:8px; display:inline-block; margin-top:8px; text-decoration:none; font-size:13px; font-weight:bold; }
-  .btn-recu { background:#198754; color:white; padding:12px 14px; border:none; border-radius:8px; margin-top:8px; font-weight:bold; cursor:pointer; width:100%; font-size:14px; }
-  .btn-recu:disabled { background:#888; }
-  .vide { text-align:center; padding:30px 15px; color:#AAA; font-size:14px; }
-  .compteur { text-align:center; margin:12px; font-size:14px; font-weight:bold; }
+    * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
+  body { background:#EAF0F7; padding-bottom: 300px; }
+  .header { background:#0B3D91; color:white; padding:18px 15px; text-align:center; position:sticky; top:0; z-index:10; }
+  .header h1 { font-size:24px; letter-spacing:2px; }
+  .header p { font-size:13px; margin-top:4px; opacity:0.9; }
+  .verset { background:white; margin:12px; padding:12px; border-radius:12px; text-align:center; font-size:13px; color:#0B3D91; font-weight:bold; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
+  .statut { margin:12px; padding:12px; border-radius:12px; background:#FFF3CD; color:#664D03; font-size:13px; text-align:center; }
+  .card { background:white; margin:12px; padding:15px; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
+  .card h3 { color:#0B3D91; font-size:15px; margin-bottom:8px; }
+  .card p { font-size:13px; color:#555; line-height:1.5; }
+  .info { font-size:12px; color:#333; margin-top:8px; background:#F0F4FA; padding:8px; border-radius:8px; }
+  .orientation { margin:12px; padding:12px; border-radius:12px; background:#E8F0FE; color:#0B3D91; font-size:13px; text-align:center; font-weight:bold; display:none; }
+  #zone-envoi { position:fixed; bottom:0; left:0; right:0; background:white; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); box-shadow:0 -3px 15px rgba(0,0,0,0.15); z-index:1000; }
+  #message { width:100%; padding:12px; border:2px solid #0B3D91; border-radius:10px; font-size:16px; resize:none; outline:none; min-height:55px; }
+  #message:focus { border-color:#FF0000; }
+  .btn { width:100%; border:none; border-radius:10px; padding:13px; font-size:16px; font-weight:bold; cursor:pointer; margin-top:8px; }
+  .btn-envoyer { background:#0B3D91; color:white; }
+  .btn-sos { background:#FF0000; color:white; font-size:18px; padding:16px; }
+  .petit { text-align:center; font-size:11px; color:#888; margin-top:6px; }
 </style>
 </head>
 <body>
 
 <div class="header">
-  <h1>🛡️ PN3C - CCO</h1>
-  <p>TOUR DE CONTRÔLE - Pour la Gloire de JÉSUS-CHRIST</p>
-  <p id="etat">En attente d'alerte...</p>
+  <h1>🛡️ PN3C</h1>
+  <p>Protection Nationale des Citoyens - CITOYEN</p>
+  <p>Pour la Gloire de JÉSUS-CHRIST</p>
 </div>
 
-<div class="controls">
-  <p><b>SONNERIE :</b> Appuie une fois pour autoriser le son.</p>
-  <button class="btn btn-son" onclick="autoriserSon()">🔊 ACTIVER LA SONNERIE DU CCO</button>
-  <button class="btn btn-stop" onclick="arreterSon()">🔇 ARRÊTER LA SONNERIE</button>
-  <button class="btn btn-rapport" onclick="telechargerRapport()">📄 TÉLÉCHARGER LE RAPPORT</button>
-  <button class="btn btn-effacer" onclick="effacerAnciennes()">🗑️ EFFACER LES ANCIENNES ALERTES</button>
+<div class="verset">
+  "La vérité vous affranchira." - Jean 8:32<br>
+  Tu n'es pas seul. Le CCO est là. Tiens bon.
 </div>
 
-<div class="filtres">
-  <h3>🎯 DIVISION DU CCO - Chaque service ne voit que SES alertes :</h3>
-  <button class="filtre-btn actif" id="f-TOUS" onclick="changerFiltre('TOUS')">👁️ TOUT VOIR - CCO CENTRAL</button>
-  <button class="filtre-btn" id="f-POMPIERS" onclick="changerFiltre('POMPIERS')">🔥 POMPIERS</button>
-  <button class="filtre-btn" id="f-POLICE" onclick="changerFiltre('POLICE')">🚨 POLICE / GENDARMERIE</button>
-  <button class="filtre-btn" id="f-SAMU" onclick="changerFiltre('SAMU')">🚑 SAMU</button>
-  <button class="filtre-btn" id="f-PROTECTION" onclick="changerFiltre('PROTECTION')">👶 PROTECTION</button>
-  <button class="filtre-btn" id="f-SODECI" onclick="changerFiltre('SODECI')">💧 SODECI / CIE</button>
-  <button class="filtre-btn" id="f-ORPAILLAGE" onclick="changerFiltre('ORPAILLAGE')">⛏️ ORPAILLAGE</button>
-  <button class="filtre-btn" id="f-DROGUE" onclick="changerFiltre('DROGUE')">💊 ANTI-DROGUE</button>
-  <button class="filtre-btn" id="f-VITAL" onclick="changerFiltre('VITAL')">🚨 SOS VITAL SEUL</button>
-  <p style="font-size:12px; color:#666; margin-top:8px;">Astuce : Le SOS VITAL apparaît dans TOUS les filtres, parce que c'est une vie en danger.</p>
+<div class="statut" id="statutGPS">📍 Recherche de ta position... Autorise la localisation.</div>
+<div class="orientation" id="orientation">🧭 PN3C a compris : Cette alerte ira à...</div>
+
+<div class="card">
+  <h3>🙏 Comment ça marche ?</h3>
+  <p>Écris simplement ce que tu vois. PN3C comprend tout seul et envoie au bon service.<br>
+  Ex : <i>"Accident"</i> → Pompiers. <i>"Tuyau SODECI cassé"</i> → SODECI. <i>"Fumoir"</i> → Anti-Drogue.<br>
+  Si tu n'as pas le temps, appuie sur <b>SOS D'URGENCE - 1 CLIC</b>.</p>
+  <div class="info" id="infoPos">Position : En attente...</div>
 </div>
 
-<div class="compteur" id="compteur">0 alerte reçue</div>
-<div id="liste"></div>
-<div class="vide" id="vide">Aucune alerte pour ce service pour le moment.</div>
+<div class="card">
+  <h3>✅ Dernière alerte envoyée</h3>
+  <p id="derniere">Aucune alerte envoyée pour le moment.</p>
+</div>
+
+<div id="zone-envoi">
+  <textarea id="message" rows="2" placeholder="Décris ton alerte ici... Ex: Accident à Sicogi, voiture renversée..."></textarea>
+  <button class="btn btn-envoyer" onclick="envoyerAlerte()">ENVOYER ALERTE</button>
+  <button class="btn btn-sos" onclick="envoyerSOSVital()">🚨 SOS D'URGENCE - 1 CLIC 🚨</button>
+  <div class="petit">PN3C - Pour sauver les enfants de Dieu - Toute la Gloire à JÉSUS-CHRIST</div>
+</div>
 
 <script>
-let sonAutorise = false;
-let audioCtx = null;
-let intervalSon = null;
-let filtreActuel = "TOUS";
-let dejaVues = new Set(JSON.parse(localStorage.getItem("pn3c_cco_vues") || "[]"));
+let maLat = ""; let maLon = ""; let maPrecision = "";
+if (navigator.geolocation) {
+  navigator.geolocation.watchPosition(function(pos){
+    maLat = pos.coords.latitude; maLon = pos.coords.longitude; maPrecision = Math.round(pos.coords.accuracy) + "m";
+    document.getElementById("statutGPS").innerHTML = "📍 Position trouvée - Le CCO pourra te localiser";
+    document.getElementById("statutGPS").style.background = "#D1E7DD";
+    document.getElementById("statutGPS").style.color = "#0F5132";
+    document.getElementById("infoPos").innerHTML = "Position : " + maLat + " , " + maLon + " (Précision : " + maPrecision + ")";
+  }, function(err){
+    document.getElementById("statutGPS").innerHTML = "⚠️ Localisation non autorisée. Active la localisation.";
+  }, { enableHighAccuracy:true, maximumAge:10000 });
+}
 
-// Si on ouvre avec ?service=SODECI dans le lien, ça filtre tout seul
-let params = new URLSearchParams(window.location.search);
-if (params.get("service")) { filtreActuel = params.get("service").toUpperCase(); }
-
-function autoriserSon() {
-  sonAutorise = true;
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  jouerBip();
-  alert("Sonnerie activée !");
-  document.getElementById("etat").innerHTML = "🔊 SONNERIE ACTIVÉE - CCO PRÊT";
-}
-function jouerBip() {
-  if (!audioCtx) return;
-  let osc = audioCtx.createOscillator();
-  let gain = audioCtx.createGain();
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.type = "square"; osc.frequency.value = 880; gain.gain.value = 0.3;
-  osc.start(); setTimeout(()=>{ osc.stop(); }, 600);
-}
-function demarrerSonnerie() {
-  if (!sonAutorise) return;
-  if (intervalSon) return;
-  if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
-  intervalSon = setInterval(()=>{ jouerBip(); setTimeout(jouerBip, 600); if (navigator.vibrate) navigator.vibrate([500,200,500]); }, 1500);
-  document.getElementById("etat").innerHTML = "🚨🚨 ALERTE REÇUE - SONNERIE EN COURS 🚨🚨";
-}
-function arreterSon() {
-  if (intervalSon) { clearInterval(intervalSon); intervalSon = null; }
-  if (navigator.vibrate) navigator.vibrate(0);
-  document.getElementById("etat").innerHTML = "✅ ALERTE PRISE EN CHARGE - CCO PRÊT";
-}
-function changerFiltre(nouveau) {
-  filtreActuel = nouveau;
-  document.querySelectorAll(".filtre-btn").forEach(b=>b.classList.remove("actif"));
-  let btn = document.getElementById("f-" + nouveau);
-  if (btn) btn.classList.add("actif");
-  afficherAlertes();
-}
-function marquerRecu(id) {
-  arreterSon();
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  liste = liste.map(a=>{ if (a.id == id) { a.statut = "PRISE EN CHARGE"; a.heurePrise = new Date().toLocaleString("fr-FR"); } return a; });
-  localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
-  afficherAlertes();
-  alert("✅ ALERTE PRISE EN CHARGE. J'ARRIVE, TIENS BON.");
-}
-function effacerAnciennes() {
-  if (confirm("Effacer toutes les alertes pour repartir propre avec les nouvelles orientations ?")) {
-    localStorage.removeItem("pn3c_alertes"); localStorage.removeItem("pn3c_cco_vues"); dejaVues = new Set(); afficherAlertes(); alert("Effacé. Envoie de nouvelles alertes.");
+function detecterOrientation(texte) {
+  let t = texte.toLowerCase();
+  // DROGUE - TRES SPECIFIQUE
+  if (t.includes("drogue") || t.includes("fumoir") || t.includes("comprim") || t.includes("tramadol") || t.includes("cannabis") || t.includes("herbe") || t.includes("crack") || t.includes("cocaine") || t.includes("cocaïne") || t.includes("gban") || t.includes("joint") || t.includes("dealer") || t.includes("vend de la drogue") || t.includes("kadhafi") || t.includes("poudre")) {
+    return { label: "💊 ALERTE DROGUE - FLÉAU", dest: "POLICE DES STUPÉFIANTS / DPSD / CELLULE ANTI-DROGUE", couleur: "#212121" };
   }
+  // ORPAILLAGE - CORRIGÉ : orpailleur, orpailleurs, orpaillage
+  if (t.includes("orpaill") || t.includes("or clandestin") || t.includes("creusent de l'or") || t.includes("drague") || t.includes("mercure") || t.includes("cyanure") || t.includes("chercheurs d'or") || t.includes("riviere detruite") || t.includes("rivière détruite")) {
+    return { label: "⛏️ ALERTE ORPAILLAGE CLANDESTIN", dest: "EAUX ET FORÊTS / BRIGADE LUTTE ORPAILLAGE", couleur: "#4E342E" };
+  }
+  // SODECI
+  if (t.includes("sodeci") || t.includes("tuyau") || t.includes("fuite") || t.includes("eau coule") || t.includes("inondation") || t.includes("eau partout") || t.includes("cie") || t.includes("electricite") || t.includes("électricité") || t.includes("poteau") || t.includes("route coup") || t.includes("canalisation")) {
+    return { label: "💧 ALERTE INFRASTRUCTURE - EAU / ÉLECTRICITÉ / ROUTE", dest: "SODECI / CIE / MAIRIE / SERVICES TECHNIQUES", couleur: "#00BCD4" };
+  }
+  // INCENDIE
+  if (t.includes("incendie") || t.includes("feu") || t.includes("flamme") || t.includes("brule") || t.includes("brûle") || t.includes("fumee") || t.includes("fumée")) {
+    return { label: "🔥 ALERTE INCENDIE", dest: "SAPEURS POMPIERS", couleur: "#FF6D00" };
+  }
+  // SECURITE
+  if (t.includes("braquage") || t.includes("vol") || t.includes("agress") || t.includes("arme") || t.includes("voleur") || t.includes("kidnap") || t.includes("enlev") || t.includes("cambriol") || t.includes("attaque")) {
+    return { label: "🚨 ALERTE SÉCURITÉ", dest: "POLICE / GENDARMERIE", couleur: "#FF0000" };
+  }
+  // CORRECTION DE TON GÉNÉRAL : ACCIDENT -> POMPIERS, MALADE -> SAMU
+  if (t.includes("accident") || t.includes("voiture renvers") || t.includes("collision") || t.includes("moto") && t.includes("tombe")) {
+    return { label: "🔥 ALERTE ACCIDENT - POMPIERS", dest: "SAPEURS POMPIERS - GSPM", couleur: "#FF6D00" };
+  }
+  if (t.includes("bless") || t.includes("sang") || t.includes("malade") || t.includes("crise") || t.includes("evanou") || t.includes("évanou")) {
+    return { label: "🚑 ALERTE SANTÉ", dest: "SAMU / SECOURS MÉDICAL", couleur: "#0B3D91" };
+  }
+  // PROTECTION
+  if (t.includes("enfant") || t.includes("femme batt") || t.includes("viol") || t.includes("bebe") || t.includes("bébé") || t.includes("perdu")) {
+    return { label: "👶 ALERTE PROTECTION", dest: "PROTECTION ENFANTS / FAMILLE", couleur: "#9C27B0" };
+  }
+  return { label: "📢 ALERTE GÉNÉRALE", dest: "CCO CENTRAL - TOUS LES SERVICES", couleur: "#0B3D91" };
 }
-// C'EST ICI QUE LA DIVISION SE FAIT
-function alerteCorrespondAuFiltre(a) {
-  if (filtreActuel === "TOUS") return true;
-  if (a.type && a.type.includes("VITAL")) return true; // SOS Vital visible partout
-  let dest = (a.destination || "") + " " + (a.type || "") + " " + (a.orientation || "");
-  if (filtreActuel === "POMPIERS") return dest.includes("POMPIERS") || dest.includes("INCENDIE");
-  if (filtreActuel === "POLICE") return dest.includes("POLICE") || dest.includes("GENDARMERIE") && !dest.includes("STUP") && !dest.includes("ORPAILLAGE");
-  if (filtreActuel === "SAMU") return dest.includes("SAMU") || dest.includes("SANTÉ");
-  if (filtreActuel === "PROTECTION") return dest.includes("PROTECTION");
-  if (filtreActuel === "SODECI") return dest.includes("SODECI") || dest.includes("INFRASTRUCTURE");
-  if (filtreActuel === "ORPAILLAGE") return dest.includes("ORPAILLAGE") || dest.includes("EAUX ET FOR");
-  if (filtreActuel === "DROGUE") return dest.includes("DROGUE") || dest.includes("STUP");
-  if (filtreActuel === "VITAL") return a.type && a.type.includes("VITAL");
+
+function envoyerVersCCO(texte, type, orientation) {
+  let maintenant = new Date();
+  let heure = maintenant.toLocaleString("fr-FR");
+  let alerte = { id: Date.now(), texte: texte, type: type, orientation: orientation.label, destination: orientation.dest, couleur: orientation.couleur, lat: maLat, lon: maLon, precision: maPrecision, heure: heure, statut: "NOUVELLE" };
+  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
+  liste.unshift(alerte);
+  localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
+  let canal = new BroadcastChannel("pn3c_canal");
+  canal.postMessage(alerte);
+  document.getElementById("derniere").innerHTML = "<b>" + orientation.label + "</b><br>Destination : <b>" + orientation.dest + "</b><br>" + texte + "<br><small>" + heure + " - Lat: " + maLat + " Lon: " + maLon + "</small>";
   return true;
 }
-function afficherAlertes() {
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  let filtree = liste.filter(alerteCorrespondAuFiltre);
-  document.getElementById("compteur").innerHTML = filtree.length + " alerte(s) pour ce service / " + liste.length + " au total";
-  let zone = document.getElementById("liste");
-  let vide = document.getElementById("vide");
-  if (filtree.length === 0) { zone.innerHTML = ""; vide.style.display = "block"; return; }
-  vide.style.display = "none";
-  zone.innerHTML = "";
-  filtree.forEach(a=>{
-    let estPrise = a.statut === "PRISE EN CHARGE";
-    let div = document.createElement("div");
-    div.className = "alerte " + (estPrise ? "prise" : "clignote");
-    let couleur = a.couleur || "#FF0000";
-    let dest = a.destination || "CCO CENTRAL";
-    let titre = a.orientation || a.type || "ALERTE";
-    let lienMap = (a.lat && a.lon && a.lat !== "") ? `<a class="btn-map" target="_blank" href="https://www.google.com/maps?q=${a.lat},${a.lon}">📍 VOIR SUR LA CARTE - SECOURIR AVEC PRÉCISION</a><br><small>Appuie pour ouvrir Google Maps.</small>` : `<p style="background:#FFE8E8; padding:8px; border-radius:8px; margin-top:8px;"><b>⚠️ Position non disponible</b></p>`;
-    div.innerHTML = `<h3 style="color:${couleur}">${estPrise ? "✅ PRISE EN CHARGE - " : ""}${titre}</h3><span class="dest" style="background:${couleur}">→ À ENVOYER À : ${dest}</span><p>${a.texte}</p><small>🕐 Envoyée : ${a.heure}<br>${estPrise ? "✅ Prise en charge : " + a.heurePrise + "<br>" : ""}📍 Lat: ${a.lat || "-"} | Lon: ${a.lon || "-"} | Précision: ${a.precision || "-"}</small><br>${lienMap}<br><button class="btn-recu" ${estPrise ? "disabled" : ""} onclick="marquerRecu(${a.id})">${estPrise ? "✅ DÉJÀ PRIS EN CHARGE - SECOURS EN ROUTE" : "✅ J'AI REÇU - J'ARRIVE, TIENS BON"}</button>`;
-    zone.appendChild(div);
+function envoyerAlerte() {
+  let champ = document.getElementById("message");
+  let texte = champ.value;
+  if (texte.trim() === "") { alert("Écris ton alerte ou appuie sur SOS D'URGENCE"); return; }
+  let o = detecterOrientation(texte);
+  envoyerVersCCO(texte, o.label, o);
+  champ.value = ""; champ.blur();
+  document.getElementById("orientation").style.display = "none";
+  alert("Alerte envoyée à : " + o.dest + "\nTiens bon, le CCO arrive.");
+}
+function envoyerSOSVital() {
+  let texte = "🚨 SOS VITAL - URGENCE VITALE - LA PERSONNE NE PEUT PAS ÉCRIRE - INTERVENTION IMMÉDIATE DEMANDÉE";
+  let o = { label: "🚨 SOS VITAL - TRÈS VITAL", dest: "TOUS LES SERVICES - URGENCE ABSOLUE", couleur: "#FF0000" };
+  envoyerVersCCO(texte, o.label, o);
+  document.getElementById("message").value = "";
+  alert("SOS VITAL envoyé à TOUS LES SERVICES. Tiens bon.");
+}
+let champMessage = document.getElementById("message");
+champMessage.addEventListener("input", function(){
+  let txt = champMessage.value;
+  if (txt.trim().length > 3) {
+    let o = detecterOrientation(txt);
+    let box = document.getElementById("orientation");
+    box.style.display = "block";
+    box.innerHTML = "🧭 PN3C a compris : <br>" + o.label + "<br>→ Ça ira à : " + o.dest;
+    box.style.background = "#E8F0FE";
+  } else { document.getElementById("orientation").style.display = "none"; }
+});
+champMessage.addEventListener("focus", function(){ setTimeout(function(){ champMessage.scrollIntoView({ behavior:"smooth", block:"center" }); }, 300); });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", function(){
+    let zone = document.getElementById("zone-envoi");
+    let h = window.innerHeight - window.visualViewport.height;
+    zone.style.bottom = h > 0 ? h + "px" : "0px";
   });
 }
-let canal = new BroadcastChannel("pn3c_canal");
-canal.onmessage = function(e){
-  let a = e.data;
-  if (!dejaVues.has(a.id)) {
-    dejaVues.add(a.id); localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
-    if (alerteCorrespondAuFiltre(a)) demarrerSonnerie();
-    afficherAlertes();
-  }
-};
-setInterval(()=>{
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  let nouvelles = liste.filter(a=>!dejaVues.has(a.id));
-  if (nouvelles.length > 0) {
-    nouvelles.forEach(a=>dejaVues.add(a.id));
-    localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
-    if (localStorage.getItem("pn3c_cco_deja_ouvert") === "oui") {
-      if (nouvelles.some(alerteCorrespondAuFiltre)) demarrerSonnerie();
-    }
-    afficherAlertes();
-  }
-  localStorage.setItem("pn3c_cco_deja_ouvert", "oui");
-}, 2000);
-function telechargerRapport() {
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  if (liste.length === 0) { alert("Aucune alerte."); return; }
-  let texte = "RAPPORT PN3C - CCO\nPour la Gloire de JÉSUS-CHRIST\nDate : " + new Date().toLocaleString("fr-FR") + "\nNombre : " + liste.length + "\n----------------------------------------\n\n";
-  liste.forEach((a,i)=>{ texte += (i+1) + ". [" + (a.orientation || a.type) + "] -> " + (a.destination || "") + " - " + a.heure + " - Statut: " + (a.statut || "NOUVELLE") + "\nTexte : " + a.texte + "\nPosition : " + a.lat + " , " + a.lon + "\nMaps : https://www.google.com/maps?q=" + a.lat + "," + a.lon + "\n\n"; });
-  let blob = new Blob([texte], {type:"text/plain"});
-  let url = URL.createObjectURL(blob);
-  let lien = document.createElement("a"); lien.href = url; lien.download = "rapport-pn3c-" + Date.now() + ".txt"; lien.click();
-  alert("Rapport téléchargé. Gloire à Dieu.");
-}
-changerFiltre(filtreActuel);
-afficherAlertes();
 </script>
 </body>
-</html>
+   </html>
