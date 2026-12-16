@@ -3,408 +3,262 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PN3C - CCO - TOUR DE CONTRÔLE</title>
+<title>PN3C - CCO</title>
 <style>
-    * { box-sizing:border-box; margin:0; padding:0; font-family:Arial, sans-serif; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:'Segoe UI', Arial, sans-serif; }
   body { background:#0A1628; color:white; padding-bottom:20px; }
-  .header { background:#FF0000; padding:16px; text-align:center; position:sticky; top:0; z-index:10; }
-  .header h1 { font-size:22px; }
-  .header p { font-size:12px; margin-top:4px; }
-  .card { background:white; color:#333; margin:12px; padding:14px; border-radius:12px; }
+  .header { background:linear-gradient(135deg,#0B3D91,#122E5A); padding:20px 16px; text-align:center; position:sticky; top:0; z-index:10; border-bottom:3px solid #D4AF37; }
+  .header h1 { font-size:24px; letter-spacing:2px; }
+  .header h1 span { color:#D4AF37; }
+  .header p { font-size:11px; margin-top:4px; letter-spacing:1px; opacity:0.9; }
+  .header .gloire { color:#D4AF37; font-weight:bold; }
+  .card { background:white; color:#333; margin:12px; padding:16px; border-radius:16px; box-shadow:0 4px 15px rgba(0,0,0,0.2); }
   .card h3 { color:#0B3D91; font-size:15px; margin-bottom:8px; }
-  label { font-size:13px; font-weight:bold; display:block; margin-top:10px; }
+  label { font-size:13px; font-weight:bold; display:block; margin-top:10px; color:#0B3D91; }
   input, select { width:100%; padding:12px; border:2px solid #0B3D91; border-radius:10px; font-size:15px; margin-top:4px; outline:none; }
-  .btn { width:100%; border:none; border-radius:10px; padding:13px; font-size:15px; font-weight:bold; cursor:pointer; margin-top:8px; }
-  .btn-login { background:#0B3D91; color:white; }
+  .btn { width:100%; border:none; border-radius:12px; padding:14px; font-size:15px; font-weight:bold; cursor:pointer; margin-top:8px; }
+  .btn-login { background:linear-gradient(135deg,#0B3D91,#1A5AC0); color:white; }
   .btn-service { background:#198754; color:white; }
   .btn-hors { background:#FF0000; color:white; }
   .btn-son { background:#333; color:white; }
   .btn-rapport { background:#198754; color:white; }
   .btn-effacer { background:#FF9800; color:white; }
+  .btn-photo { background:#D4AF37; color:#000; }
   .statut-service { text-align:center; padding:12px; margin:12px; border-radius:12px; font-weight:bold; font-size:14px; }
   .en-service { background:#198754; color:white; }
   .hors-service { background:#FF0000; color:white; }
-  .filtres { background:white; color:#333; margin:12px; padding:12px; border-radius:12px; }
-  .filtres h3 { font-size:14px; margin-bottom:8px; color:#0B3D91; }
-  .filtre-btn { display:inline-block; padding:9px 12px; margin:4px 3px; border-radius:20px; border:2px solid #0B3D91; background:white; color:#0B3D91; font-weight:bold; font-size:12px; cursor:pointer; }
-  .filtre-btn.actif { background:#0B3D91; color:white; }
-  .alerte { background:white; color:#222; margin:12px; padding:14px; border-radius:14px; border-left:8px solid #FF0000; }
+  .stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:12px; }
+  .stat-box { background:white; color:#333; padding:12px 6px; border-radius:12px; text-align:center; }
+  .stat-box b { font-size:22px; display:block; color:#0B3D91; }
+  .stat-box span { font-size:11px; }
+  .filtres { background:white; color:#333; margin:12px; padding:14px; border-radius:16px; }
+  .alerte { background:white; color:#222; margin:12px; padding:16px; border-radius:16px; border-left:6px solid #FF0000; }
   .alerte.prise { border-left-color:#198754; background:#D1E7DD; }
-  .alerte.clignote { animation: clignote 1s infinite; }
-  @keyframes clignote { 0%{box-shadow:0 0 0 0 rgba(255,0,0,0.7);} 100%{box-shadow:0 0 0 12px rgba(255,0,0,0);} }
-  .alerte h3 { font-size:15px; }
-  .dest { display:inline-block; margin-top:6px; padding:6px 10px; border-radius:20px; color:white; font-size:12px; font-weight:bold; }
-  .alerte p { font-size:14px; margin-top:6px; line-height:1.5; }
-  .alerte small { font-size:12px; color:#555; }
-  .btn-map { background:#0B3D91; color:white; padding:11px; border-radius:8px; display:inline-block; margin-top:8px; text-decoration:none; font-size:13px; font-weight:bold; }
-  .btn-recu { background:#198754; color:white; padding:12px 14px; border:none; border-radius:8px; margin-top:8px; font-weight:bold; cursor:pointer; width:100%; font-size:14px; }
-  .btn-recu:disabled { background:#888; }
-  .vide { text-align:center; padding:30px 15px; color:#AAA; font-size:14px; }
-  .compteur { text-align:center; margin:12px; font-size:14px; font-weight:bold; }
-  .hidden { display:none; }
-  /* ACCES RESERVE - PETITE CASE EN BAS - CACHEE */
-  .acces-reserve { margin:20px 12px 12px 12px; padding:12px; border-radius:12px; background:#1A2A4A; border:1px solid #333; text-align:center; }
-  .acces-reserve h4 { font-size:12px; color:#AAA; letter-spacing:1px; }
-  .acces-reserve input { background:#0A1628; color:white; border:1px solid #444; text-align:center; font-size:14px; margin-top:8px; }
-  .btn-reserve { background:#0B3D91; color:white; padding:11px; font-size:13px; }
-  /* TABLEAU PRESIDENT - PLEIN ECRAN - CACHE PAR DEFAUT */
-  .modal-president { position:fixed; top:0; left:0; right:0; bottom:0; background:#0A1628; z-index:2000; overflow-y:auto; padding:12px; }
-  .modal-president .card { margin:12px 0; }
-  .stats { display:flex; gap:8px; flex-wrap:wrap; }
-  .stat-box { flex:1; min-width:80px; background:#F0F4FA; border-radius:10px; padding:10px; text-align:center; }
-  .stat-box b { display:block; font-size:22px; color:#0B3D91; }
-  .stat-box span { font-size:11px; color:#555; }
-  .stat-box.rouge b { color:#FF0000; }
-  .stat-box.vert b { color:#198754; }
-  .ligne-service { display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid #EEE; font-size:13px; color:#333; }
-  .ligne-service b { color:#0B3D91; }
-  .btn-fermer { background:#FF0000; color:white; }
+  .alerte h4 { font-size:15px; margin-bottom:6px; }
+  .alerte p { font-size:13px; line-height:1.5; }
+  .alerte small { color:#666; }
+  .btn-petit { padding:9px 12px; border:none; border-radius:8px; font-weight:bold; cursor:pointer; margin-top:8px; margin-right:6px; font-size:13px; }
+  #apercuPhoto { width:100px; height:100px; border-radius:50%; object-fit:cover; border:3px solid #D4AF37; display:none; margin:10px auto; }
+  .profil { text-align:center; }
+  .profil img { width:90px; height:90px; border-radius:50%; object-fit:cover; border:3px solid #D4AF37; }
+  .choix { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .choix button { padding:18px 10px; border-radius:14px; border:none; font-weight:bold; font-size:15px; cursor:pointer; }
 </style>
 </head>
 <body>
-
 <div class="header">
-  <h1>🛡️ PN3C - CCO</h1>
-  <p>TOUR DE CONTRÔLE - Pour la Gloire de JÉSUS-CHRIST</p>
+  <h1>🛡️ PN3C <span>✦</span></h1>
+  <p>PROTECTION NATIONALE DES CITOYENS - CCO</p>
+  <p>TOUR DE CONTRÔLE</p>
+  <p class="gloire">✦ POUR LA GLOIRE DE JÉSUS-CHRIST ✦</p>
   <p id="etat">Non connecté</p>
 </div>
 
-<div class="card" id="ecran-login">
-  <h3>🪖 IDENTIFICATION - ARMÉE CÉLESTE</h3>
-  <p style="font-size:13px; color:#555;">Chaque homme à sa place. Chaque chef à sa place.</p>
-  <label>🔑 TON CODE</label>
-  <input type="text" id="codeAgent" placeholder="Ex: PN3C-AGENT-ABJ-001">
-  <label>🎯 TON SERVICE</label>
+<!-- CHOIX : PRESIDENT OU AGENT - DIRECT -->
+<div id="blocChoix" class="card">
+  <h3>🔐 QUI ES-TU ?</h3>
+  <p style="font-size:13px; color:#666;">Choisis ton accès. Le Président entre DIRECT, sans passer par un agent.</p>
+  <div class="choix" style="margin-top:12px;">
+    <button style="background:#0B3D91; color:white;" onclick="choisirPresident()">👑<br>JE SUIS<br>PRÉSIDENT</button>
+    <button style="background:#198754; color:white;" onclick="choisirAgent()">👮<br>JE SUIS<br>AGENT</button>
+  </div>
+</div>
+
+<!-- PRESIDENT DIRECT -->
+<div id="blocPresident" class="card" style="display:none;">
+  <h3>👑 ACCÈS PRÉSIDENT - DIRECT</h3>
+  <label>Mot de passe Président</label>
+  <input type="password" id="mdpPresident" placeholder="Mot de passe Président">
+  <button class="btn btn-login" onclick="entrerPresident()">➡️ ENTRER DANS MON TABLEAU PRÉSIDENT</button>
+  <button class="btn btn-son" onclick="retourChoix()">⬅️ RETOUR</button>
+</div>
+
+<!-- AGENT : INSCRIPTION UNE SEULE FOIS COMME YANGO -->
+<div id="blocAgentInscription" class="card" style="display:none;">
+  <h3>👮 INSCRIPTION AGENT - UNE SEULE FOIS</h3>
+  <p style="font-size:12px; color:#666;">Comme un chauffeur Yango. Tu t'inscris 1 fois, après le système te reconnaît tout seul.</p>
+  <div class="profil">
+    <img id="apercuPhoto">
+    <label>📸 TA PHOTO - OBLIGATOIRE</label>
+    <input type="file" id="photoAgent" accept="image/*" onchange="lirePhoto(event)">
+  </div>
+  <label>Nom complet</label>
+  <input type="text" id="nomAgent" placeholder="Ex: Koffi Yao">
+  <label>Téléphone / WhatsApp</label>
+  <input type="tel" id="telAgent" placeholder="Ex: 07 07 07 07 07">
+  <label>Service</label>
   <select id="serviceAgent">
-    <option value="POMPIERS">🔥 SAPEURS POMPIERS - Incendie + Accident</option>
-    <option value="POLICE">🚨 POLICE / GENDARMERIE - Sécurité</option>
-    <option value="SAMU">🚑 SAMU - Malade / Crise</option>
-    <option value="PROTECTION">👶 PROTECTION - Enfant / Femme</option>
-    <option value="SODECI">💧 SODECI / CIE - Eau / Électricité</option>
-    <option value="ORPAILLAGE">⛏️ EAUX ET FORÊTS - Orpaillage</option>
-    <option value="DROGUE">💊 ANTI-DROGUE - Stupéfiants</option>
+    <option value="POMPIERS">🔥 POMPIERS</option>
+    <option value="POLICE">🚨 POLICE</option>
+    <option value="GENDARMERIE">🛡️ GENDARMERIE</option>
+    <option value="SAMU">🚑 SAMU</option>
+    <option value="SODECI">💧 SODECI</option>
+    <option value="CIE">⚡ CIE</option>
+    <option value="ANTI-DROGUE">💊 ANTI-DROGUE</option>
+    <option value="EAUX ET FORETS">🌳 EAUX ET FORÊTS</option>
+    <option value="MAIRIE">🏛️ MAIRIE</option>
   </select>
-  <label>📍 TA ZONE</label>
-  <select id="zoneAgent">
-    <option value="ABIDJAN">ABIDJAN</option>
-    <option value="YAMOUSSOUKRO">YAMOUSSOUKRO</option>
-    <option value="BOUAKE">BOUAKÉ</option>
-    <option value="SAN-PEDRO">SAN-PÉDRO</option>
-    <option value="KORHOGO">KORHOGO</option>
-    <option value="DALOA">DALOA</option>
-    <option value="MAN">MAN</option>
-    <option value="ABENGOUROU">ABENGOUROU</option>
-    <option value="GAGNOA">GAGNOA</option>
-    <option value="AUTRE">AUTRE / TOUTE LA CÔTE D'IVOIRE</option>
-  </select>
-  <label>🎖️ TON GRADE</label>
-  <select id="gradeAgent">
-    <option value="AGENT">AGENT DE TERRAIN</option>
-    <option value="SECTEUR">CHEF DE SECTEUR - Voit tout son secteur</option>
-    <option value="REGIONAL">CHEF RÉGIONAL - Voit toute sa région</option>
-  </select>
-  <button class="btn btn-login" onclick="connexion()">🪖 JE ME CONNECTE - JE SUIS LÀ</button>
+  <label>📍 Ta zone de compétence - ÉCRIS TOI-MÊME</label>
+  <input type="text" id="zoneAgent" placeholder="Ex: Yopougon Sicogi, Yopougon Selmer...">
+  <p style="font-size:11px; color:#888; margin-top:4px;">Tu écris ta zone, le système enregistre automatiquement. Pas de longue liste à choisir.</p>
+  <label>Mot de passe agent (pour revenir)</label>
+  <input type="password" id="mdpAgent" placeholder="Choisis un mot de passe simple">
+  <button class="btn btn-login" onclick="inscrireAgent()">✅ M'INSCRIRE - UNE SEULE FOIS</button>
+  <button class="btn btn-son" onclick="retourChoix()">⬅️ RETOUR</button>
 </div>
 
-<div id="ecran-agent" class="hidden">
-  <div class="card">
-    <h3>👋 Bonjour, <span id="nomAgent"></span></h3>
-    <p id="detailAgent" style="font-size:13px; color:#555;"></p>
-    <button class="btn btn-son" onclick="autoriserSon()">🔊 ACTIVER LA SONNERIE DU CCO</button>
-    <button class="btn btn-service" id="btnService" onclick="basculerService()">✅ JE SUIS EN SERVICE</button>
-    <button class="btn btn-rapport" onclick="telechargerRapport()">📄 TÉLÉCHARGER LE RAPPORT</button>
-    <button class="btn btn-effacer" onclick="effacerAnciennes()">🗑️ EFFACER LES ANCIENNES ALERTES</button>
-    <button class="btn btn-hors" onclick="deconnexion()">🚪 ME DÉCONNECTER</button>
+<!-- AGENT : RETOUR - DÉJÀ INSCRIT -->
+<div id="blocAgentConnexion" class="card" style="display:none;">
+  <h3>👮 BON RETOUR, AGENT</h3>
+  <div id="profilDejaInscrit" class="profil"></div>
+  <p id="infoDejaInscrit" style="font-size:13px; text-align:center; margin-top:8px;"></p>
+  <label>Mot de passe</label>
+  <input type="password" id="mdpAgentRetour" placeholder="Ton mot de passe">
+  <button class="btn btn-login" onclick="entrerAgentDejaInscrit()">➡️ ENTRER DANS MON TABLEAU</button>
+  <button class="btn btn-effacer" onclick="changerAgent()">🔄 CE N'EST PAS MOI - CHANGER D'AGENT</button>
+  <button class="btn btn-son" onclick="retourChoix()">⬅️ RETOUR</button>
+</div>
+
+<!-- TABLEAU -->
+<div id="blocTableau" style="display:none;">
+  <div id="statutService" class="statut-service hors-service">🔴 HORS SERVICE</div>
+  <div class="stats">
+    <div class="stat-box"><b id="nbTotal">0</b><span id="labelTotal">TOTAL</span></div>
+    <div class="stat-box"><b id="nbNouvelles">0</b><span>NOUVELLES</span></div>
+    <div class="stat-box"><b id="nbPrises">0</b><span>PRISES</span></div>
   </div>
-
-  <div class="statut-service hors-service" id="statutService">🔴 HORS SERVICE - Tu ne reçois pas d'alerte</div>
-
+  <div class="card">
+    <h3>👤 Mon Profil</h3>
+    <div id="profilTableau" class="profil"></div>
+    <p id="infoAgent" style="font-size:13px; line-height:1.6; text-align:center; margin-top:8px;"></p>
+    <button class="btn btn-service" onclick="mettreEnService()">🟢 JE SUIS EN SERVICE</button>
+    <button class="btn btn-hors" onclick="mettreHorsService()">🔴 JE SUIS HORS SERVICE</button>
+    <button class="btn btn-son" onclick="toggleSon()">🔔 SON : <span id="etatSon">ACTIVÉ</span></button>
+    <button class="btn btn-effacer" onclick="seDeconnecter()">🚪 SE DÉCONNECTER</button>
+  </div>
   <div class="filtres">
-    <h3>🎯 DIVISION - Chaque service ne voit que SES alertes :</h3>
-    <button class="filtre-btn actif" id="f-TOUS" onclick="changerFiltre('TOUS')">👁️ TOUT VOIR</button>
-    <button class="filtre-btn" id="f-POMPIERS" onclick="changerFiltre('POMPIERS')">🔥 POMPIERS</button>
-    <button class="filtre-btn" id="f-POLICE" onclick="changerFiltre('POLICE')">🚨 POLICE</button>
-    <button class="filtre-btn" id="f-SAMU" onclick="changerFiltre('SAMU')">🚑 SAMU</button>
-    <button class="filtre-btn" id="f-PROTECTION" onclick="changerFiltre('PROTECTION')">👶 PROTECTION</button>
-    <button class="filtre-btn" id="f-SODECI" onclick="changerFiltre('SODECI')">💧 SODECI / CIE</button>
-    <button class="filtre-btn" id="f-ORPAILLAGE" onclick="changerFiltre('ORPAILLAGE')">⛏️ ORPAILLAGE</button>
-    <button class="filtre-btn" id="f-DROGUE" onclick="changerFiltre('DROGUE')">💊 ANTI-DROGUE</button>
-    <button class="filtre-btn" id="f-VITAL" onclick="changerFiltre('VITAL')">🚨 SOS VITAL</button>
+    <h3 style="color:#0B3D91; font-size:15px;">🔍 Filtrer</h3>
+    <select id="filtreType" onchange="afficherAlertes()">
+      <option value="TOUT">TOUT VOIR</option>
+      <option value="NOUVELLE">NOUVELLES SEULEMENT</option>
+      <option value="PRISE">PRISES SEULEMENT</option>
+    </select>
   </div>
-
-  <div class="compteur" id="compteur">0 alerte pour toi</div>
-  <div id="liste"></div>
-  <div class="vide" id="vide">Aucune alerte pour toi pour le moment.<br>Mets-toi EN SERVICE pour recevoir.</div>
-
-  <!-- PETITE CASE EN BAS - ACCES RESERVE - NE PAS MELANGER -->
-  <div class="acces-reserve">
-    <h4>🔒 ACCÈS RÉSERVÉ</h4>
-    <input type="password" id="codePresident" placeholder="Code unique Président">
-    <button class="btn btn-reserve" onclick="ouvrirTableauPresident()">🔒 OUVRIR LE TABLEAU DU PRÉSIDENT</button>
-    <p style="font-size:10px; color:#666; margin-top:6px;">Réservé au Président. Ne pas partager.</p>
-  </div>
-</div>
-
-<!-- TABLEAU DU PRESIDENT - CACHÉ - S'OUVRE SEULEMENT AVEC LE CODE -->
-<div class="modal-president hidden" id="modalPresident">
-  <div style="text-align:center; padding:10px;">
-    <h2>👑 PN3C - TABLEAU DU PRÉSIDENT</h2>
-    <p style="font-size:12px; color:#AAA;">Toute la Côte d'Ivoire - Pour la Gloire de JÉSUS-CHRIST</p>
-    <p style="font-size:12px; color:#AAA;" id="heurePresident"></p>
-  </div>
+  <div id="listeAlertes"></div>
   <div class="card">
-    <h3>📊 VISION GLOBALE - AUJOURD'HUI</h3>
-    <div class="stats">
-      <div class="stat-box"><b id="stat-total">0</b><span>Total alertes</span></div>
-      <div class="stat-box vert"><b id="stat-prises">0</b><span>Prises en charge</span></div>
-      <div class="stat-box rouge"><b id="stat-attente">0</b><span>En attente</span></div>
-      <div class="stat-box"><b id="stat-vital">0</b><span>SOS Vital</span></div>
-    </div>
-    <div style="margin-top:12px;" id="detailServices"></div>
-    <p id="messagePresident" style="font-size:13px; color:#198754; font-weight:bold; text-align:center; margin-top:10px;"></p>
+    <button class="btn btn-rapport" onclick="exporterRapport()">📄 EXPORTER MON RAPPORT</button>
+    <button class="btn btn-effacer" onclick="effacerTout()">🗑️ EFFACER TOUT (PRÉSIDENT)</button>
   </div>
-  <div class="card">
-    <h3>🚨 ALERTES EN ATTENTE - À SECOURIR EN PRIORITÉ</h3>
-    <div id="listeAttente"></div>
-  </div>
-  <div class="card">
-    <h3>✅ DERNIÈRES ALERTES PRISES EN CHARGE</h3>
-    <div id="listePrises"></div>
-  </div>
-  <button class="btn btn-fermer" onclick="fermerTableauPresident()">🔒 FERMER LE TABLEAU - RETOUR AU CCO</button>
-  <button class="btn btn-rapport" onclick="telechargerRapport()">📄 TÉLÉCHARGER LE RAPPORT PRÉSIDENT</button>
 </div>
 
 <script>
-let monCode = ""; let monService = ""; let maZone = ""; let monGrade = ""; let enService = false;
-let filtreActuel = "TOUS";
-let sonAutorise = false; let audioCtx = null; let intervalSon = null;
-let dejaVues = new Set(JSON.parse(localStorage.getItem("pn3c_cco_vues") || "[]"));
-let params = new URLSearchParams(window.location.search);
-if (params.get("service")) { filtreActuel = params.get("service").toUpperCase(); }
+let monRole=""; let monNom=""; let monService=""; let maZone=""; let maPhoto=""; let monTel=""; let enService=false; let sonActive=true; let photoTemp="";
 
-// CODE UNIQUE DU PRESIDENT - À GARDER SECRET - TU PEUX LE CHANGER ICI
-let CODE_PRESIDENT = "PN3C-PRESIDENT-CI-001";
-
-function connexion() {
-  monCode = document.getElementById("codeAgent").value.trim();
-  monService = document.getElementById("serviceAgent").value;
-  maZone = document.getElementById("zoneAgent").value;
-  monGrade = document.getElementById("gradeAgent").value;
-  if (monCode === "") { alert("Entre ton CODE."); return; }
-  localStorage.setItem("pn3c_agent_code", monCode);
-  localStorage.setItem("pn3c_agent_service", monService);
-  localStorage.setItem("pn3c_agent_zone", maZone);
-  localStorage.setItem("pn3c_agent_grade", monGrade);
-  document.getElementById("ecran-login").classList.add("hidden");
-  document.getElementById("ecran-agent").classList.remove("hidden");
-  document.getElementById("nomAgent").innerHTML = monCode;
-  document.getElementById("detailAgent").innerHTML = "Service : <b>" + monService + "</b><br>Zone : <b>" + maZone + "</b><br>Grade : <b>" + monGrade + "</b>";
-  document.getElementById("etat").innerHTML = "Connecté : " + monCode;
-  changerFiltre(filtreActuel);
-  afficherAlertes();
+function choisirPresident(){
+  document.getElementById("blocChoix").style.display="none";
+  document.getElementById("blocPresident").style.display="block";
 }
-function basculerService() {
-  enService = !enService;
-  let btn = document.getElementById("btnService");
-  let statut = document.getElementById("statutService");
-  if (enService) {
-    btn.innerHTML = "🔴 JE ME METS HORS SERVICE"; btn.style.background = "#FF0000";
-    statut.innerHTML = "🟢 EN SERVICE - Tu reçois tes alertes. Que Papa te garde.";
-    statut.className = "statut-service en-service";
-    document.getElementById("etat").innerHTML = "🟢 EN SERVICE : " + monCode;
+function choisirAgent(){
+  document.getElementById("blocChoix").style.display="none";
+  let deja = JSON.parse(localStorage.getItem("pn3c_agent_inscrit")||"null");
+  if(deja){
+    document.getElementById("blocAgentConnexion").style.display="block";
+    document.getElementById("profilDejaInscrit").innerHTML = deja.photo ? "<img src='"+deja.photo+"'>" : "👮";
+    document.getElementById("infoDejaInscrit").innerHTML = "<b>"+deja.nom+"</b><br>"+deja.service+" - "+deja.zone+"<br>"+deja.tel;
   } else {
-    btn.innerHTML = "✅ JE SUIS EN SERVICE"; btn.style.background = "#198754";
-    statut.innerHTML = "🔴 HORS SERVICE - Tu ne reçois pas d'alerte";
-    statut.className = "statut-service hors-service";
-    document.getElementById("etat").innerHTML = "Connecté : " + monCode;
-    arreterSon();
-  }
-  afficherAlertes();
-}
-function deconnexion() {
-  if (confirm("Te déconnecter ?")) {
-    document.getElementById("ecran-agent").classList.add("hidden");
-    document.getElementById("ecran-login").classList.remove("hidden");
-    enService = false;
+    document.getElementById("blocAgentInscription").style.display="block";
   }
 }
-function autoriserSon() {
-  sonAutorise = true;
-  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  jouerBip(); alert("Sonnerie activée !");
+function retourChoix(){
+  document.getElementById("blocPresident").style.display="none";
+  document.getElementById("blocAgentInscription").style.display="none";
+  document.getElementById("blocAgentConnexion").style.display="none";
+  document.getElementById("blocChoix").style.display="block";
 }
-function jouerBip() {
-  if (!audioCtx) return;
-  let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
-  osc.connect(gain); gain.connect(audioCtx.destination);
-  osc.type = "square"; osc.frequency.value = 880; gain.gain.value = 0.3;
-  osc.start(); setTimeout(()=>{ osc.stop(); }, 600);
+function lirePhoto(e){
+  let f=e.target.files[0]; if(!f) return;
+  let r=new FileReader(); r.onload=function(ev){ photoTemp=ev.target.result; let img=document.getElementById("apercuPhoto"); img.src=photoTemp; img.style.display="block"; }; r.readAsDataURL(f);
 }
-function demarrerSonnerie() {
-  if (!sonAutorise) return; if (intervalSon) return;
-  if (navigator.vibrate) navigator.vibrate([500,200,500]);
-  intervalSon = setInterval(()=>{ jouerBip(); setTimeout(jouerBip, 600); }, 1500);
-  document.getElementById("etat").innerHTML = "🚨🚨 ALERTE REÇUE - SONNERIE EN COURS 🚨🚨";
+function entrerPresident(){
+  let mdp=document.getElementById("mdpPresident").value;
+  if(mdp!=="PN3C2026"){ alert("Mot de passe Président incorrect."); return; }
+  monRole="president"; monNom="ACHIL BOUHIN - PRÉSIDENT"; monService="TOUS LES SERVICES"; maZone="TOUTE LA CÔTE D'IVOIRE"; maPhoto=""; monTel="";
+  ouvrirTableau();
 }
-function arreterSon() {
-  if (intervalSon) { clearInterval(intervalSon); intervalSon = null; }
-  if (navigator.vibrate) navigator.vibrate(0);
+function inscrireAgent(){
+  let nom=document.getElementById("nomAgent").value.trim();
+  let tel=document.getElementById("telAgent").value.trim();
+  let zone=document.getElementById("zoneAgent").value.trim();
+  let mdp=document.getElementById("mdpAgent").value.trim();
+  if(!photoTemp){ alert("Mets ta photo, mon frère. C'est obligatoire comme Yango."); return; }
+  if(!nom||!tel||!zone||!mdp){ alert("Remplis tout : Nom, Téléphone, Zone, Mot de passe."); return; }
+  let agent={nom:nom, tel:tel, service:document.getElementById("serviceAgent").value, zone:zone, photo:photoTemp, mdp:mdp};
+  localStorage.setItem("pn3c_agent_inscrit", JSON.stringify(agent));
+  monRole="agent"; monNom=nom; monService=agent.service; maZone=zone; maPhoto=photoTemp; monTel=tel;
+  alert("Bienvenue "+nom+" ! Tu es inscrit UNE SEULE FOIS. La prochaine fois, le système te reconnaîtra tout seul.");
+  ouvrirTableau();
 }
-function changerFiltre(nouveau) {
-  filtreActuel = nouveau;
-  document.querySelectorAll(".filtre-btn").forEach(b=>b.classList.remove("actif"));
-  let btn = document.getElementById("f-" + nouveau);
-  if (btn) btn.classList.add("actif");
-  afficherAlertes();
+function entrerAgentDejaInscrit(){
+  let deja=JSON.parse(localStorage.getItem("pn3c_agent_inscrit")||"null");
+  let mdp=document.getElementById("mdpAgentRetour").value;
+  if(!deja || mdp!==deja.mdp){ alert("Mot de passe incorrect."); return; }
+  monRole="agent"; monNom=deja.nom; monService=deja.service; maZone=deja.zone; maPhoto=deja.photo; monTel=deja.tel;
+  ouvrirTableau();
 }
-function marquerRecu(id) {
-  arreterSon();
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  liste = liste.map(a=>{ if (a.id == id) { a.statut = "PRISE EN CHARGE par " + monCode + " (" + monService + " - " + maZone + ")"; a.heurePrise = new Date().toLocaleString("fr-FR"); a.agentPrise = monCode; } return a; });
-  localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
-  afficherAlertes();
-  alert("✅ Tu as pris l'alerte, " + monCode + ". Papa te garde.");
+function changerAgent(){
+  if(!confirm("Effacer cet agent et inscrire un autre ?")) return;
+  localStorage.removeItem("pn3c_agent_inscrit");
+  document.getElementById("blocAgentConnexion").style.display="none";
+  document.getElementById("blocAgentInscription").style.display="block";
 }
-function effacerAnciennes() {
-  if (confirm("Effacer toutes les alertes ?")) {
-    localStorage.removeItem("pn3c_alertes"); localStorage.removeItem("pn3c_cco_vues"); dejaVues = new Set(); afficherAlertes(); alert("Effacé.");
-  }
+function ouvrirTableau(){
+  document.getElementById("blocChoix").style.display="none";
+  document.getElementById("blocPresident").style.display="none";
+  document.getElementById("blocAgentInscription").style.display="none";
+  document.getElementById("blocAgentConnexion").style.display="none";
+  document.getElementById("blocTableau").style.display="block";
+  document.getElementById("etat").innerHTML="✅ Connecté : "+monNom+" - "+monService;
+  document.getElementById("profilTableau").innerHTML = maPhoto ? "<img src='"+maPhoto+"'>" : (monRole==="president" ? "👑" : "👮");
+  document.getElementById("infoAgent").innerHTML="<b>"+monNom+"</b><br>Service : <b>"+monService+"</b><br>Zone : <b>"+maZone+"</b><br>"+(monTel?("Tél : "+monTel+"<br>"):"")+"Rôle : "+(monRole==="president"?"👑 PRÉSIDENT - Voit tout":"👮 AGENT - Voit son service + sa zone");
+  document.getElementById("labelTotal").innerHTML = monRole==="president" ? "TOTAL GÉNÉRAL" : "MES OPÉRATIONS";
+  mettreEnService(); afficherAlertes();
 }
-function alertePourMoi(a) {
-  if (!enService) return false;
-  if (a.type && a.type.includes("VITAL")) return true;
-  let dest = (a.destination || "") + " " + (a.type || "") + " " + (a.orientation || "");
-  if (monGrade === "SECTEUR" || monGrade === "REGIONAL") return true;
-  if (monService === "POMPIERS") return dest.includes("POMPIERS") || dest.includes("INCENDIE") || dest.includes("ACCIDENT");
-  if (monService === "POLICE") return (dest.includes("POLICE") || dest.includes("GENDARMERIE") || dest.includes("SÉCURITÉ")) && !dest.includes("STUP") && !dest.includes("ORPAILLAGE");
-  if (monService === "SAMU") return dest.includes("SAMU") || dest.includes("SANTÉ") || dest.includes("MALADE") || dest.includes("CRISE") || dest.includes("ÉVANOU");
-  if (monService === "PROTECTION") return dest.includes("PROTECTION");
-  if (monService === "SODECI") return dest.includes("SODECI") || dest.includes("INFRASTRUCTURE");
-  if (monService === "ORPAILLAGE") return dest.includes("ORPAILLAGE") || dest.includes("EAUX ET FOR");
-  if (monService === "DROGUE") return dest.includes("DROGUE") || dest.includes("STUP");
+function mettreEnService(){ enService=true; let el=document.getElementById("statutService"); el.className="statut-service en-service"; el.innerHTML="🟢 EN SERVICE - "+monNom+" - "+monService+" - "+maZone; afficherAlertes(); }
+function mettreHorsService(){ enService=false; let el=document.getElementById("statutService"); el.className="statut-service hors-service"; el.innerHTML="🔴 HORS SERVICE - "+monNom+" - Repos"; alert("Tu es HORS SERVICE. Repose-toi, mon frère."); afficherAlertes(); }
+function seDeconnecter(){ if(!confirm("Tu veux te déconnecter ?")) return; monRole=""; monNom=""; monService=""; maZone=""; maPhoto=""; enService=false; document.getElementById("blocTableau").style.display="none"; document.getElementById("blocChoix").style.display="block"; document.getElementById("etat").innerHTML="Non connecté"; document.getElementById("mdpPresident").value=""; document.getElementById("mdpAgentRetour").value=""; }
+function toggleSon(){ sonActive=!sonActive; document.getElementById("etatSon").innerHTML=sonActive?"ACTIVÉ":"COUPÉ"; }
+function getAlertes(){ return JSON.parse(localStorage.getItem("pn3c_alertes")||"[]"); }
+function alertePourMoi(a){
+  if(monRole==="president") return true;
+  let dest=(a.destination||"").toUpperCase(); let txt=(a.texte||"").toUpperCase(); let s=monService.toUpperCase();
+  if((a.texte||"").includes("SOS VITAL")) return true;
+  if(s==="POMPIERS" && (dest.includes("POMPIER")||txt.includes("ACCIDENT")||txt.includes("INCENDIE")||txt.includes("FEU"))) return true;
+  if(s==="POLICE" && (dest.includes("POLICE")||txt.includes("VOL")||txt.includes("BRAQUAGE"))) return true;
+  if(s==="GENDARMERIE" && (dest.includes("GENDARMERIE")||dest.includes("POLICE"))) return true;
+  if(s==="SAMU" && (dest.includes("SAMU")||dest.includes("SANTÉ")||txt.includes("BLESS"))) return true;
+  if(s==="SODECI" && (dest.includes("SODECI")||txt.includes("EAU")||txt.includes("TUYAU"))) return true;
+  if(s==="CIE" && (dest.includes("CIE")||txt.includes("ELECTRIC"))) return true;
+  if(s==="ANTI-DROGUE" && (dest.includes("DROGUE")||dest.includes("STUP")||txt.includes("DROGUE")||txt.includes("FUMOIR"))) return true;
+  if(s==="EAUX ET FORETS" && (dest.includes("EAUX")||dest.includes("ORPAILLAGE")||txt.includes("OR"))) return true;
+  if(s==="MAIRIE" && dest.includes("MAIRIE")) return true;
   return false;
 }
-function alerteCorrespondAuFiltre(a) {
-  if (filtreActuel === "TOUS") return true;
-  if (a.type && a.type.includes("VITAL")) return true;
-  let dest = (a.destination || "") + " " + (a.type || "") + " " + (a.orientation || "");
-  if (filtreActuel === "POMPIERS") return dest.includes("POMPIERS") || dest.includes("INCENDIE") || dest.includes("ACCIDENT");
-  if (filtreActuel === "POLICE") return dest.includes("POLICE") || dest.includes("SÉCURITÉ") && !dest.includes("STUP") && !dest.includes("ORPAILLAGE");
-  if (filtreActuel === "SAMU") return dest.includes("SAMU") || dest.includes("SANTÉ");
-  if (filtreActuel === "PROTECTION") return dest.includes("PROTECTION");
-  if (filtreActuel === "SODECI") return dest.includes("SODECI") || dest.includes("INFRASTRUCTURE");
-  if (filtreActuel === "ORPAILLAGE") return dest.includes("ORPAILLAGE") || dest.includes("EAUX ET FOR");
-  if (filtreActuel === "DROGUE") return dest.includes("DROGUE") || dest.includes("STUP");
-  if (filtreActuel === "VITAL") return a.type && a.type.includes("VITAL");
-  return true;
+function afficherAlertes(){
+  let toutes=getAlertes(); let miennes=toutes.filter(alertePourMoi);
+  let filtre=document.getElementById("filtreType").value; if(filtre!=="TOUT") miennes=miennes.filter(a=>a.statut===filtre);
+  document.getElementById("nbTotal").innerHTML=miennes.length;
+  document.getElementById("nbNouvelles").innerHTML=miennes.filter(a=>a.statut==="NOUVELLE").length;
+  document.getElementById("nbPrises").innerHTML=miennes.filter(a=>a.statut==="PRISE").length;
+  let html=""; if(miennes.length===0) html="<div class='card'><p>Aucune alerte pour ton service pour le moment. En attente... 🙏</p></div>";
+  miennes.forEach(function(a){ let prise=a.statut==="PRISE"; html+="<div class='alerte "+(prise?"prise":"")+"'><h4>"+(a.orientation||a.type||"ALERTE")+"</h4><p>"+a.texte+"</p><small>📍 "+(a.lat||"?")+" , "+(a.lon||"?")+" | 🕐 "+(a.heure||"")+"<br>Destination : "+(a.destination||"")+"<br>Statut : <b>"+a.statut+"</b> "+(a.prisPar?"par "+a.prisPar:"")+"</small><br>"+(a.lat?"<a href='https://www.google.com/maps?q="+a.lat+","+a.lon+"' target='_blank' style='color:#0B3D91; font-weight:bold; font-size:13px;'>📍 VOIR SUR MAPS</a><br>":"")+(!prise?"<button class='btn-petit' style='background:#198754; color:white;' onclick='prendreAlerte("+a.id+")'>✅ JE PRENDS</button>":"<button class='btn-petit' style='background:#FF9800; color:white;' onclick='libererAlerte("+a.id+")'>↩️ LIBÉRER</button>")+"</div>"; });
+  document.getElementById("listeAlertes").innerHTML=html;
 }
-// OUVRIR LE TABLEAU DU PRESIDENT - AVEC LE CODE UNIQUE
-function ouvrirTableauPresident() {
-  let code = document.getElementById("codePresident").value.trim();
-  if (code !== CODE_PRESIDENT) {
-    alert("⛔ Code incorrect. Accès refusé. Cet accès est réservé au Président.");
-    document.getElementById("codePresident").value = "";
-    return;
-  }
-  document.getElementById("codePresident").value = "";
-  document.getElementById("modalPresident").classList.remove("hidden");
-  mettreAJourTableauPresident();
-}
-function fermerTableauPresident() {
-  document.getElementById("modalPresident").classList.add("hidden");
-}
-function mettreAJourTableauPresident() {
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  let total = liste.length;
-  let prises = liste.filter(a=>a.statut && a.statut.includes("PRISE")).length;
-  let attente = total - prises;
-  let vital = liste.filter(a=>a.type && a.type.includes("VITAL")).length;
-  document.getElementById("heurePresident").innerHTML = "Le " + new Date().toLocaleString("fr-FR");
-  document.getElementById("stat-total").innerHTML = total;
-  document.getElementById("stat-prises").innerHTML = prises;
-  document.getElementById("stat-attente").innerHTML = attente;
-  document.getElementById("stat-vital").innerHTML = vital;
-  let services = [
-    { nom: "🔥 Pompiers - Incendie + Accident", test: (a)=> (a.destination||"").includes("POMPIERS") },
-    { nom: "🚨 Police - Sécurité", test: (a)=> (a.destination||"").includes("POLICE") && !(a.destination||"").includes("STUP") },
-    { nom: "🚑 SAMU - Santé", test: (a)=> (a.destination||"").includes("SAMU") },
-    { nom: "👶 Protection", test: (a)=> (a.destination||"").includes("PROTECTION") },
-    { nom: "💧 SODECI / CIE", test: (a)=> (a.destination||"").includes("SODECI") },
-    { nom: "⛏️ Orpaillage", test: (a)=> (a.destination||"").includes("ORPAILLAGE") },
-    { nom: "💊 Anti-Drogue", test: (a)=> (a.destination||"").includes("DROGUE") || (a.destination||"").includes("STUP") },
-  ];
-  let html = "";
-  services.forEach(s=>{
-    let n = liste.filter(s.test).length;
-    if (n > 0) html += `<div class="ligne-service"><span>${s.nom}</span><b>${n}</b></div>`;
-  });
-  document.getElementById("detailServices").innerHTML = html || "<p style='text-align:center; font-size:12px; color:#888;'>Aucune alerte pour le moment.</p>";
-  let msg = document.getElementById("messagePresident");
-  if (total === 0) msg.innerHTML = "Aucune alerte. Le pays est calme. Gloire à Dieu.";
-  else if (attente === 0) msg.innerHTML = "✅ Toutes les alertes sont prises en charge. Excellent travail, armée céleste.";
-  else msg.innerHTML = "⚠️ " + attente + " alerte(s) en attente. Il faut envoyer du renfort.";
-  let enAttente = liste.filter(a=>!(a.statut && a.statut.includes("PRISE")));
-  let prisesListe = liste.filter(a=>a.statut && a.statut.includes("PRISE")).slice(0,10);
-  document.getElementById("listeAttente").innerHTML = enAttente.length === 0 ? "<p style='font-size:13px; color:#198754;'>Aucune alerte en attente. Tout est pris.</p>" : enAttente.map(a=>`<p style="font-size:13px; color:#333; padding:8px 0; border-bottom:1px solid #EEE;"><b>${a.orientation || a.type}</b> - ${a.texte}<br><small>${a.heure} - Lat: ${a.lat} Lon: ${a.lon}</small> <a target="_blank" href="https://www.google.com/maps?q=${a.lat},${a.lon}" style="color:#0B3D91; font-weight:bold;">📍 Voir carte</a></p>`).join("");
-  document.getElementById("listePrises").innerHTML = prisesListe.length === 0 ? "<p style='font-size:13px; color:#888;'>Aucune prise pour le moment.</p>" : prisesListe.map(a=>`<p style="font-size:13px; color:#333; padding:8px 0; border-bottom:1px solid #EEE;"><b>${a.orientation || a.type}</b> - ${a.texte}<br><small>✅ ${a.statut} - ${a.heurePrise || ""}</small></p>`).join("");
-}
-function afficherAlertes() {
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  let pourMoi = liste.filter(alertePourMoi).filter(alerteCorrespondAuFiltre);
-  document.getElementById("compteur").innerHTML = pourMoi.length + " alerte(s) pour toi / " + liste.length + " au total";
-  let zone = document.getElementById("liste");
-  let vide = document.getElementById("vide");
-  if (pourMoi.length === 0) { zone.innerHTML = ""; vide.style.display = "block"; return; }
-  vide.style.display = "none";
-  zone.innerHTML = "";
-  pourMoi.forEach(a=>{
-    let estPrise = a.statut && a.statut.includes("PRISE EN CHARGE");
-    let div = document.createElement("div");
-    div.className = "alerte " + (estPrise ? "prise" : "clignote");
-    let couleur = a.couleur || "#FF0000";
-    let titre = a.orientation || a.type || "ALERTE";
-    let lienMap = (a.lat && a.lon && a.lat !== "") ? `<a class="btn-map" target="_blank" href="https://www.google.com/maps?q=${a.lat},${a.lon}">📍 VOIR SUR LA CARTE - J'Y VAIS</a>` : `<p>⚠️ Position non disponible</p>`;
-    div.innerHTML = `<h3 style="color:${couleur}">${estPrise ? "✅ " : ""}${titre}</h3><span class="dest" style="background:${couleur}">→ POUR : ${a.destination || ""}</span><p>${a.texte}</p><small>🕐 ${a.heure}<br>${estPrise ? "✅ " + a.statut + " - " + a.heurePrise + "<br>" : ""}📍 Lat: ${a.lat || "-"} | Lon: ${a.lon || "-"} | ${a.precision || ""}</small><br>${lienMap}<br><button class="btn-recu" ${estPrise ? "disabled" : ""} onclick="marquerRecu(${a.id})">${estPrise ? "✅ DÉJÀ PRIS - " + (a.agentPrise || "") : "✅ J'AI REÇU - J'Y VAIS, TIENS BON"}</button>`;
-    zone.appendChild(div);
-  });
-}
-let canal = new BroadcastChannel("pn3c_canal");
-canal.onmessage = function(e){
-  let a = e.data;
-  if (!dejaVues.has(a.id)) {
-    dejaVues.add(a.id); localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
-    if (alertePourMoi(a)) demarrerSonnerie();
-    afficherAlertes();
-  }
-};
-setInterval(()=>{
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  let nouvelles = liste.filter(a=>!dejaVues.has(a.id));
-  if (nouvelles.length > 0) {
-    nouvelles.forEach(a=>dejaVues.add(a.id));
-    localStorage.setItem("pn3c_cco_vues", JSON.stringify([...dejaVues]));
-    if (nouvelles.some(alertePourMoi)) demarrerSonnerie();
-    afficherAlertes();
-  }
-}, 2000);
-function telechargerRapport() {
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  if (liste.length === 0) { alert("Aucune alerte."); return; }
-  let texte = "RAPPORT PN3C - CCO\nPour la Gloire de JÉSUS-CHRIST\nDate : " + new Date().toLocaleString("fr-FR") + "\nNombre : " + liste.length + "\n----------------------------------------\n\n";
-  liste.forEach((a,i)=>{ texte += (i+1) + ". [" + (a.orientation || a.type) + "] -> " + (a.destination || "") + " - " + a.heure + " - Statut: " + (a.statut || "NOUVELLE") + "\nTexte : " + a.texte + "\nPosition : " + a.lat + " , " + a.lon + "\nMaps : https://www.google.com/maps?q=" + a.lat + "," + a.lon + "\n\n"; });
-  let blob = new Blob([texte], {type:"text/plain"});
-  let url = URL.createObjectURL(blob);
-  let lien = document.createElement("a"); lien.href = url; lien.download = "rapport-pn3c-" + Date.now() + ".txt"; lien.click();
-  alert("Rapport téléchargé. Gloire à Dieu.");
-}
-let ancienCode = localStorage.getItem("pn3c_agent_code");
-if (ancienCode) {
-  document.getElementById("codeAgent").value = ancienCode;
-  document.getElementById("serviceAgent").value = localStorage.getItem("pn3c_agent_service") || "POMPIERS";
-  document.getElementById("zoneAgent").value = localStorage.getItem("pn3c_agent_zone") || "ABIDJAN";
-  document.getElementById("gradeAgent").value = localStorage.getItem("pn3c_agent_grade") || "AGENT";
-}
+function prendreAlerte(id){ if(!enService){ alert("Tu es HORS SERVICE. Mets-toi EN SERVICE d'abord."); return; } let liste=getAlertes(); let a=liste.find(x=>x.id===id); if(a){ a.statut="PRISE"; a.prisPar=monNom+" ("+maZone+")"; localStorage.setItem("pn3c_alertes", JSON.stringify(liste)); afficherAlertes(); } }
+function libererAlerte(id){ let liste=getAlertes(); let a=liste.find(x=>x.id===id); if(a){ a.statut="NOUVELLE"; delete a.prisPar; localStorage.setItem("pn3c_alertes", JSON.stringify(liste)); afficherAlertes(); } }
+function exporterRapport(){ let miennes=getAlertes().filter(alertePourMoi); let txt="RAPPORT PN3C - "+monNom+" - "+monService+" - Zone : "+maZone+"\nDate : "+new Date().toLocaleString("fr-FR")+"\nTotal : "+miennes.length+"\n\n"; miennes.forEach(function(a){ txt+="- ["+a.statut+"] "+a.texte+" | "+a.heure+" | "+a.destination+"\n"; }); let blob=new Blob([txt],{type:"text/plain"}); let a2=document.createElement("a"); a2.href=URL.createObjectURL(blob); a2.download="rapport-pn3c-"+monNom+".txt"; a2.click(); }
+function effacerTout(){ if(monRole!=="president"){ alert("Seul le Président peut effacer."); return; } if(!confirm("Effacer TOUTES les alertes ?")) return; localStorage.removeItem("pn3c_alertes"); afficherAlertes(); }
+let canal=new BroadcastChannel("pn3c_canal"); canal.onmessage=function(e){ afficherAlertes(); if(sonActive && enService){ try{ let ctx=new (window.AudioContext||window.webkitAudioContext)(); let o=ctx.createOscillator(); o.connect(ctx.destination); o.start(); setTimeout(()=>o.stop(),800); }catch(err){} } };
+setInterval(function(){ if(monRole!=="") afficherAlertes(); },3000);
 </script>
 </body>
        </html>
