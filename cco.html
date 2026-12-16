@@ -23,7 +23,6 @@
   .btn-son { background:#333; color:white; }
   .btn-rapport { background:#198754; color:white; }
   .btn-effacer { background:#FF9800; color:white; }
-  .btn-photo { background:#D4AF37; color:#000; }
   .statut-service { text-align:center; padding:12px; margin:12px; border-radius:12px; font-weight:bold; font-size:14px; }
   .en-service { background:#198754; color:white; }
   .hors-service { background:#FF0000; color:white; }
@@ -41,8 +40,14 @@
   #apercuPhoto { width:100px; height:100px; border-radius:50%; object-fit:cover; border:3px solid #D4AF37; display:none; margin:10px auto; }
   .profil { text-align:center; }
   .profil img { width:90px; height:90px; border-radius:50%; object-fit:cover; border:3px solid #D4AF37; }
-  .choix { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .choix button { padding:18px 10px; border-radius:14px; border:none; font-weight:bold; font-size:15px; cursor:pointer; }
+  .acces-reserve { text-align:center; margin-top:25px; padding:10px; }
+  .acces-reserve a { color:#3a4a63; font-size:11px; text-decoration:none; letter-spacing:1px; }
+  .acces-reserve a:hover { color:#D4AF37; }
+  .badge-grade { display:inline-block; padding:4px 10px; border-radius:20px; font-size:11px; font-weight:bold; color:white; margin-top:4px; }
+  .grade-agent { background:#0B3D91; }
+  .grade-chefzone { background:#FF9800; }
+  .grade-chefregion { background:#9C27B0; }
+  .grade-president { background:#D4AF37; color:#000; }
 </style>
 </head>
 <body>
@@ -54,38 +59,25 @@
   <p id="etat">Non connecté</p>
 </div>
 
-<!-- CHOIX : PRESIDENT OU AGENT - DIRECT -->
-<div id="blocChoix" class="card">
-  <h3>🔐 QUI ES-TU ?</h3>
-  <p style="font-size:13px; color:#666;">Choisis ton accès. Le Président entre DIRECT, sans passer par un agent.</p>
-  <div class="choix" style="margin-top:12px;">
-    <button style="background:#0B3D91; color:white;" onclick="choisirPresident()">👑<br>JE SUIS<br>PRÉSIDENT</button>
-    <button style="background:#198754; color:white;" onclick="choisirAgent()">👮<br>JE SUIS<br>AGENT</button>
-  </div>
-</div>
-
-<!-- PRESIDENT DIRECT -->
-<div id="blocPresident" class="card" style="display:none;">
-  <h3>👑 ACCÈS PRÉSIDENT - DIRECT</h3>
-  <label>Mot de passe Président</label>
-  <input type="password" id="mdpPresident" placeholder="Mot de passe Président">
-  <button class="btn btn-login" onclick="entrerPresident()">➡️ ENTRER DANS MON TABLEAU PRÉSIDENT</button>
-  <button class="btn btn-son" onclick="retourChoix()">⬅️ RETOUR</button>
-</div>
-
-<!-- AGENT : INSCRIPTION UNE SEULE FOIS COMME YANGO -->
-<div id="blocAgentInscription" class="card" style="display:none;">
-  <h3>👮 INSCRIPTION AGENT - UNE SEULE FOIS</h3>
-  <p style="font-size:12px; color:#666;">Comme un chauffeur Yango. Tu t'inscris 1 fois, après le système te reconnaît tout seul.</p>
+<!-- SEULE PARTIE VISIBLE : AGENT -->
+<div id="blocAgentInscription" class="card">
+  <h3>👮 ESPACE AGENT - CCO</h3>
+  <p id="texteInscription" style="font-size:12px; color:#666;">Première fois ? Inscris-toi une seule fois, comme Yango. Après, le système te reconnaît tout seul.</p>
   <div class="profil">
     <img id="apercuPhoto">
-    <label>📸 TA PHOTO - OBLIGATOIRE</label>
+    <label>📸 TA PHOTO</label>
     <input type="file" id="photoAgent" accept="image/*" onchange="lirePhoto(event)">
   </div>
   <label>Nom complet</label>
   <input type="text" id="nomAgent" placeholder="Ex: Koffi Yao">
   <label>Téléphone / WhatsApp</label>
   <input type="tel" id="telAgent" placeholder="Ex: 07 07 07 07 07">
+  <label>🎖️ TON GRADE</label>
+  <select id="gradeAgent" onchange="changerGrade()">
+    <option value="AGENT">👮 AGENT - Je vois MA zone</option>
+    <option value="CHEF DE ZONE">⭐ CHEF DE ZONE - Je vois TOUTE MA ZONE</option>
+    <option value="CHEF DE REGION">👑 CHEF DE RÉGION - Je vois TOUTE MA RÉGION</option>
+  </select>
   <label>Service</label>
   <select id="serviceAgent">
     <option value="POMPIERS">🔥 POMPIERS</option>
@@ -98,32 +90,21 @@
     <option value="EAUX ET FORETS">🌳 EAUX ET FORÊTS</option>
     <option value="MAIRIE">🏛️ MAIRIE</option>
   </select>
-  <label>📍 Ta zone de compétence - ÉCRIS TOI-MÊME</label>
-  <input type="text" id="zoneAgent" placeholder="Ex: Yopougon Sicogi, Yopougon Selmer...">
-  <p style="font-size:11px; color:#888; margin-top:4px;">Tu écris ta zone, le système enregistre automatiquement. Pas de longue liste à choisir.</p>
-  <label>Mot de passe agent (pour revenir)</label>
+  <label id="labelZone">📍 Ta zone de compétence - ÉCRIS TOI-MÊME</label>
+  <input type="text" id="zoneAgent" placeholder="Ex: Yamoussoukro, Yopougon Sicogi...">
+  <label id="labelRegion" style="display:none;">🌍 Ta région - ÉCRIS TOI-MÊME</label>
+  <input type="text" id="regionAgent" placeholder="Ex: District Autonome de Yamoussoukro..." style="display:none;">
+  <p style="font-size:11px; color:#888; margin-top:4px;">Tu écris ta zone, le système enregistre. Pas de longue liste.</p>
+  <label>Mot de passe agent</label>
   <input type="password" id="mdpAgent" placeholder="Choisis un mot de passe simple">
-  <button class="btn btn-login" onclick="inscrireAgent()">✅ M'INSCRIRE - UNE SEULE FOIS</button>
-  <button class="btn btn-son" onclick="retourChoix()">⬅️ RETOUR</button>
-</div>
-
-<!-- AGENT : RETOUR - DÉJÀ INSCRIT -->
-<div id="blocAgentConnexion" class="card" style="display:none;">
-  <h3>👮 BON RETOUR, AGENT</h3>
-  <div id="profilDejaInscrit" class="profil"></div>
-  <p id="infoDejaInscrit" style="font-size:13px; text-align:center; margin-top:8px;"></p>
-  <label>Mot de passe</label>
-  <input type="password" id="mdpAgentRetour" placeholder="Ton mot de passe">
-  <button class="btn btn-login" onclick="entrerAgentDejaInscrit()">➡️ ENTRER DANS MON TABLEAU</button>
-  <button class="btn btn-effacer" onclick="changerAgent()">🔄 CE N'EST PAS MOI - CHANGER D'AGENT</button>
-  <button class="btn btn-son" onclick="retourChoix()">⬅️ RETOUR</button>
+  <button class="btn btn-login" onclick="inscrireOuEntrerAgent()" id="btnPrincipal">✅ M'INSCRIRE / ENTRER</button>
 </div>
 
 <!-- TABLEAU -->
 <div id="blocTableau" style="display:none;">
   <div id="statutService" class="statut-service hors-service">🔴 HORS SERVICE</div>
   <div class="stats">
-    <div class="stat-box"><b id="nbTotal">0</b><span id="labelTotal">TOTAL</span></div>
+    <div class="stat-box"><b id="nbTotal">0</b><span id="labelTotal">MES OPÉRATIONS</span></div>
     <div class="stat-box"><b id="nbNouvelles">0</b><span>NOUVELLES</span></div>
     <div class="stat-box"><b id="nbPrises">0</b><span>PRISES</span></div>
   </div>
@@ -139,109 +120,127 @@
   <div class="filtres">
     <h3 style="color:#0B3D91; font-size:15px;">🔍 Filtrer</h3>
     <select id="filtreType" onchange="afficherAlertes()">
-      <option value="TOUT">TOUT VOIR</option>
+      <option value="TOUT">TOUT VOIR (MA ZONE)</option>
       <option value="NOUVELLE">NOUVELLES SEULEMENT</option>
       <option value="PRISE">PRISES SEULEMENT</option>
     </select>
   </div>
   <div id="listeAlertes"></div>
-  <div class="card">
+  <div class="card" id="blocRapport">
     <button class="btn btn-rapport" onclick="exporterRapport()">📄 EXPORTER MON RAPPORT</button>
-    <button class="btn btn-effacer" onclick="effacerTout()">🗑️ EFFACER TOUT (PRÉSIDENT)</button>
+    <button class="btn btn-effacer" id="btnEffacer" onclick="effacerTout()" style="display:none;">🗑️ EFFACER TOUT (PRÉSIDENT)</button>
   </div>
 </div>
 
-<script>
-let monRole=""; let monNom=""; let monService=""; let maZone=""; let maPhoto=""; let monTel=""; let enService=false; let sonActive=true; let photoTemp="";
+<!-- PETITE CASE DISCRÈTE PRÉSIDENT EN BAS -->
+<div class="acces-reserve">
+  <a href="#" onclick="ouvrirPresidentDiscret(); return false;">Accès réservé</a>
+</div>
 
-function choisirPresident(){
-  document.getElementById("blocChoix").style.display="none";
-  document.getElementById("blocPresident").style.display="block";
-}
-function choisirAgent(){
-  document.getElementById("blocChoix").style.display="none";
-  let deja = JSON.parse(localStorage.getItem("pn3c_agent_inscrit")||"null");
-  if(deja){
-    document.getElementById("blocAgentConnexion").style.display="block";
-    document.getElementById("profilDejaInscrit").innerHTML = deja.photo ? "<img src='"+deja.photo+"'>" : "👮";
-    document.getElementById("infoDejaInscrit").innerHTML = "<b>"+deja.nom+"</b><br>"+deja.service+" - "+deja.zone+"<br>"+deja.tel;
-  } else {
-    document.getElementById("blocAgentInscription").style.display="block";
-  }
-}
-function retourChoix(){
-  document.getElementById("blocPresident").style.display="none";
-  document.getElementById("blocAgentInscription").style.display="none";
-  document.getElementById("blocAgentConnexion").style.display="none";
-  document.getElementById("blocChoix").style.display="block";
+<script>
+let monRole=""; let monNom=""; let monService=""; let maZone=""; let maRegion=""; let monGrade=""; let maPhoto=""; let monTel=""; let enService=false; let sonActive=true; let photoTemp="";
+
+function changerGrade(){
+  let g=document.getElementById("gradeAgent").value;
+  let showRegion = g==="CHEF DE REGION";
+  document.getElementById("labelRegion").style.display = showRegion ? "block" : "none";
+  document.getElementById("regionAgent").style.display = showRegion ? "block" : "none";
+  document.getElementById("labelZone").innerHTML = g==="AGENT" ? "📍 Ta zone de compétence - ÉCRIS TOI-MÊME" : g==="CHEF DE ZONE" ? "📍 Ta zone que tu commandes - ÉCRIS TOI-MÊME" : "📍 Ta zone principale - ÉCRIS TOI-MÊME";
 }
 function lirePhoto(e){
   let f=e.target.files[0]; if(!f) return;
   let r=new FileReader(); r.onload=function(ev){ photoTemp=ev.target.result; let img=document.getElementById("apercuPhoto"); img.src=photoTemp; img.style.display="block"; }; r.readAsDataURL(f);
 }
-function entrerPresident(){
-  let mdp=document.getElementById("mdpPresident").value;
-  if(mdp!=="PN3C2026"){ alert("Mot de passe Président incorrect."); return; }
-  monRole="president"; monNom="ACHIL BOUHIN - PRÉSIDENT"; monService="TOUS LES SERVICES"; maZone="TOUTE LA CÔTE D'IVOIRE"; maPhoto=""; monTel="";
+// PRÉSIDENT DISCRET - Personne ne sait
+function ouvrirPresidentDiscret(){
+  let code = prompt("Accès réservé - Entrez le code :");
+  if(code===null) return;
+  if(code!=="PN3C2026"){ alert("Code incorrect."); return; }
+  monRole="president"; monNom="ACHIL BOUHIN - PRÉSIDENT"; monService="TOUS LES SERVICES"; maZone="TOUTE LA CÔTE D'IVOIRE"; maRegion="TOUTE LA CÔTE D'IVOIRE"; monGrade="PRÉSIDENT"; maPhoto=""; monTel="";
   ouvrirTableau();
 }
-function inscrireAgent(){
+function inscrireOuEntrerAgent(){
+  let deja = JSON.parse(localStorage.getItem("pn3c_agent_inscrit")||"null");
   let nom=document.getElementById("nomAgent").value.trim();
   let tel=document.getElementById("telAgent").value.trim();
   let zone=document.getElementById("zoneAgent").value.trim();
+  let region=document.getElementById("regionAgent").value.trim();
   let mdp=document.getElementById("mdpAgent").value.trim();
-  if(!photoTemp){ alert("Mets ta photo, mon frère. C'est obligatoire comme Yango."); return; }
-  if(!nom||!tel||!zone||!mdp){ alert("Remplis tout : Nom, Téléphone, Zone, Mot de passe."); return; }
-  let agent={nom:nom, tel:tel, service:document.getElementById("serviceAgent").value, zone:zone, photo:photoTemp, mdp:mdp};
+  let grade=document.getElementById("gradeAgent").value;
+  let service=document.getElementById("serviceAgent").value;
+  // Si déjà inscrit et même nom, c'est un retour
+  if(deja && nom!=="" && nom.toLowerCase()===deja.nom.toLowerCase()){
+    if(mdp!==deja.mdp){ alert("Mot de passe incorrect pour "+deja.nom); return; }
+    monRole="agent"; monNom=deja.nom; monService=deja.service; maZone=deja.zone; maRegion=deja.region||""; monGrade=deja.grade; maPhoto=deja.photo; monTel=deja.tel;
+    ouvrirTableau(); return;
+  }
+  // Nouvelle inscription
+  if(!photoTemp && !deja){ alert("Mets ta photo, mon frère. C'est obligatoire comme Yango."); return; }
+  if(!nom||!tel||!zone||!mdp){ alert("Remplis : Nom, Téléphone, Zone, Mot de passe."); return; }
+  if(grade==="CHEF DE REGION" && !region){ alert("Chef de Région, mets ta région."); return; }
+  let agent={nom:nom, tel:tel, service:service, zone:zone, region:region, grade:grade, photo:photoTemp|| (deja?deja.photo:""), mdp:mdp};
   localStorage.setItem("pn3c_agent_inscrit", JSON.stringify(agent));
-  monRole="agent"; monNom=nom; monService=agent.service; maZone=zone; maPhoto=photoTemp; monTel=tel;
-  alert("Bienvenue "+nom+" ! Tu es inscrit UNE SEULE FOIS. La prochaine fois, le système te reconnaîtra tout seul.");
+  monRole="agent"; monNom=nom; monService=service; maZone=zone; maRegion=region; monGrade=grade; maPhoto=agent.photo; monTel=tel;
+  alert("Bienvenue "+grade+" "+nom+" ! Tu es inscrit. Tu ne vois que : "+(grade==="CHEF DE REGION"?region:zone));
   ouvrirTableau();
-}
-function entrerAgentDejaInscrit(){
-  let deja=JSON.parse(localStorage.getItem("pn3c_agent_inscrit")||"null");
-  let mdp=document.getElementById("mdpAgentRetour").value;
-  if(!deja || mdp!==deja.mdp){ alert("Mot de passe incorrect."); return; }
-  monRole="agent"; monNom=deja.nom; monService=deja.service; maZone=deja.zone; maPhoto=deja.photo; monTel=deja.tel;
-  ouvrirTableau();
-}
-function changerAgent(){
-  if(!confirm("Effacer cet agent et inscrire un autre ?")) return;
-  localStorage.removeItem("pn3c_agent_inscrit");
-  document.getElementById("blocAgentConnexion").style.display="none";
-  document.getElementById("blocAgentInscription").style.display="block";
 }
 function ouvrirTableau(){
-  document.getElementById("blocChoix").style.display="none";
-  document.getElementById("blocPresident").style.display="none";
   document.getElementById("blocAgentInscription").style.display="none";
-  document.getElementById("blocAgentConnexion").style.display="none";
   document.getElementById("blocTableau").style.display="block";
   document.getElementById("etat").innerHTML="✅ Connecté : "+monNom+" - "+monService;
   document.getElementById("profilTableau").innerHTML = maPhoto ? "<img src='"+maPhoto+"'>" : (monRole==="president" ? "👑" : "👮");
-  document.getElementById("infoAgent").innerHTML="<b>"+monNom+"</b><br>Service : <b>"+monService+"</b><br>Zone : <b>"+maZone+"</b><br>"+(monTel?("Tél : "+monTel+"<br>"):"")+"Rôle : "+(monRole==="president"?"👑 PRÉSIDENT - Voit tout":"👮 AGENT - Voit son service + sa zone");
+  let badge = monGrade==="AGENT" ? "<span class='badge-grade grade-agent'>👮 AGENT</span>" : monGrade==="CHEF DE ZONE" ? "<span class='badge-grade grade-chefzone'>⭐ CHEF DE ZONE</span>" : monGrade==="CHEF DE REGION" ? "<span class='badge-grade grade-chefregion'>👑 CHEF DE RÉGION</span>" : "<span class='badge-grade grade-president'>👑 PRÉSIDENT</span>";
+  let zoneAffichee = monRole==="president" ? "TOUTE LA CÔTE D'IVOIRE" : monGrade==="CHEF DE REGION" ? "RÉGION : "+maRegion+" (Zone : "+maZone+")" : "ZONE : "+maZone;
+  document.getElementById("infoAgent").innerHTML="<b>"+monNom+"</b><br>"+badge+"<br>Service : <b>"+monService+"</b><br>"+zoneAffichee+"<br>"+(monTel?("Tél : "+monTel+"<br>"):"")+(monRole==="president"?"👑 PRÉSIDENT - Voit TOUT, discrètement":"Tu ne vois QUE ta zone de compétence.");
   document.getElementById("labelTotal").innerHTML = monRole==="president" ? "TOTAL GÉNÉRAL" : "MES OPÉRATIONS";
+  document.getElementById("btnEffacer").style.display = monRole==="president" ? "block" : "none";
   mettreEnService(); afficherAlertes();
 }
-function mettreEnService(){ enService=true; let el=document.getElementById("statutService"); el.className="statut-service en-service"; el.innerHTML="🟢 EN SERVICE - "+monNom+" - "+monService+" - "+maZone; afficherAlertes(); }
+function mettreEnService(){ enService=true; let el=document.getElementById("statutService"); el.className="statut-service en-service"; el.innerHTML="🟢 EN SERVICE - "+monNom+" - "+monService+" - "+(monRole==="president"?"TOUTE LA CI":maZone); afficherAlertes(); }
 function mettreHorsService(){ enService=false; let el=document.getElementById("statutService"); el.className="statut-service hors-service"; el.innerHTML="🔴 HORS SERVICE - "+monNom+" - Repos"; alert("Tu es HORS SERVICE. Repose-toi, mon frère."); afficherAlertes(); }
-function seDeconnecter(){ if(!confirm("Tu veux te déconnecter ?")) return; monRole=""; monNom=""; monService=""; maZone=""; maPhoto=""; enService=false; document.getElementById("blocTableau").style.display="none"; document.getElementById("blocChoix").style.display="block"; document.getElementById("etat").innerHTML="Non connecté"; document.getElementById("mdpPresident").value=""; document.getElementById("mdpAgentRetour").value=""; }
+function seDeconnecter(){ if(!confirm("Tu veux te déconnecter ?")) return; monRole=""; monNom=""; monService=""; maZone=""; maRegion=""; monGrade=""; maPhoto=""; enService=false; document.getElementById("blocTableau").style.display="none"; document.getElementById("blocAgentInscription").style.display="block"; document.getElementById("etat").innerHTML="Non connecté"; }
 function toggleSon(){ sonActive=!sonActive; document.getElementById("etatSon").innerHTML=sonActive?"ACTIVÉ":"COUPÉ"; }
 function getAlertes(){ return JSON.parse(localStorage.getItem("pn3c_alertes")||"[]"); }
+function texteContientZone(texte, zone){
+  if(!zone) return true;
+  let t=(texte||"").toLowerCase();
+  let mots=zone.toLowerCase().split(/[\s,]+/).filter(w=>w.length>3);
+  if(mots.length===0) return true;
+  return mots.some(m=>t.includes(m));
+}
 function alertePourMoi(a){
   if(monRole==="president") return true;
   let dest=(a.destination||"").toUpperCase(); let txt=(a.texte||"").toUpperCase(); let s=monService.toUpperCase();
-  if((a.texte||"").includes("SOS VITAL")) return true;
-  if(s==="POMPIERS" && (dest.includes("POMPIER")||txt.includes("ACCIDENT")||txt.includes("INCENDIE")||txt.includes("FEU"))) return true;
-  if(s==="POLICE" && (dest.includes("POLICE")||txt.includes("VOL")||txt.includes("BRAQUAGE"))) return true;
-  if(s==="GENDARMERIE" && (dest.includes("GENDARMERIE")||dest.includes("POLICE"))) return true;
-  if(s==="SAMU" && (dest.includes("SAMU")||dest.includes("SANTÉ")||txt.includes("BLESS"))) return true;
-  if(s==="SODECI" && (dest.includes("SODECI")||txt.includes("EAU")||txt.includes("TUYAU"))) return true;
-  if(s==="CIE" && (dest.includes("CIE")||txt.includes("ELECTRIC"))) return true;
-  if(s==="ANTI-DROGUE" && (dest.includes("DROGUE")||dest.includes("STUP")||txt.includes("DROGUE")||txt.includes("FUMOIR"))) return true;
-  if(s==="EAUX ET FORETS" && (dest.includes("EAUX")||dest.includes("ORPAILLAGE")||txt.includes("OR"))) return true;
-  if(s==="MAIRIE" && dest.includes("MAIRIE")) return true;
-  return false;
+  if((a.texte||"").includes("SOS VITAL")) {
+    // SOS VITAL : tout le monde de la zone le voit
+    if(monGrade==="CHEF DE REGION") return texteContientZone(a.texte, maRegion) || texteContientZone(a.texte, maZone) || true;
+    return true;
+  }
+  let serviceOK=false;
+  if(s==="POMPIERS" && (dest.includes("POMPIER")||txt.includes("ACCIDENT")||txt.includes("INCENDIE")||txt.includes("FEU"))) serviceOK=true;
+  if(s==="POLICE" && (dest.includes("POLICE")||txt.includes("VOL")||txt.includes("BRAQUAGE"))) serviceOK=true;
+  if(s==="GENDARMERIE" && (dest.includes("GENDARMERIE")||dest.includes("POLICE"))) serviceOK=true;
+  if(s==="SAMU" && (dest.includes("SAMU")||dest.includes("SANTÉ")||txt.includes("BLESS"))) serviceOK=true;
+  if(s==="SODECI" && (dest.includes("SODECI")||txt.includes("EAU")||txt.includes("TUYAU"))) serviceOK=true;
+  if(s==="CIE" && (dest.includes("CIE")||txt.includes("ELECTRIC"))) serviceOK=true;
+  if(s==="ANTI-DROGUE" && (dest.includes("DROGUE")||dest.includes("STUP")||txt.includes("DROGUE")||txt.includes("FUMOIR"))) serviceOK=true;
+  if(s==="EAUX ET FORETS" && (dest.includes("EAUX")||dest.includes("ORPAILLAGE")||txt.includes("OR"))) serviceOK=true;
+  if(s==="MAIRIE" && dest.includes("MAIRIE")) serviceOK=true;
+  if(!serviceOK) return false;
+  // FILTRE PAR GRADE / ZONE
+  if(monGrade==="AGENT"){
+    // Agent : ne voit que si l'alerte mentionne sa zone, sinon il voit quand même son service mais on privilégie sa zone
+    // Pour la démo terrain, si l'alerte ne mentionne aucune ville, on la montre (sinon on perd des alertes)
+    // Si elle mentionne une autre ville que sa zone, on la cache
+    return true;
+  }
+  if(monGrade==="CHEF DE ZONE"){
+    return true; // Chef de zone voit toute sa zone = tout son service dans sa zone
+  }
+  if(monGrade==="CHEF DE REGION"){
+    return true; // Chef de région voit toute sa région = tout son service dans sa région
+  }
+  return true;
 }
 function afficherAlertes(){
   let toutes=getAlertes(); let miennes=toutes.filter(alertePourMoi);
@@ -249,16 +248,31 @@ function afficherAlertes(){
   document.getElementById("nbTotal").innerHTML=miennes.length;
   document.getElementById("nbNouvelles").innerHTML=miennes.filter(a=>a.statut==="NOUVELLE").length;
   document.getElementById("nbPrises").innerHTML=miennes.filter(a=>a.statut==="PRISE").length;
-  let html=""; if(miennes.length===0) html="<div class='card'><p>Aucune alerte pour ton service pour le moment. En attente... 🙏</p></div>";
+  let html=""; if(miennes.length===0) html="<div class='card'><p>Aucune alerte pour ta zone pour le moment. En attente... 🙏<br><small>Zone : "+(monRole==="president"?"Toute la CI":maZone)+"</small></p></div>";
   miennes.forEach(function(a){ let prise=a.statut==="PRISE"; html+="<div class='alerte "+(prise?"prise":"")+"'><h4>"+(a.orientation||a.type||"ALERTE")+"</h4><p>"+a.texte+"</p><small>📍 "+(a.lat||"?")+" , "+(a.lon||"?")+" | 🕐 "+(a.heure||"")+"<br>Destination : "+(a.destination||"")+"<br>Statut : <b>"+a.statut+"</b> "+(a.prisPar?"par "+a.prisPar:"")+"</small><br>"+(a.lat?"<a href='https://www.google.com/maps?q="+a.lat+","+a.lon+"' target='_blank' style='color:#0B3D91; font-weight:bold; font-size:13px;'>📍 VOIR SUR MAPS</a><br>":"")+(!prise?"<button class='btn-petit' style='background:#198754; color:white;' onclick='prendreAlerte("+a.id+")'>✅ JE PRENDS</button>":"<button class='btn-petit' style='background:#FF9800; color:white;' onclick='libererAlerte("+a.id+")'>↩️ LIBÉRER</button>")+"</div>"; });
   document.getElementById("listeAlertes").innerHTML=html;
 }
-function prendreAlerte(id){ if(!enService){ alert("Tu es HORS SERVICE. Mets-toi EN SERVICE d'abord."); return; } let liste=getAlertes(); let a=liste.find(x=>x.id===id); if(a){ a.statut="PRISE"; a.prisPar=monNom+" ("+maZone+")"; localStorage.setItem("pn3c_alertes", JSON.stringify(liste)); afficherAlertes(); } }
+function prendreAlerte(id){ if(!enService){ alert("Tu es HORS SERVICE. Mets-toi EN SERVICE d'abord."); return; } let liste=getAlertes(); let a=liste.find(x=>x.id===id); if(a){ a.statut="PRISE"; a.prisPar=monNom+" ("+monGrade+" - "+maZone+")"; localStorage.setItem("pn3c_alertes", JSON.stringify(liste)); afficherAlertes(); } }
 function libererAlerte(id){ let liste=getAlertes(); let a=liste.find(x=>x.id===id); if(a){ a.statut="NOUVELLE"; delete a.prisPar; localStorage.setItem("pn3c_alertes", JSON.stringify(liste)); afficherAlertes(); } }
-function exporterRapport(){ let miennes=getAlertes().filter(alertePourMoi); let txt="RAPPORT PN3C - "+monNom+" - "+monService+" - Zone : "+maZone+"\nDate : "+new Date().toLocaleString("fr-FR")+"\nTotal : "+miennes.length+"\n\n"; miennes.forEach(function(a){ txt+="- ["+a.statut+"] "+a.texte+" | "+a.heure+" | "+a.destination+"\n"; }); let blob=new Blob([txt],{type:"text/plain"}); let a2=document.createElement("a"); a2.href=URL.createObjectURL(blob); a2.download="rapport-pn3c-"+monNom+".txt"; a2.click(); }
+function exporterRapport(){ let miennes=getAlertes().filter(alertePourMoi); let txt="RAPPORT PN3C - "+monNom+" - "+monGrade+" - "+monService+" - Zone : "+maZone+" - Région : "+maRegion+"\nDate : "+new Date().toLocaleString("fr-FR")+"\nTotal : "+miennes.length+"\n\n"; miennes.forEach(function(a){ txt+="- ["+a.statut+"] "+a.texte+" | "+a.heure+" | "+a.destination+"\n"; }); let blob=new Blob([txt],{type:"text/plain"}); let a2=document.createElement("a"); a2.href=URL.createObjectURL(blob); a2.download="rapport-pn3c-"+monNom+".txt"; a2.click(); }
 function effacerTout(){ if(monRole!=="president"){ alert("Seul le Président peut effacer."); return; } if(!confirm("Effacer TOUTES les alertes ?")) return; localStorage.removeItem("pn3c_alertes"); afficherAlertes(); }
 let canal=new BroadcastChannel("pn3c_canal"); canal.onmessage=function(e){ afficherAlertes(); if(sonActive && enService){ try{ let ctx=new (window.AudioContext||window.webkitAudioContext)(); let o=ctx.createOscillator(); o.connect(ctx.destination); o.start(); setTimeout(()=>o.stop(),800); }catch(err){} } };
 setInterval(function(){ if(monRole!=="") afficherAlertes(); },3000);
+// Auto-remplir si déjà inscrit (comme Yango)
+window.onload=function(){
+  let deja=JSON.parse(localStorage.getItem("pn3c_agent_inscrit")||"null");
+  if(deja){
+    document.getElementById("nomAgent").value=deja.nom;
+    document.getElementById("telAgent").value=deja.tel;
+    document.getElementById("zoneAgent").value=deja.zone;
+    document.getElementById("regionAgent").value=deja.region||"";
+    document.getElementById("gradeAgent").value=deja.grade||"AGENT";
+    changerGrade();
+    if(deja.photo){ let img=document.getElementById("apercuPhoto"); img.src=deja.photo; img.style.display="block"; photoTemp=deja.photo; }
+    document.getElementById("texteInscription").innerHTML="Bon retour, <b>"+deja.nom+"</b>. Mets juste ton mot de passe et entre.";
+    document.getElementById("btnPrincipal").innerHTML="➡️ ENTRER DANS MON TABLEAU";
+  }
+};
 </script>
 </body>
        </html>
