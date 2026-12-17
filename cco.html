@@ -3,158 +3,142 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>PN3C - CCO - Centre de Commandement</title>
+<title>PN3C - CCO ABIDJAN</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
-body{background:#F0F2F5;padding:12px;padding-bottom:80px}
-.header{background:linear-gradient(135deg,#C00000,#5A0000);color:#fff;padding:16px;border-radius:14px;text-align:center;border-bottom:3px solid #D4AF37;margin-bottom:12px}
-.header h1{font-size:20px}
-.header p{font-size:13px;opacity:.9;margin-top:4px}
-.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 2px 10px rgba(0,0,0,.07);border:1px solid #E5E7EB}
-.card h3{color:#C00000;margin-bottom:10px;font-size:16px}
-label{display:block;font-size:13px;font-weight:700;color:#333;margin-bottom:5px;margin-top:10px}
-input,select{width:100%;padding:12px;border:1.5px solid #D9DEE8;border-radius:10px;font-size:15px;background:#F8F9FB;outline:none}
-input:focus{border-color:#C00000;background:#fff}
-.btn{width:100%;background:#C00000;color:#fff;border:none;padding:14px;border-radius:10px;font-weight:800;font-size:15px;margin-top:14px;cursor:pointer}
-.btn2{width:100%;background:#0B3D91;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:800;margin-top:10px;cursor:pointer}
-.btn-vert{background:#27AE60}
-.alert-box{background:#FFF8E1;border:1px solid #D4AF37;border-radius:10px;padding:12px;margin-bottom:10px}
-.alert-box b{color:#C00000}
-.badge{display:inline-block;background:#D4AF37;color:#5A0000;font-size:11px;font-weight:800;padding:3px 8px;border-radius:20px}
-.top-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-.dot{width:10px;height:10px;border-radius:50%;background:#27AE60;display:inline-block}
-.note{text-align:center;font-size:11px;color:#888;margin-top:10px}
-.cache{display:none}
+    * { box-sizing:border-box; margin:0; padding:0; font-family:Arial, sans-serif; }
+  body { background:#0A1628; color:white; padding-bottom:30px; }
+  .header { background:#0B3D91; padding:18px 15px; text-align:center; position:sticky; top:0; z-index:10; border-bottom:3px solid #D4AF37; }
+  .header h1 { font-size:24px; letter-spacing:2px; }
+  .header p { font-size:13px; margin-top:4px; opacity:0.9; }
+  .zone { margin:12px; padding:12px; border-radius:12px; background:#D4AF37; color:#0A1628; text-align:center; font-weight:bold; font-size:15px; letter-spacing:1px; }
+  .statut { margin:12px; padding:12px; border-radius:12px; font-size:13px; text-align:center; font-weight:bold; }
+  .stats { display:flex; gap:10px; margin:12px; }
+  .stat { flex:1; background:white; color:#0A1628; border-radius:12px; padding:12px; text-align:center; }
+  .stat b { font-size:26px; display:block; color:#FF0000; }
+  .stat span { font-size:11px; color:#555; }
+  .alerte { background:white; color:#222; margin:12px; padding:15px; border-radius:14px; border-left:8px solid #0B3D91; box-shadow:0 2px 10px rgba(0,0,0,0.3); }
+  .alerte h3 { font-size:16px; margin-bottom:8px; }
+  .alerte p { font-size:13px; line-height:1.6; }
+  .badge { display:inline-block; padding:4px 8px; border-radius:20px; font-size:11px; font-weight:bold; margin:3px 3px 3px 0; }
+  .badge-abj { background:#0A1628; color:#D4AF37; }
+  .badge-boum { background:#D1E7DD; color:#0F5132; }
+  .badge-attente { background:#FFF3CD; color:#664D03; }
+  .badge-nouvelle { background:#FF0000; color:white; }
+  .badge-cours { background:#FF6D00; color:white; }
+  .badge-cloturee { background:#198754; color:white; }
+  .btn { border:none; border-radius:10px; padding:12px; font-size:14px; font-weight:bold; cursor:pointer; margin-top:10px; width:100%; }
+  .btn-prendre { background:#FF6D00; color:white; }
+  .btn-cloturer { background:#198754; color:white; }
+  .btn-carte { background:#0B3D91; color:white; }
+  .vide { margin:12px; padding:25px; border-radius:14px; background:white; color:#555; text-align:center; font-size:14px; line-height:1.6; }
+  .petit { text-align:center; font-size:11px; color:#aaa; margin:15px; }
 </style>
 </head>
 <body>
 
-<!-- HEADER -->
 <div class="header">
-  <div style="font-size:30px">🚓</div>
-  <h1>PN3C - CCO</h1>
-  <p>Centre de Commandement Opérationnel<br>Forces de l'Ordre - Côte d'Ivoire</p>
-  <span class="badge">🔒 ZONE RÉSERVÉE</span>
+  <h1>🛡️ PN3C - CCO</h1>
+  <p>Centre de Commandement Opérationnel</p>
+  <p>Pour la Gloire de JÉSUS-CHRIST</p>
 </div>
 
-<!-- ============ AUTHENTIFICATION NORMALE - FORCES ============ -->
-<div id="box-login" class="card">
-  <h3>🔐 Connexion - Forces de l'Ordre</h3>
-  <div id="msg" style="display:none;background:#FDECEC;color:#C00000;padding:10px;border-radius:8px;font-size:13px;margin-bottom:10px"></div>
+<div class="zone">📍 ZONE SURVEILLÉE : ABIDJAN - ABJ UNIQUEMENT</div>
+<div class="statut" id="statutReseau">🌐 Vérification du réseau...</div>
 
-  <label>🪪 Matricule *</label>
-  <input id="matricule" placeholder="Ex : POL-001">
-
-  <label>👤 Nom *</label>
-  <input id="nom" placeholder="Ex : KOUAME">
-
-  <label>🏛️ Service *</label>
-  <select id="service">
-    <option value="">-- Choisir --</option>
-    <option>Police Nationale</option>
-    <option>Gendarmerie Nationale</option>
-    <option>Sapeurs-Pompiers</option>
-    <option>SAMU / Santé</option>
-    <option>Mairie</option>
-    <option>SODECI</option>
-    <option>CIE</option>
-    <option>Eaux et Forêts</option>
-    <option>Anti-Drogue</option>
-  </select>
-
-  <label>📍 Commune / Zone *</label>
-  <select id="zone">
-    <option value="">-- Choisir --</option>
-    <option>Yopougon</option>
-    <option>Abobo</option>
-    <option>Adjamé</option>
-    <option>Cocody</option>
-    <option>Plateau</option>
-    <option>Marcory</option>
-    <option>Treichville</option>
-    <option>Koumassi</option>
-    <option>Port-Bouët</option>
-    <option>Attécoubé</option>
-  </select>
-
-  <label>🔑 Mot de Passe *</label>
-  <input id="mdp" type="password" placeholder="••••">
-
-  <button class="btn" onclick="connexion()">🔓 SE CONNECTER</button>
-  <p class="note">PN3C • Authentification simple V1.0<br>Pour le test communal, on utilisera le MacBook.</p>
+<div class="stats">
+  <div class="stat"><b id="nbNouvelles">0</b><span>NOUVELLES</span></div>
+  <div class="stat"><b id="nbCours">0</b><span>EN COURS</span></div>
+  <div class="stat"><b id="nbTotal">0</b><span>TOTAL ABJ</span></div>
 </div>
 
-<!-- ============ TABLEAU DE BORD - APRÈS CONNEXION ============ -->
-<div id="box-dash" class="card cache">
-  <div class="top-bar">
-    <div><b id="profil-nom"></b><br><span id="profil-service" style="font-size:13px;color:#666"></span></div>
-    <div><span class="dot"></span> <b style="font-size:12px;color:#27AE60">EN LIGNE</b></div>
-  </div>
-  <div style="background:#F0F4FF;padding:10px;border-radius:10px;font-size:13px">📍 Zone : <b id="profil-zone"></b> | Matricule : <b id="profil-matricule"></b></div>
+<div id="listeAlertes"></div>
 
-  <h3 style="margin-top:14px">📥 Alertes Reçues - En Direct</h3>
-  <div id="liste-alertes">
-    <p style="font-size:13px;color:#666;text-align:center;padding:14px">En attente d'alertes...<br>Les alertes des citoyens vont s'afficher ici.</p>
-  </div>
-
-  <button class="btn btn2" onclick="actualiser()">🔄 Actualiser les Alertes</button>
-  <button class="btn" style="background:#0B3D91" onclick="testerAlerte()">🧪 Tester une alerte (Exemple)</button>
-  <button class="btn" style="background:#333" onclick="deconnexion()">🔒 Se Déconnecter</button>
-</div>
+<div class="petit">PN3C CCO ABIDJAN - Chaque ville gère sa population - Toute la Gloire à JÉSUS-CHRIST</div>
 
 <script>
-// CODE NORMAL - SIMPLE - PAS DE GROS BLOC
-function showMsg(t){
-  let m=document.getElementById("msg");
-  m.style.display="block"; m.textContent=t;
-  setTimeout(()=>{m.style.display="none"},3500);
+// === PN3C CCO ABIDJAN - NE VOIT QUE ABJ ===
+const VILLE_PN3C = "ABJ";
+const NOM_VILLE_PN3C = "ABIDJAN";
+
+function getAlertes(){ return JSON.parse(localStorage.getItem("pn3c_alertes") || "[]"); }
+function setAlertes(l){ localStorage.setItem("pn3c_alertes", JSON.stringify(l)); }
+
+function majStatutReseau(){
+  let el = document.getElementById("statutReseau");
+  if (navigator.onLine) {
+    el.innerHTML = "🟢 INTERNET TOUCHÉ - Le CCO d'Abidjan reçoit les BOUMMM";
+    el.style.background = "#D1E7DD"; el.style.color = "#0F5132";
+  } else {
+    el.innerHTML = "🟠 SANS INTERNET - Le CCO affiche les alertes déjà reçues en relais local";
+    el.style.background = "#FFF3CD"; el.style.color = "#664D03";
+  }
 }
-function connexion(){
-  let matricule=document.getElementById("matricule").value.trim().toUpperCase();
-  let nom=document.getElementById("nom").value.trim();
-  let service=document.getElementById("service").value;
-  let zone=document.getElementById("zone").value;
-  let mdp=document.getElementById("mdp").value.trim();
-  if(!matricule||!nom||!service||!zone||!mdp){ showMsg("⚠️ Remplis : Matricule, Nom, Service, Zone, Mot de passe."); return; }
-  if(mdp.length<4){ showMsg("Mot de passe trop court. Minimum 4 caractères."); return; }
-  let agent={matricule,nom,service,zone,heure:new Date().toLocaleString()};
-  localStorage.setItem("pn3c_cco_connecte",JSON.stringify(agent));
-  document.getElementById("box-login").classList.add("cache");
-  document.getElementById("box-dash").classList.remove("cache");
-  document.getElementById("profil-nom").textContent="Bienvenue "+nom;
-  document.getElementById("profil-service").textContent=service;
-  document.getElementById("profil-zone").textContent=zone;
-  document.getElementById("profil-matricule").textContent=matricule;
-  afficherAlertes();
+window.addEventListener("online", majStatutReseau);
+window.addEventListener("offline", majStatutReseau);
+majStatutReseau();
+
+function badgeStatut(s){
+  if (s === "EN_COURS") return '<span class="badge badge-cours">🟠 EN COURS</span>';
+  if (s === "CLOTUREE") return '<span class="badge badge-cloturee">🟢 CLÔTURÉE</span>';
+  return '<span class="badge badge-nouvelle">🔴 NOUVELLE</span>';
 }
-function deconnexion(){
-  localStorage.removeItem("pn3c_cco_connecte");
-  document.getElementById("box-dash").classList.add("cache");
-  document.getElementById("box-login").classList.remove("cache");
-  document.getElementById("mdp").value="";
+function badgeReseau(e){
+  if (e && e.includes("BOUMMM")) return '<span class="badge badge-boum">💥 INTERNET TOUCHÉ - BOUMMM</span>';
+  if (e === "INTERNET_TOUCHE") return '<span class="badge badge-boum">🟢 INTERNET TOUCHÉ</span>';
+  return '<span class="badge badge-attente">🟠 EN ATTENTE RELAIS</span>';
 }
-function afficherAlertes(){
-  let liste=JSON.parse(localStorage.getItem("pn3c_alertes")||"[]");
-  let box=document.getElementById("liste-alertes");
-  if(liste.length===0){ box.innerHTML='<p style="font-size:13px;color:#666;text-align:center;padding:14px">En attente d\'alertes...</p>'; return; }
-  box.innerHTML="";
-  liste.slice().reverse().forEach(a=>{
-    box.innerHTML+=`<div class="alert-box"><b>🚨 ${a.type||"ALERTE"}</b> - ${a.date||""}<br>${a.message||""}<br><span style="font-size:12px;color:#666">📍 ${a.quartier||""} - ${a.localisation||""}</span><br><button onclick="prendreAlerte(this)" style="background:#27AE60;color:#fff;border:none;padding:8px 12px;border-radius:8px;margin-top:8px;font-weight:700">✅ Prendre en charge</button></div>`;
+
+function afficher(){
+  // FILTRE DU PRÉSIDENT : Abidjan ne voit que Abidjan
+  let liste = getAlertes().filter(function(a){
+    return !a.codeVille || a.codeVille === VILLE_PN3C;
   });
+  document.getElementById("nbTotal").innerText = liste.length;
+  document.getElementById("nbNouvelles").innerText = liste.filter(a => !a.statut || a.statut === "NOUVELLE").length;
+  document.getElementById("nbCours").innerText = liste.filter(a => a.statut === "EN_COURS").length;
+
+  let zone = document.getElementById("listeAlertes");
+  if (liste.length === 0) {
+    zone.innerHTML = '<div class="vide">🙏 Aucune alerte à Abidjan pour le moment.<br>Le CCO veille. Tiens bon.</div>';
+    return;
+  }
+  zone.innerHTML = liste.map(function(a){
+    let carte = (a.lat && a.lon)
+      ? '<button class="btn btn-carte" onclick="window.open(\'https://www.google.com/maps?q=' + a.lat + ',' + a.lon + '\')">📍 VOIR SUR LA CARTE</button>'
+      : '<p>📍 Position : Non autorisée par le citoyen</p>';
+    return '<div class="alerte" style="border-left-color:' + (a.couleur || "#0B3D91") + '">' +
+      '<h3>' + (a.orientation || a.type || "📢 ALERTE") + '</h3>' +
+      '<span class="badge badge-abj">🪪 ' + (a.expediteur || "PN3C-ABJ-?") + '</span>' +
+      badgeStatut(a.statut) + badgeReseau(a.etatReseau) +
+      '<p><b>Message :</b> ' + a.texte + '</p>' +
+      '<p><b>Destination :</b> ' + (a.destination || ("CCO " + NOM_VILLE_PN3C)) + '</p>' +
+      '<p><b>Service spécifique :</b> ' + (a.serviceSpecifique || "-") + '</p>' +
+      '<p><b>Heure :</b> ' + a.heure + '</p>' +
+      (a.lat ? '<p><b>GPS :</b> ' + a.lat + ' , ' + a.lon + ' (' + (a.precision || "") + ')</p>' : '') +
+      carte +
+      '<button class="btn btn-prendre" onclick="changerStatut(' + a.id + ',\'EN_COURS\')">🟠 PRENDRE EN CHARGE</button>' +
+      '<button class="btn btn-cloturer" onclick="changerStatut(' + a.id + ',\'CLOTUREE\')">🟢 CLÔTURER</button>' +
+      '</div>';
+  }).join("");
 }
-function prendreAlerte(btn){ btn.textContent="✅ Prise en charge - En route"; btn.style.background="#0B3D91"; }
-function actualiser(){ afficherAlertes(); alert("Alertes actualisées."); }
-function testerAlerte(){
-  let liste=JSON.parse(localStorage.getItem("pn3c_alertes")||"[]");
-  liste.push({type:"TEST - Accident",message:"Test communal - Yopougon Selmer, victime à secourir",quartier:"Yopougon",localisation:"Selmer",date:new Date().toLocaleString()});
-  localStorage.setItem("pn3c_alertes",JSON.stringify(liste));
-  afficherAlertes();
+
+function changerStatut(id, statut){
+  let liste = getAlertes();
+  liste.forEach(function(a){ if (a.id === id) a.statut = statut; });
+  setAlertes(liste);
+  afficher();
 }
-// Si déjà connecté, on montre le tableau
-(function(){
-  let a=JSON.parse(localStorage.getItem("pn3c_cco_connecte")||"null");
-  if(a){ document.getElementById("matricule").value=a.matricule; document.getElementById("nom").value=a.nom; document.getElementById("service").value=a.service; document.getElementById("zone").value=a.zone; document.getElementById("mdp").value="1234"; connexion(); }
-})();
+
+// Réception en direct si citoyen et CCO sont ouverts sur le même téléphone
+try {
+  let canal = new BroadcastChannel("pn3c_canal");
+  canal.onmessage = function(){ afficher(); };
+} catch(e){}
+
+// Rafraîchissement automatique
+window.addEventListener("storage", afficher);
+setInterval(afficher, 3000);
+afficher();
 </script>
 </body>
-       </html>
+</html>
