@@ -14,7 +14,8 @@
   .header p { font-size:13px; margin-top:4px; opacity:0.9; }
   .zone { margin:12px; padding:12px; border-radius:12px; background:#D4AF37; color:#0A1628; text-align:center; font-weight:bold; font-size:15px; }
   .statut { margin:12px; padding:12px; border-radius:12px; font-size:13px; text-align:center; font-weight:bold; }
-  #carte { height:340px; margin:12px; border-radius:14px; border:3px solid #D4AF37; z-index:1; }
+  #carteGenerale { height:340px; margin:12px; border-radius:14px; border:3px solid #D4AF37; z-index:1; }
+  .mini-carte { height:210px; margin-top:10px; border-radius:12px; border:2px solid #0B3D91; z-index:1; }
   .carte-titre { margin:12px 12px 0; font-weight:bold; color:#D4AF37; font-size:14px; }
   .stats { display:flex; gap:10px; margin:12px; }
   .stat { flex:1; background:white; color:#0A1628; border-radius:12px; padding:12px; text-align:center; }
@@ -33,7 +34,8 @@
   .btn { border:none; border-radius:10px; padding:12px; font-size:14px; font-weight:bold; cursor:pointer; margin-top:10px; width:100%; }
   .btn-prendre { background:#FF6D00; color:white; }
   .btn-cloturer { background:#198754; color:white; }
-  .btn-carte { background:#0B3D91; color:white; }
+  .btn-itineraire { background:#198754; color:white; }
+  .btn-generale { background:#0B3D91; color:white; }
   .vide { margin:12px; padding:25px; border-radius:14px; background:white; color:#555; text-align:center; font-size:14px; }
   .petit { text-align:center; font-size:11px; color:#aaa; margin:15px; }
 </style>
@@ -46,20 +48,29 @@
 </div>
 <div class="zone">📍 ZONE SURVEILLÉE : ABIDJAN - ABJ UNIQUEMENT</div>
 <div class="statut" id="statutReseau">🌐 Vérification du réseau...</div>
-<div class="carte-titre">🗺️ CARTE EN DIRECT - POSITIONS DES ALERTES D'ABIDJAN</div>
-<div id="carte"></div>
+
+<div class="carte-titre">🗺️ 1. CARTE GÉNÉRALE - TOUTES LES ALERTES D'ABIDJAN</div>
+<div id="carteGenerale"></div>
+
 <div class="stats">
   <div class="stat"><b id="nbNouvelles">0</b><span>NOUVELLES</span></div>
   <div class="stat"><b id="nbCours">0</b><span>EN COURS</span></div>
   <div class="stat"><b id="nbTotal">0</b><span>TOTAL ABJ</span></div>
 </div>
+
+<div class="carte-titre">📍 2. CHAQUE ALERTE AVEC SA CARTE SPÉCIFIQUE</div>
 <div id="listeAlertes"></div>
 <div class="petit">PN3C CCO ABIDJAN - Chaque ville gère sa population - Toute la Gloire à JÉSUS-CHRIST</div>
+
 <script>
 const VILLE_PN3C = "ABJ", NOM_VILLE_PN3C = "ABIDJAN";
-let carte = L.map("carte").setView([5.3599517, -4.0082563], 11);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(carte);
-let couchePoints = L.layerGroup().addTo(carte);
+
+// === CARTE 1 : GÉNÉRALE ===
+let carteGenerale = L.map("carteGenerale").setView([5.3599517, -4.0082563], 11);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(carteGenerale);
+let couchePoints = L.layerGroup().addTo(carteGenerale);
+let miniCartes = [];
+let derniereSignature = "";
 
 function getAlertes(){ return JSON.parse(localStorage.getItem("pn3c_alertes") || "[]"); }
 function setAlertes(l){ localStorage.setItem("pn3c_alertes", JSON.stringify(l)); }
@@ -82,16 +93,22 @@ function badgeReseau(e){
   if (e==="INTERNET_TOUCHE") return '<span class="badge badge-boum">🟢 INTERNET TOUCHÉ</span>';
   return '<span class="badge badge-attente">🟠 EN ATTENTE RELAIS</span>';
 }
-function allerSurCarte(lat, lon){
-  carte.setView([lat, lon], 16);
+function voirSurGenerale(lat, lon){
+  carteGenerale.setView([lat, lon], 16);
   window.scrollTo({ top:0, behavior:"smooth" });
 }
+
 function afficher(){
   let liste = getAlertes().filter(a => !a.codeVille || a.codeVille === VILLE_PN3C);
+  let signature = JSON.stringify(liste.map(a => [a.id, a.statut, a.etatReseau]));
+  if (signature === derniereSignature) return;
+  derniereSignature = signature;
+
   document.getElementById("nbTotal").innerText = liste.length;
   document.getElementById("nbNouvelles").innerText = liste.filter(a => !a.statut || a.statut==="NOUVELLE").length;
   document.getElementById("nbCours").innerText = liste.filter(a => a.statut==="EN_COURS").length;
 
+  // Points sur la carte générale, sans cliquer
   couchePoints.clearLayers();
   let points = [];
   liste.forEach(function(a){
@@ -100,19 +117,25 @@ function afficher(){
       points.push(p);
       L.marker(p).addTo(couchePoints)
         .bindPopup("<b>" + (a.orientation || a.type || "ALERTE") + "</b><br>" + a.texte +
-          "<br>De : " + (a.expediteur || "PN3C-ABJ-?") +
-          "<br>Destination : " + (a.destination || "") + "<br>" + a.heure);
+          "<br>De : " + (a.expediteur || "PN3C-ABJ-?") + "<br>" + a.heure);
       L.circle(p, { radius:150, color:a.couleur || "#FF0000" }).addTo(couchePoints);
     }
   });
-  if (points.length === 1) carte.setView(points[0], 14);
-  if (points.length > 1) carte.fitBounds(points, { padding:[30,30] });
+  if (points.length === 1) carteGenerale.setView(points[0], 14);
+  if (points.length > 1) carteGenerale.fitBounds(points, { padding:[30,30] });
+
+  // Nettoyer les anciennes mini-cartes
+  miniCartes.forEach(m => { try { m.remove(); } catch(e){} });
+  miniCartes = [];
 
   let zone = document.getElementById("listeAlertes");
   if (liste.length === 0) { zone.innerHTML='<div class="vide">🙏 Aucune alerte à Abidjan pour le moment.<br>Le CCO veille. Tiens bon.</div>'; return; }
+
   zone.innerHTML = liste.map(function(a){
-    let boutonCarte = (a.lat && a.lon)
-      ? '<button class="btn btn-carte" onclick="allerSurCarte(' + a.lat + ',' + a.lon + ')">📍 VOIR SUR LA CARTE EN DIRECT</button>'
+    let blocCarte = (a.lat && a.lon)
+      ? '<div class="mini-carte" id="mini-' + a.id + '"></div>' +
+        '<button class="btn btn-itineraire" onclick="window.open(\'https://www.google.com/maps/dir/?api=1&destination=' + a.lat + ',' + a.lon + '\')">🧭 ITINÉRAIRE - PARTIR EN INTERVENTION</button>' +
+        '<button class="btn btn-generale" onclick="voirSurGenerale(' + a.lat + ',' + a.lon + ')">🗺️ VOIR SUR LA CARTE GÉNÉRALE</button>'
       : '<p>📍 Position : Non autorisée par le citoyen</p>';
     return '<div class="alerte" style="border-left-color:' + (a.couleur || "#0B3D91") + '">' +
       '<h3>' + (a.orientation || a.type || "📢 ALERTE") + '</h3>' +
@@ -123,10 +146,22 @@ function afficher(){
       '<p><b>Service spécifique :</b> ' + (a.serviceSpecifique || "-") + '</p>' +
       '<p><b>Heure :</b> ' + a.heure + '</p>' +
       (a.lat ? '<p><b>GPS :</b> ' + a.lat + ' , ' + a.lon + ' (' + (a.precision || "") + ')</p>' : '') +
-      boutonCarte +
+      blocCarte +
       '<button class="btn btn-prendre" onclick="changerStatut(' + a.id + ',\'EN_COURS\')">🟠 PRENDRE EN CHARGE</button>' +
       '<button class="btn btn-cloturer" onclick="changerStatut(' + a.id + ',\'CLOTUREE\')">🟢 CLÔTURER</button></div>';
   }).join("");
+
+  // === CARTES 2 : SPÉCIFIQUES, une par alerte avec GPS ===
+  liste.forEach(function(a){
+    if (a.lat && a.lon) {
+      let p = [parseFloat(a.lat), parseFloat(a.lon)];
+      let mini = L.map("mini-" + a.id, { scrollWheelZoom:false }).setView(p, 16);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(mini);
+      L.marker(p).addTo(mini).bindPopup("<b>" + (a.orientation || "ALERTE") + "</b><br>" + a.texte).openPopup();
+      L.circle(p, { radius:100, color:a.couleur || "#FF0000" }).addTo(mini);
+      miniCartes.push(mini);
+    }
+  });
 }
 function changerStatut(id, statut){
   let liste = getAlertes();
@@ -139,4 +174,4 @@ setInterval(afficher, 5000);
 afficher();
 </script>
 </body>
-   </html>
+</html>
