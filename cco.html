@@ -35,7 +35,6 @@
   .btn-prendre { background:#FF6D00; color:white; }
   .btn-cloturer { background:#198754; color:white; }
   .btn-itineraire { background:#198754; color:white; }
-  .btn-generale { background:#0B3D91; color:white; }
   .vide { margin:12px; padding:25px; border-radius:14px; background:white; color:#555; text-align:center; font-size:14px; }
   .petit { text-align:center; font-size:11px; color:#aaa; margin:15px; }
 </style>
@@ -49,7 +48,7 @@
 <div class="zone">📍 ZONE SURVEILLÉE : ABIDJAN - ABJ UNIQUEMENT</div>
 <div class="statut" id="statutReseau">🌐 Vérification du réseau...</div>
 
-<div class="carte-titre">🗺️ 1. CARTE GÉNÉRALE - TOUTES LES ALERTES D'ABIDJAN</div>
+<div class="carte-titre">🗺️ 1. CARTE GÉNÉRALE - SUPERVISION DE TOUTES LES ALERTES D'ABIDJAN</div>
 <div id="carteGenerale"></div>
 
 <div class="stats">
@@ -64,13 +63,10 @@
 
 <script>
 const VILLE_PN3C = "ABJ", NOM_VILLE_PN3C = "ABIDJAN";
-
-// === CARTE 1 : GÉNÉRALE ===
 let carteGenerale = L.map("carteGenerale").setView([5.3599517, -4.0082563], 11);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(carteGenerale);
 let couchePoints = L.layerGroup().addTo(carteGenerale);
-let miniCartes = [];
-let derniereSignature = "";
+let miniCartes = [], derniereSignature = "";
 
 function getAlertes(){ return JSON.parse(localStorage.getItem("pn3c_alertes") || "[]"); }
 function setAlertes(l){ localStorage.setItem("pn3c_alertes", JSON.stringify(l)); }
@@ -93,10 +89,6 @@ function badgeReseau(e){
   if (e==="INTERNET_TOUCHE") return '<span class="badge badge-boum">🟢 INTERNET TOUCHÉ</span>';
   return '<span class="badge badge-attente">🟠 EN ATTENTE RELAIS</span>';
 }
-function voirSurGenerale(lat, lon){
-  carteGenerale.setView([lat, lon], 16);
-  window.scrollTo({ top:0, behavior:"smooth" });
-}
 
 function afficher(){
   let liste = getAlertes().filter(a => !a.codeVille || a.codeVille === VILLE_PN3C);
@@ -108,7 +100,6 @@ function afficher(){
   document.getElementById("nbNouvelles").innerText = liste.filter(a => !a.statut || a.statut==="NOUVELLE").length;
   document.getElementById("nbCours").innerText = liste.filter(a => a.statut==="EN_COURS").length;
 
-  // Points sur la carte générale, sans cliquer
   couchePoints.clearLayers();
   let points = [];
   liste.forEach(function(a){
@@ -124,7 +115,6 @@ function afficher(){
   if (points.length === 1) carteGenerale.setView(points[0], 14);
   if (points.length > 1) carteGenerale.fitBounds(points, { padding:[30,30] });
 
-  // Nettoyer les anciennes mini-cartes
   miniCartes.forEach(m => { try { m.remove(); } catch(e){} });
   miniCartes = [];
 
@@ -134,8 +124,7 @@ function afficher(){
   zone.innerHTML = liste.map(function(a){
     let blocCarte = (a.lat && a.lon)
       ? '<div class="mini-carte" id="mini-' + a.id + '"></div>' +
-        '<button class="btn btn-itineraire" onclick="window.open(\'https://www.google.com/maps/dir/?api=1&destination=' + a.lat + ',' + a.lon + '\')">🧭 ITINÉRAIRE - PARTIR EN INTERVENTION</button>' +
-        '<button class="btn btn-generale" onclick="voirSurGenerale(' + a.lat + ',' + a.lon + ')">🗺️ VOIR SUR LA CARTE GÉNÉRALE</button>'
+        '<button class="btn btn-itineraire" onclick="window.open(\'https://www.google.com/maps/dir/?api=1&destination=' + a.lat + ',' + a.lon + '\')">🧭 ITINÉRAIRE - PARTIR EN INTERVENTION</button>'
       : '<p>📍 Position : Non autorisée par le citoyen</p>';
     return '<div class="alerte" style="border-left-color:' + (a.couleur || "#0B3D91") + '">' +
       '<h3>' + (a.orientation || a.type || "📢 ALERTE") + '</h3>' +
@@ -151,7 +140,6 @@ function afficher(){
       '<button class="btn btn-cloturer" onclick="changerStatut(' + a.id + ',\'CLOTUREE\')">🟢 CLÔTURER</button></div>';
   }).join("");
 
-  // === CARTES 2 : SPÉCIFIQUES, une par alerte avec GPS ===
   liste.forEach(function(a){
     if (a.lat && a.lon) {
       let p = [parseFloat(a.lat), parseFloat(a.lon)];
@@ -174,4 +162,4 @@ setInterval(afficher, 5000);
 afficher();
 </script>
 </body>
-</html>
+                                                               </html>
