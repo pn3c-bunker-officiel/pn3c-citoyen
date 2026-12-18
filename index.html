@@ -9,22 +9,32 @@
 <style>
   *{box-sizing:border-box}
   body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;min-height:100vh}
-  .entete{text-align:center;padding:10px 0 5px}
-  .bouclier{font-size:64px}
-  h1{color:#FFD700;margin:5px 0;font-size:26px;letter-spacing:1px}
-  .devise{color:#BFD9EA;font-style:italic}
-  .drapeau{height:6px;border-radius:3px;margin:14px 0;background:linear-gradient(90deg,#F77F00 33%,white 33% 66%,#009E60 66%)}
-  .carte{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.35);border-radius:16px;padding:16px;margin-bottom:15px}
+  .entete{text-align:center}
+  .bouclier{font-size:52px}
+  h1{color:#FFD700;margin:4px 0;font-size:24px;letter-spacing:1px}
+  .devise{color:#BFD9EA;font-style:italic;font-size:14px}
+  .drapeau{height:6px;border-radius:3px;margin:12px 0;background:linear-gradient(90deg,#F77F00 33%,white 33% 66%,#009E60 66%)}
+  #bonjour{text-align:center;font-size:17px;margin-bottom:12px}
+  #bonjour a{color:#8FB3CC;font-size:13px}
+  .sos{width:100%;background:#D32F2F;color:white;border:4px solid #FFD700;border-radius:20px;
+       padding:26px 10px;font-size:30px;font-weight:bold;box-shadow:0 0 35px rgba(211,47,47,.85);
+       animation:pulse 1.2s infinite}
+  .sos small{display:block;font-size:14px;font-weight:normal;margin-top:6px}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
+  .ou{text-align:center;color:#BFD9EA;margin:14px 0;font-weight:bold}
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .type{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4);border-radius:16px;
+        padding:22px 8px;font-size:17px;font-weight:bold}
+  .type small{display:block;font-weight:normal;color:#BFD9EA;margin-top:5px;font-size:12px}
+  .type:active{background:#7A1F1F;border-color:#FFD700}
+  .carte{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.35);border-radius:16px;padding:16px;margin-top:15px}
   label{font-weight:bold;display:block;margin:14px 0 6px;color:#FFD700}
-  input,textarea{width:100%;padding:13px;border-radius:10px;border:none;font-size:16px}
-  .types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .type{background:#123E63;color:white;border:2px solid transparent;border-radius:12px;padding:15px 8px;font-size:15px;font-weight:bold}
-  .type small{display:block;font-weight:normal;color:#BFD9EA;margin-top:4px;font-size:12px}
-  .type.actif{border-color:#FFD700;background:#7A1F1F}
-  #carte{height:280px;border-radius:12px;margin-top:10px}
-  .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px}
-  .btn-gps{background:#FFD700;color:#071A2E}
-  .btn-sos{background:#D32F2F;color:white;font-size:21px;padding:20px;box-shadow:0 0 25px rgba(211,47,47,.7)}
+  input{width:100%;padding:14px;border-radius:10px;border:none;font-size:17px}
+  #carte{height:240px;border-radius:12px;margin-top:10px}
+  .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:16px;background:#FFD700;color:#071A2E}
+  .btn-ok{background:#009E60;color:white;font-size:20px;padding:18px}
+  #enregistrement{display:none;text-align:center;padding-top:20px}
+  #application{display:none}
   #suivi{display:none;background:#0B2C4A;border:2px solid #FFD700;border-radius:16px;padding:16px;margin-bottom:15px}
   #suiviCarte{height:320px;border-radius:12px;margin-top:12px}
   #suiviDistance{text-align:center;font-weight:bold;margin-top:10px;font-size:18px;color:#FFD700}
@@ -34,52 +44,68 @@
   .etape .rond{width:34px;height:34px;line-height:34px;border-radius:50%;background:#123E63;margin:0 auto 4px;font-size:17px}
   .etape.faite{opacity:1;color:#FFD700;font-weight:bold}
   .etape.faite .rond{background:#009E60}
-  .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:10px}
+  .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
 </style>
 </head>
 <body>
 
-<div class="entete">
+<!-- ===== ÉCRAN D'ENREGISTREMENT (première installation) ===== -->
+<div id="enregistrement">
   <div class="bouclier">🛡️</div>
-  <h1>PN3C - ALERTE CITOYEN</h1>
+  <h1>BIENVENUE AU PN3C</h1>
   <div class="devise">« La population au cœur de la sécurité »</div>
   <div class="drapeau"></div>
+  <p style="font-size:17px;line-height:1.6">
+    Enregistrez-vous <b>une seule fois</b>.<br>
+    Ensuite, en cas d'urgence, un seul appui suffira<br>pour appeler les secours. 🚨
+  </p>
+  <div class="carte" style="text-align:left">
+    <label>👤 Votre nom complet</label>
+    <input id="regNom" placeholder="Ex : Kouadio Marie">
+    <label>📞 Votre numéro de téléphone</label>
+    <input id="regTel" type="tel" placeholder="Ex : 07 00 00 00 00">
+    <button class="btn btn-ok" onclick="enregistrer()">✅ OK, J'ENTRE</button>
+  </div>
+  <div class="pied">Vos informations servent uniquement aux secours PN3C. 🇨🇮</div>
 </div>
 
-<div id="suivi">
-  <h3 style="margin:0;text-align:center;color:#FFD700">🛡️ VOS SECOURS EN DIRECT</h3>
-  <div class="etapes" id="etapes"></div>
-  <div id="suiviMessage" style="font-size:17px;line-height:1.5;text-align:center;margin-top:10px"></div>
-  <div id="suiviCarte"></div>
-  <div id="suiviDistance"></div>
-</div>
+<!-- ===== APPLICATION ===== -->
+<div id="application">
+  <div class="entete">
+    <div class="bouclier">🛡️</div>
+    <h1>PN3C - ALERTE CITOYEN</h1>
+    <div class="devise">« La population au cœur de la sécurité »</div>
+    <div class="drapeau"></div>
+  </div>
+  <div id="bonjour"></div>
 
-<div class="carte">
-  <label>👤 Votre nom (facultatif)</label>
-  <input id="nom" placeholder="Ex : Kouadio Marie">
-  <label>📞 Votre téléphone (facultatif)</label>
-  <input id="telephone" type="tel" placeholder="Ex : 07 00 00 00 00">
+  <div id="suivi">
+    <h3 style="margin:0;text-align:center;color:#FFD700">🛡️ VOS SECOURS EN DIRECT</h3>
+    <div class="etapes" id="etapes"></div>
+    <div id="suiviMessage" style="font-size:17px;line-height:1.5;text-align:center;margin-top:10px"></div>
+    <div id="suiviCarte"></div>
+    <div id="suiviDistance"></div>
+  </div>
 
-  <label>🚨 Que se passe-t-il ?</label>
+  <button class="sos" onclick="envoyerAlerte(SOS)">
+    🆘 SOS VITAL
+    <small>Urgence grave : appuyez, les secours partent immédiatement</small>
+  </button>
+
+  <div class="ou">— OU CHOISISSEZ LA SITUATION, UN CLIC ET C'EST ENVOYÉ —</div>
   <div class="types" id="types"></div>
 
-  <label>📝 Décrivez la situation</label>
-  <textarea id="description" rows="3" placeholder="Ex : Accident entre deux motos, un blessé au sol, devant la pharmacie..."></textarea>
+  <div class="carte">
+    <div id="positionTexte">⏳ Recherche GPS...</div>
+    <div id="carte"></div>
+    <button class="btn" onclick="prendrePosition()">📍 ACTUALISER MA POSITION GPS</button>
+  </div>
 
-  <label>📸 Photo de la scène (facultatif)</label>
-  <input id="photo" type="file" accept="image/*">
-
-  <label>📍 Votre position</label>
-  <div id="positionTexte">⏳ Recherche GPS...</div>
-  <button class="btn btn-gps" onclick="prendrePosition()">📍 ACTUALISER MA POSITION GPS</button>
-  <div id="carte"></div>
-
-  <button class="btn btn-sos" onclick="envoyerAlerte()">🚨 ENVOYER L'ALERTE AU CCO</button>
+  <div class="pied">PN3C 🇨🇮 - En cas de fausse alerte, vous engagez votre responsabilité.</div>
 </div>
 
-<div class="pied">PN3C 🇨🇮 - En cas de fausse alerte, vous engagez votre responsabilité.</div>
-
 <script>
+const SOS={nom:"🆘 SOS VITAL",services:["Pompiers","Police","SAMU","Gendarmerie"]};
 const TYPES=[
  {nom:"🚗 ACCIDENT",services:["Pompiers","Police"]},
  {nom:"🔥 INCENDIE",services:["Pompiers"]},
@@ -88,56 +114,74 @@ const TYPES=[
  {nom:"💊 DROGUE",services:["Stupéfiants","Police"]},
  {nom:"⚠️ AUTRE DANGER",services:["Police","Pompiers"]}
 ];
-let typeChoisi=TYPES[0], maLat=null, maLng=null, photoAlerte=null;
+let maLat=null, maLng=null, carte=null, monMarker=null;
 
+/* ===== ENREGISTREMENT ===== */
+function profil(){ return JSON.parse(localStorage.getItem("citoyenProfil")||"null"); }
+function enregistrer(){
+  const nom=document.getElementById("regNom").value.trim();
+  const tel=document.getElementById("regTel").value.trim();
+  if(!nom||!tel){ alert("👤📞 Écrivez votre nom et votre numéro, s'il vous plaît."); return; }
+  localStorage.setItem("citoyenProfil",JSON.stringify({nom:nom,telephone:tel,date:new Date().toISOString()}));
+  ouvrirApplication();
+}
+function modifierEnregistrement(){
+  const p=profil();
+  document.getElementById("regNom").value=p?p.nom:"";
+  document.getElementById("regTel").value=p?p.telephone:"";
+  document.getElementById("application").style.display="none";
+  document.getElementById("enregistrement").style.display="block";
+}
+function ouvrirApplication(){
+  const p=profil();
+  document.getElementById("enregistrement").style.display="none";
+  document.getElementById("application").style.display="block";
+  document.getElementById("bonjour").innerHTML=
+    "👋 Bonjour <b>"+p.nom+"</b> &nbsp;<a href='#' onclick='modifierEnregistrement();return false'>✏️ modifier</a>";
+  if(!carte){
+    carte=L.map("carte").setView([5.3599,-4.0083],12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(carte);
+  }
+  prendrePosition(); majSuivi();
+}
+
+/* ===== TYPES D'ALERTE ===== */
 const zone=document.getElementById("types");
-TYPES.forEach((t,i)=>{
+TYPES.forEach(t=>{
   const b=document.createElement("button");
-  b.className="type"+(i===0?" actif":"");
+  b.className="type";
   b.innerHTML=t.nom+"<small>"+t.services.join(" • ")+"</small>";
-  b.onclick=()=>{typeChoisi=t;document.querySelectorAll(".type").forEach(x=>x.classList.remove("actif"));b.classList.add("actif");};
+  b.onclick=()=>envoyerAlerte(t);
   zone.appendChild(b);
 });
 
-document.getElementById("photo").onchange=e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const img=new Image();
-  img.onload=()=>{
-    const c=document.createElement("canvas");
-    const r=Math.min(1,700/img.width);
-    c.width=img.width*r; c.height=img.height*r;
-    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    photoAlerte=c.toDataURL("image/jpeg",0.7);
-  };
-  img.src=URL.createObjectURL(f);
-};
-
-const carte=L.map("carte").setView([5.3599,-4.0083],12);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(carte);
-let monMarker=null;
+/* ===== GPS ===== */
 function prendrePosition(){
   navigator.geolocation.getCurrentPosition(p=>{
     maLat=p.coords.latitude; maLng=p.coords.longitude;
     document.getElementById("positionTexte").innerHTML=
-      "✅ Position précise à environ <b>"+Math.round(p.coords.accuracy)+" m</b> près";
-    carte.setView([maLat,maLng],16);
-    if(monMarker) carte.removeLayer(monMarker);
-    monMarker=L.marker([maLat,maLng]).addTo(carte).bindPopup("📍 Vous êtes ici").openPopup();
+      "📍 Position prête, précise à environ <b>"+Math.round(p.coords.accuracy)+" m</b> près";
+    if(carte){
+      carte.setView([maLat,maLng],16);
+      if(monMarker) carte.removeLayer(monMarker);
+      monMarker=L.marker([maLat,maLng]).addTo(carte).bindPopup("📍 Vous êtes ici").openPopup();
+    }
   },()=>{
     document.getElementById("positionTexte").textContent="❌ GPS refusé. Autorisez la position, s'il vous plaît.";
   },{enableHighAccuracy:true});
 }
-prendrePosition();
 
-function envoyerAlerte(){
-  if(maLat===null){alert("📍 Attendez la position GPS ou appuyez sur ACTUALISER.");return;}
+/* ===== ENVOI ALERTE (nom et numéro automatiques) ===== */
+function envoyerAlerte(type){
+  if(maLat===null){
+    alert("📍 Position GPS en cours de recherche...\nAttendez 2 secondes et réappuyez.");
+    prendrePosition(); return;
+  }
+  const p=profil();
   const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
   const alerte={
-    id:Date.now(), type:typeChoisi.nom, services:typeChoisi.services,
-    description:document.getElementById("description").value.trim(),
-    nom:document.getElementById("nom").value.trim(),
-    telephone:document.getElementById("telephone").value.trim(),
-    photo:photoAlerte,
+    id:Date.now(), type:type.nom, services:type.services,
+    description:"", nom:p.nom, telephone:p.telephone,
     lat:maLat, lng:maLng,
     statut:"NOUVELLE", agentMatricule:null, etapeAgent:null,
     agentsRefuses:[], date:new Date().toISOString()
@@ -146,18 +190,16 @@ function envoyerAlerte(){
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
   localStorage.setItem("monAlerteId",alerte.id);
   try{new BroadcastChannel("pn3c").postMessage("nouvelle");}catch(e){}
-  if(navigator.vibrate) navigator.vibrate([200,100,200]);
-  alert("✅ Alerte envoyée au CCO Général.\nRestez calme, suivez vos secours en direct. 🫂");
+  if(navigator.vibrate) navigator.vibrate([300,100,300]);
+  alert("✅ "+type.nom+"\nAlerte envoyée au CCO Général, "+p.nom+" !\nRestez calme, suivez vos secours en direct. 🫂");
   majSuivi(); window.scrollTo({top:0,behavior:"smooth"});
 }
 
 /* ===== SUIVI EN DIRECT ===== */
 const ETAPES=[
- {code:"RECUE",icone:"✅",texte:"Reçue"},
- {code:"ACCEPTEE",icone:"🛡️",texte:"Agent"},
- {code:"EN_ROUTE",icone:"🚓",texte:"En route"},
- {code:"SUR_PLACE",icone:"📍",texte:"Arrivé"},
- {code:"TERMINEE",icone:"🟢",texte:"Terminé"}
+ {icone:"✅",texte:"Reçue"},{icone:"🛡️",texte:"Agent"},
+ {icone:"🚓",texte:"En route"},{icone:"📍",texte:"Arrivé"},
+ {icone:"🟢",texte:"Terminé"}
 ];
 let suiviMap=null,suiviAgentMarker=null,suiviLigne=null;
 function distanceKm(a,b,c,d){
@@ -173,14 +215,13 @@ function majSuivi(){
   const ag=(JSON.parse(localStorage.getItem("agentsPN3C")||"[]")).find(x=>x.matricule===a.agentMatricule);
   const photo=(ag&&ag.photo)?'<img class="photoAgent" src="'+ag.photo+'">':"";
   let rang=0;
-  if(a.etapeAgent==="PROPOSEE") rang=0;
   if(a.etapeAgent==="ACCEPTEE") rang=1;
   if(a.etapeAgent==="EN_ROUTE") rang=2;
   if(a.etapeAgent==="SUR_PLACE") rang=3;
   if(a.etapeAgent==="TERMINEE"||a.statut==="CLOTUREE") rang=4;
   document.getElementById("etapes").innerHTML=ETAPES.map((e,i)=>
     '<div class="etape'+(i<=rang?" faite":"")+'"><div class="rond">'+e.icone+'</div>'+e.texte+'</div>').join("");
-  let msg="✅ <b>Votre alerte est reçue.</b><br>Le CCO Général supervise, les secours sont recherchés.<br>Restez calme, vous n'êtes pas seul. 🫂";
+  let msg="✅ <b>Votre alerte "+a.type+" est reçue.</b><br>Le CCO Général supervise, les secours sont recherchés.<br>Restez calme, vous n'êtes pas seul. 🫂";
   if(a.etapeAgent==="PROPOSEE") msg="🔎 <b>Un agent proche est contacté...</b><br>Quelques secondes, on vous confirme son nom.";
   if(a.etapeAgent==="ACCEPTEE"&&ag) msg=photo+"✅ <b>"+ag.nom+"</b><br>"+ag.fonction+" - "+ag.matricule+"<br>a accepté votre mission, il se prépare à partir vers vous.";
   if(a.etapeAgent==="EN_ROUTE"&&ag) msg=photo+"🚓 <b>"+ag.nom+" est en route !</b><br>Suivez-le sur la carte, il vient vers vous.";
@@ -203,8 +244,12 @@ function majSuivi(){
     suiviMap.fitBounds([[ag.lat,ag.lng],[a.lat,a.lng]],{padding:[40,40]});
   }
 }
-setInterval(majSuivi,3000); majSuivi();
+setInterval(majSuivi,3000);
 try{new BroadcastChannel("pn3c").onmessage=majSuivi;}catch(e){}
+
+/* ===== DÉMARRAGE ===== */
+if(profil()) ouvrirApplication();
+else document.getElementById("enregistrement").style.display="block";
 </script>
 </body>
-   </html>
+                                                                            </html>
