@@ -2,210 +2,209 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>PN3C - CITOYEN - ABIDJAN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PN3C - Alerte Citoyen</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-    * { box-sizing: border-box; margin:0; padding:0; font-family: Arial, sans-serif; }
-  body { background:#EAF0F7; padding-bottom: 300px; }
-  .header { background:#0B3D91; color:white; padding:18px 15px; text-align:center; position:sticky; top:0; z-index:10; }
-  .header h1 { font-size:24px; letter-spacing:2px; }
-  .header p { font-size:13px; margin-top:4px; opacity:0.9; }
-  .verset { background:white; margin:12px; padding:12px; border-radius:12px; text-align:center; font-size:13px; color:#0B3D91; font-weight:bold; box-shadow:0 2px 8px rgba(0,0,0,0.08); }
-  .statut { margin:12px; padding:12px; border-radius:12px; background:#FFF3CD; color:#664D03; font-size:13px; text-align:center; }
-  .identifiant { margin:12px; padding:12px; border-radius:12px; background:#0A1628; color:#D4AF37; font-size:14px; text-align:center; font-weight:bold; letter-spacing:1px; }
-  .card { background:white; margin:12px; padding:15px; border-radius:14px; box-shadow:0 2px 10px rgba(0,0,0,0.08); }
-  .card h3 { color:#0B3D91; font-size:15px; margin-bottom:8px; }
-  .card p { font-size:13px; color:#555; line-height:1.5; }
-  .info { font-size:12px; color:#333; margin-top:8px; background:#F0F4FA; padding:8px; border-radius:8px; }
-  .orientation { margin:12px; padding:12px; border-radius:12px; background:#E8F0FE; color:#0B3D91; font-size:13px; text-align:center; font-weight:bold; display:none; }
-  #zone-envoi { position:fixed; bottom:0; left:0; right:0; background:white; padding:12px 12px calc(12px + env(safe-area-inset-bottom)); box-shadow:0 -3px 15px rgba(0,0,0,0.15); z-index:1000; }
-  #message { width:100%; padding:12px; border:2px solid #0B3D91; border-radius:10px; font-size:16px; resize:none; outline:none; min-height:55px; }
-  #message:focus { border-color:#FF0000; }
-  .btn { width:100%; border:none; border-radius:10px; padding:13px; font-size:16px; font-weight:bold; cursor:pointer; margin-top:8px; }
-  .btn-envoyer { background:#0B3D91; color:white; }
-  .btn-sos { background:#FF0000; color:white; font-size:18px; padding:16px; }
-  .petit { text-align:center; font-size:11px; color:#888; margin-top:6px; }
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;min-height:100vh}
+  .entete{text-align:center;padding:10px 0 5px}
+  .bouclier{font-size:64px}
+  h1{color:#FFD700;margin:5px 0;font-size:26px;letter-spacing:1px}
+  .devise{color:#BFD9EA;font-style:italic}
+  .drapeau{height:6px;border-radius:3px;margin:14px 0;background:linear-gradient(90deg,#F77F00 33%,white 33% 66%,#009E60 66%)}
+  .carte{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.35);border-radius:16px;padding:16px;margin-bottom:15px}
+  label{font-weight:bold;display:block;margin:14px 0 6px;color:#FFD700}
+  input,textarea{width:100%;padding:13px;border-radius:10px;border:none;font-size:16px}
+  .types{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .type{background:#123E63;color:white;border:2px solid transparent;border-radius:12px;padding:15px 8px;font-size:15px;font-weight:bold}
+  .type small{display:block;font-weight:normal;color:#BFD9EA;margin-top:4px;font-size:12px}
+  .type.actif{border-color:#FFD700;background:#7A1F1F}
+  #carte{height:280px;border-radius:12px;margin-top:10px}
+  .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px}
+  .btn-gps{background:#FFD700;color:#071A2E}
+  .btn-sos{background:#D32F2F;color:white;font-size:21px;padding:20px;box-shadow:0 0 25px rgba(211,47,47,.7)}
+  #suivi{display:none;background:#0B2C4A;border:2px solid #FFD700;border-radius:16px;padding:16px;margin-bottom:15px}
+  #suiviCarte{height:320px;border-radius:12px;margin-top:12px}
+  #suiviDistance{text-align:center;font-weight:bold;margin-top:10px;font-size:18px;color:#FFD700}
+  .photoAgent{width:90px;height:90px;border-radius:50%;border:4px solid #FFD700;object-fit:cover;display:block;margin:10px auto}
+  .etapes{display:flex;justify-content:space-between;margin:16px 0 4px;text-align:center;font-size:11px}
+  .etape{flex:1;opacity:.35}
+  .etape .rond{width:34px;height:34px;line-height:34px;border-radius:50%;background:#123E63;margin:0 auto 4px;font-size:17px}
+  .etape.faite{opacity:1;color:#FFD700;font-weight:bold}
+  .etape.faite .rond{background:#009E60}
+  .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:10px}
 </style>
 </head>
 <body>
 
-<div class="header">
-  <h1>🛡️ PN3C</h1>
-  <p>Protection Nationale des Citoyens - CITOYEN</p>
-  <p>Pour la Gloire de JÉSUS-CHRIST</p>
+<div class="entete">
+  <div class="bouclier">🛡️</div>
+  <h1>PN3C - ALERTE CITOYEN</h1>
+  <div class="devise">« La population au cœur de la sécurité »</div>
+  <div class="drapeau"></div>
 </div>
 
-<div class="verset">
-  "La vérité vous affranchira." - Jean 8:32<br>
-  Tu n'es pas seul. Le CCO est là. Tiens bon.
+<div id="suivi">
+  <h3 style="margin:0;text-align:center;color:#FFD700">🛡️ VOS SECOURS EN DIRECT</h3>
+  <div class="etapes" id="etapes"></div>
+  <div id="suiviMessage" style="font-size:17px;line-height:1.5;text-align:center;margin-top:10px"></div>
+  <div id="suiviCarte"></div>
+  <div id="suiviDistance"></div>
 </div>
 
-<div class="identifiant" id="monIdentifiant">PN3C-ABJ-...</div>
-<div class="statut" id="statutGPS">📍 Recherche de ta position... Autorise la localisation.</div>
-<div class="statut" id="statutReseau">🌐 Vérification du réseau...</div>
-<div class="orientation" id="orientation">🧭 PN3C a compris : Cette alerte ira à...</div>
+<div class="carte">
+  <label>👤 Votre nom (facultatif)</label>
+  <input id="nom" placeholder="Ex : Kouadio Marie">
+  <label>📞 Votre téléphone (facultatif)</label>
+  <input id="telephone" type="tel" placeholder="Ex : 07 00 00 00 00">
 
-<div class="card">
-  <h3>🙏 Comment ça marche ?</h3>
-  <p>Écris simplement ce que tu vois. PN3C comprend tout seul et envoie au bon service.<br>
-  Ex : <i>"Accident"</i> → CCO Abidjan + Pompiers. <i>"Orpailleurs"</i> → CCO Abidjan + Eaux et Forêts.<br>
-  Sans internet, ton alerte attend et tourne en relais. Dès qu'internet touche ton téléphone, BOUMMM, elle part.<br>
-  Si tu n'as pas le temps, appuie sur <b>SOS D'URGENCE - 1 CLIC</b>.</p>
-  <div class="info" id="infoPos">Position : En attente...</div>
+  <label>🚨 Que se passe-t-il ?</label>
+  <div class="types" id="types"></div>
+
+  <label>📝 Décrivez la situation</label>
+  <textarea id="description" rows="3" placeholder="Ex : Accident entre deux motos, un blessé au sol, devant la pharmacie..."></textarea>
+
+  <label>📸 Photo de la scène (facultatif)</label>
+  <input id="photo" type="file" accept="image/*">
+
+  <label>📍 Votre position</label>
+  <div id="positionTexte">⏳ Recherche GPS...</div>
+  <button class="btn btn-gps" onclick="prendrePosition()">📍 ACTUALISER MA POSITION GPS</button>
+  <div id="carte"></div>
+
+  <button class="btn btn-sos" onclick="envoyerAlerte()">🚨 ENVOYER L'ALERTE AU CCO</button>
 </div>
 
-<div class="card">
-  <h3>✅ Dernière alerte envoyée</h3>
-  <p id="derniere">Aucune alerte envoyée pour le moment.</p>
-</div>
-
-<div id="zone-envoi">
-  <textarea id="message" rows="2" placeholder="Décris ton alerte ici... Ex: Accident à Sicogi, voiture renversée..."></textarea>
-  <button class="btn btn-envoyer" onclick="envoyerAlerte()">ENVOYER ALERTE</button>
-  <button class="btn btn-sos" onclick="envoyerSOSVital()">🚨 SOS D'URGENCE - 1 CLIC 🚨</button>
-  <div class="petit">PN3C ABIDJAN - Pour sauver les enfants de Dieu - Toute la Gloire à JÉSUS-CHRIST</div>
-</div>
+<div class="pied">PN3C 🇨🇮 - En cas de fausse alerte, vous engagez votre responsabilité.</div>
 
 <script>
-// === PN3C ABIDJAN-ABIDJAN - IDENTIFIANT + FILE D'ATTENTE ===
-const VILLE_PN3C = "ABJ";
-const NOM_VILLE_PN3C = "ABIDJAN";
-let monIdentifiantPN3C = localStorage.getItem("pn3c_identifiant");
-if (!monIdentifiantPN3C || !monIdentifiantPN3C.startsWith("PN3C-" + VILLE_PN3C + "-")) {
-  let code = Math.random().toString(36).substring(2,7).toUpperCase();
-  monIdentifiantPN3C = "PN3C-" + VILLE_PN3C + "-" + code;
-  localStorage.setItem("pn3c_identifiant", monIdentifiantPN3C);
-}
-document.getElementById("monIdentifiant").innerHTML = "🪪 " + monIdentifiantPN3C + " - " + NOM_VILLE_PN3C;
-function getFileAttente(){ return JSON.parse(localStorage.getItem("pn3c_file_attente")||"[]"); }
-function setFileAttente(f){ localStorage.setItem("pn3c_file_attente", JSON.stringify(f)); }
-function majStatutReseau(){
-  let el = document.getElementById("statutReseau");
-  if (navigator.onLine) {
-    el.innerHTML = "🟢 INTERNET TOUCHÉ - BOUMMM, les alertes en attente peuvent partir";
-    el.style.background = "#D1E7DD"; el.style.color = "#0F5132";
-  } else {
-    el.innerHTML = "🟠 SANS INTERNET - Ton alerte tournera en relais et attendra le BOUMMM";
-    el.style.background = "#FFF3CD"; el.style.color = "#664D03";
-  }
-}
-window.addEventListener("online", function(){ majStatutReseau(); tenterEnvoiFile(); });
-window.addEventListener("offline", majStatutReseau);
-majStatutReseau();
+const TYPES=[
+ {nom:"🚗 ACCIDENT",services:["Pompiers","Police"]},
+ {nom:"🔥 INCENDIE",services:["Pompiers"]},
+ {nom:"🚑 MALAISE / BLESSÉ",services:["Pompiers","SAMU"]},
+ {nom:"🥷 VOL / AGRESSION",services:["Police","Gendarmerie"]},
+ {nom:"💊 DROGUE",services:["Stupéfiants","Police"]},
+ {nom:"⚠️ AUTRE DANGER",services:["Police","Pompiers"]}
+];
+let typeChoisi=TYPES[0], maLat=null, maLng=null, photoAlerte=null;
 
-let maLat = ""; let maLon = ""; let maPrecision = "";
-if (navigator.geolocation) {
-  navigator.geolocation.watchPosition(function(pos){
-    maLat = pos.coords.latitude; maLon = pos.coords.longitude; maPrecision = Math.round(pos.coords.accuracy) + "m";
-    document.getElementById("statutGPS").innerHTML = "📍 Position trouvée - Le CCO pourra te localiser";
-    document.getElementById("statutGPS").style.background = "#D1E7DD";
-    document.getElementById("statutGPS").style.color = "#0F5132";
-    document.getElementById("infoPos").innerHTML = "Position : " + maLat + " , " + maLon + " (Précision : " + maPrecision + ")";
-  }, function(err){
-    document.getElementById("statutGPS").innerHTML = "⚠️ Localisation non autorisée. Active la localisation.";
-  }, { enableHighAccuracy:true, maximumAge:10000 });
-}
-
-function detecterOrientation(texte) {
-  let t = texte.toLowerCase();
-  if (t.includes("drogue") || t.includes("fumoir") || t.includes("comprim") || t.includes("tramadol") || t.includes("cannabis") || t.includes("herbe") || t.includes("crack") || t.includes("cocaine") || t.includes("cocaïne") || t.includes("gban") || t.includes("joint") || t.includes("dealer") || t.includes("kadhafi") || t.includes("poudre")) {
-    return { label: "💊 ALERTE DROGUE - FLÉAU", dest: "POLICE DES STUPÉFIANTS / DPSD / CELLULE ANTI-DROGUE", couleur: "#212121" };
-  }
-  if (t.includes("orpaill") || t.includes("or clandestin") || t.includes("drague") || t.includes("mercure") || t.includes("cyanure") || t.includes("chercheurs d'or")) {
-    return { label: "⛏️ ALERTE ORPAILLAGE CLANDESTIN", dest: "EAUX ET FORÊTS / BRIGADE LUTTE ORPAILLAGE", couleur: "#4E342E" };
-  }
-  if (t.includes("accident") || t.includes("voiture renvers") || t.includes("collision")) {
-    return { label: "🔥 ALERTE ACCIDENT - POMPIERS", dest: "SAPEURS POMPIERS - GSPM", couleur: "#FF6D00" };
-  }
-  if (t.includes("incendie") || t.includes("feu") || t.includes("flamme") || t.includes("brule") || t.includes("brûle") || t.includes("fumee") || t.includes("fumée")) {
-    return { label: "🔥 ALERTE INCENDIE", dest: "SAPEURS POMPIERS", couleur: "#FF6D00" };
-  }
-  if (t.includes("sodeci") || t.includes("tuyau") || t.includes("fuite") || t.includes("eau coule") || t.includes("inondation") || t.includes("cie") || t.includes("electricite") || t.includes("électricité") || t.includes("poteau") || t.includes("canalisation")) {
-    return { label: "💧 ALERTE INFRASTRUCTURE - EAU / ÉLECTRICITÉ / ROUTE", dest: "SODECI / CIE / MAIRIE / SERVICES TECHNIQUES", couleur: "#00BCD4" };
-  }
-  if (t.includes("braquage") || t.includes("vol") || t.includes("agress") || t.includes("arme") || t.includes("voleur") || t.includes("kidnap") || t.includes("enlev") || t.includes("cambriol") || t.includes("attaque")) {
-    return { label: "🚨 ALERTE SÉCURITÉ", dest: "POLICE / GENDARMERIE", couleur: "#FF0000" };
-  }
-  if (t.includes("bless") || t.includes("sang") || t.includes("malade") || t.includes("crise") || t.includes("evanou") || t.includes("évanou")) {
-    return { label: "🚑 ALERTE SANTÉ", dest: "SAMU / SECOURS MÉDICAL", couleur: "#0B3D91" };
-  }
-  if (t.includes("enfant") || t.includes("femme batt") || t.includes("viol") || t.includes("bebe") || t.includes("bébé") || t.includes("perdu")) {
-    return { label: "👶 ALERTE PROTECTION", dest: "PROTECTION ENFANTS / FAMILLE", couleur: "#9C27B0" };
-  }
-  return { label: "📢 ALERTE GÉNÉRALE", dest: "TOUS LES SERVICES", couleur: "#0B3D91" };
-}
-
-function envoyerVersCCO(texte, type, orientation) {
-  let heure = new Date().toLocaleString("fr-FR");
-  let paquet = {
-    id: Date.now(),
-    idAlerte: "ALT-" + VILLE_PN3C + "-" + Date.now(),
-    expediteur: monIdentifiantPN3C,
-    ville: NOM_VILLE_PN3C, codeVille: VILLE_PN3C,
-    texte: texte, type: type, orientation: orientation.label,
-    destination: "CCO " + NOM_VILLE_PN3C + " + " + orientation.dest,
-    serviceSpecifique: orientation.dest,
-    couleur: orientation.couleur,
-    lat: maLat, lon: maLon, precision: maPrecision,
-    heure: heure, statut: "NOUVELLE",
-    etatReseau: navigator.onLine ? "INTERNET_TOUCHE" : "EN_ATTENTE_RELAIS",
-    relais: [monIdentifiantPN3C]
-  };
-  let file = getFileAttente(); file.unshift(paquet); setFileAttente(file);
-  let liste = JSON.parse(localStorage.getItem("pn3c_alertes") || "[]");
-  liste.unshift(paquet);
-  localStorage.setItem("pn3c_alertes", JSON.stringify(liste));
-  try { new BroadcastChannel("pn3c_canal").postMessage(paquet); } catch(e){}
-  tenterEnvoiFile();
-  document.getElementById("derniere").innerHTML =
-    "<b>" + orientation.label + "</b><br>De : <b>" + monIdentifiantPN3C + "</b>" +
-    "<br>Destination : <b>" + paquet.destination + "</b><br>" + texte +
-    "<br><small>" + heure + " - " + paquet.etatReseau + "</small>";
-  return true;
-}
-function tenterEnvoiFile(){
-  if (!navigator.onLine) return;
-  let file = getFileAttente();
-  if (file.length === 0) return;
-  file.forEach(function(p){ if(p.etatReseau === "EN_ATTENTE_RELAIS") p.etatReseau = "INTERNET_TOUCHE_BOUMMM"; });
-  setFileAttente(file);
-}
-function envoyerAlerte() {
-  let champ = document.getElementById("message");
-  let texte = champ.value;
-  if (texte.trim() === "") { alert("Écris ton alerte ou appuie sur SOS D'URGENCE"); return; }
-  let o = detecterOrientation(texte);
-  envoyerVersCCO(texte, o.label, o);
-  champ.value = ""; champ.blur();
-  document.getElementById("orientation").style.display = "none";
-  alert("Alerte envoyée à : CCO " + NOM_VILLE_PN3C + " + " + o.dest + "\nTiens bon, le CCO arrive.");
-}
-function envoyerSOSVital() {
-  let texte = "🚨 SOS VITAL - URGENCE VITALE - LA PERSONNE NE PEUT PAS ÉCRIRE - INTERVENTION IMMÉDIATE DEMANDÉE";
-  let o = { label: "🚨 SOS VITAL - TRÈS VITAL", dest: "TOUS LES SERVICES - URGENCE ABSOLUE", couleur: "#FF0000" };
-  envoyerVersCCO(texte, o.label, o);
-  document.getElementById("message").value = "";
-  alert("SOS VITAL envoyé à CCO " + NOM_VILLE_PN3C + " + TOUS LES SERVICES. Tiens bon.");
-}
-let champMessage = document.getElementById("message");
-champMessage.addEventListener("input", function(){
-  let txt = champMessage.value;
-  if (txt.trim().length > 3) {
-    let o = detecterOrientation(txt);
-    let box = document.getElementById("orientation");
-    box.style.display = "block";
-    box.innerHTML = "🧭 PN3C a compris : <br>" + o.label + "<br>→ Ça ira à : CCO " + NOM_VILLE_PN3C + " + " + o.dest;
-  } else { document.getElementById("orientation").style.display = "none"; }
+const zone=document.getElementById("types");
+TYPES.forEach((t,i)=>{
+  const b=document.createElement("button");
+  b.className="type"+(i===0?" actif":"");
+  b.innerHTML=t.nom+"<small>"+t.services.join(" • ")+"</small>";
+  b.onclick=()=>{typeChoisi=t;document.querySelectorAll(".type").forEach(x=>x.classList.remove("actif"));b.classList.add("actif");};
+  zone.appendChild(b);
 });
-champMessage.addEventListener("focus", function(){ setTimeout(function(){ champMessage.scrollIntoView({ behavior:"smooth", block:"center" }); }, 300); });
-if (window.visualViewport) {
-  window.visualViewport.addEventListener("resize", function(){
-    let zone = document.getElementById("zone-envoi");
-    let h = window.innerHeight - window.visualViewport.height;
-    zone.style.bottom = h > 0 ? h + "px" : "0px";
-  });
+
+document.getElementById("photo").onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const img=new Image();
+  img.onload=()=>{
+    const c=document.createElement("canvas");
+    const r=Math.min(1,700/img.width);
+    c.width=img.width*r; c.height=img.height*r;
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    photoAlerte=c.toDataURL("image/jpeg",0.7);
+  };
+  img.src=URL.createObjectURL(f);
+};
+
+const carte=L.map("carte").setView([5.3599,-4.0083],12);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(carte);
+let monMarker=null;
+function prendrePosition(){
+  navigator.geolocation.getCurrentPosition(p=>{
+    maLat=p.coords.latitude; maLng=p.coords.longitude;
+    document.getElementById("positionTexte").innerHTML=
+      "✅ Position précise à environ <b>"+Math.round(p.coords.accuracy)+" m</b> près";
+    carte.setView([maLat,maLng],16);
+    if(monMarker) carte.removeLayer(monMarker);
+    monMarker=L.marker([maLat,maLng]).addTo(carte).bindPopup("📍 Vous êtes ici").openPopup();
+  },()=>{
+    document.getElementById("positionTexte").textContent="❌ GPS refusé. Autorisez la position, s'il vous plaît.";
+  },{enableHighAccuracy:true});
 }
-tenterEnvoiFile();
+prendrePosition();
+
+function envoyerAlerte(){
+  if(maLat===null){alert("📍 Attendez la position GPS ou appuyez sur ACTUALISER.");return;}
+  const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
+  const alerte={
+    id:Date.now(), type:typeChoisi.nom, services:typeChoisi.services,
+    description:document.getElementById("description").value.trim(),
+    nom:document.getElementById("nom").value.trim(),
+    telephone:document.getElementById("telephone").value.trim(),
+    photo:photoAlerte,
+    lat:maLat, lng:maLng,
+    statut:"NOUVELLE", agentMatricule:null, etapeAgent:null,
+    agentsRefuses:[], date:new Date().toISOString()
+  };
+  alertes.push(alerte);
+  localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
+  localStorage.setItem("monAlerteId",alerte.id);
+  try{new BroadcastChannel("pn3c").postMessage("nouvelle");}catch(e){}
+  if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  alert("✅ Alerte envoyée au CCO Général.\nRestez calme, suivez vos secours en direct. 🫂");
+  majSuivi(); window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ===== SUIVI EN DIRECT ===== */
+const ETAPES=[
+ {code:"RECUE",icone:"✅",texte:"Reçue"},
+ {code:"ACCEPTEE",icone:"🛡️",texte:"Agent"},
+ {code:"EN_ROUTE",icone:"🚓",texte:"En route"},
+ {code:"SUR_PLACE",icone:"📍",texte:"Arrivé"},
+ {code:"TERMINEE",icone:"🟢",texte:"Terminé"}
+];
+let suiviMap=null,suiviAgentMarker=null,suiviLigne=null;
+function distanceKm(a,b,c,d){
+  const R=6371,dLat=(c-a)*Math.PI/180,dLon=(d-b)*Math.PI/180;
+  const x=Math.sin(dLat/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;
+  return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function majSuivi(){
+  const id=Number(localStorage.getItem("monAlerteId")); if(!id) return;
+  const a=(JSON.parse(localStorage.getItem("alertesPN3C")||"[]")).find(x=>x.id===id);
+  if(!a) return;
+  document.getElementById("suivi").style.display="block";
+  const ag=(JSON.parse(localStorage.getItem("agentsPN3C")||"[]")).find(x=>x.matricule===a.agentMatricule);
+  const photo=(ag&&ag.photo)?'<img class="photoAgent" src="'+ag.photo+'">':"";
+  let rang=0;
+  if(a.etapeAgent==="PROPOSEE") rang=0;
+  if(a.etapeAgent==="ACCEPTEE") rang=1;
+  if(a.etapeAgent==="EN_ROUTE") rang=2;
+  if(a.etapeAgent==="SUR_PLACE") rang=3;
+  if(a.etapeAgent==="TERMINEE"||a.statut==="CLOTUREE") rang=4;
+  document.getElementById("etapes").innerHTML=ETAPES.map((e,i)=>
+    '<div class="etape'+(i<=rang?" faite":"")+'"><div class="rond">'+e.icone+'</div>'+e.texte+'</div>').join("");
+  let msg="✅ <b>Votre alerte est reçue.</b><br>Le CCO Général supervise, les secours sont recherchés.<br>Restez calme, vous n'êtes pas seul. 🫂";
+  if(a.etapeAgent==="PROPOSEE") msg="🔎 <b>Un agent proche est contacté...</b><br>Quelques secondes, on vous confirme son nom.";
+  if(a.etapeAgent==="ACCEPTEE"&&ag) msg=photo+"✅ <b>"+ag.nom+"</b><br>"+ag.fonction+" - "+ag.matricule+"<br>a accepté votre mission, il se prépare à partir vers vous.";
+  if(a.etapeAgent==="EN_ROUTE"&&ag) msg=photo+"🚓 <b>"+ag.nom+" est en route !</b><br>Suivez-le sur la carte, il vient vers vous.";
+  if(a.etapeAgent==="SUR_PLACE"&&ag) msg=photo+"📍 <b>"+ag.nom+" est arrivé sur place.</b><br>Signalez-vous à lui, les secours sont là. 🙏";
+  if(rang===4) msg="🟢 <b>Mission terminée.</b><br>Merci pour votre confiance.<br>PN3C, la population au cœur de la sécurité. 🇨🇮";
+  document.getElementById("suiviMessage").innerHTML=msg;
+  if(!suiviMap){
+    suiviMap=L.map("suiviCarte").setView([a.lat,a.lng],14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(suiviMap);
+    L.marker([a.lat,a.lng]).addTo(suiviMap).bindPopup("📍 Vous êtes ici");
+  }
+  if(ag&&ag.lat&&ag.lng){
+    if(!suiviAgentMarker) suiviAgentMarker=L.marker([ag.lat,ag.lng]).addTo(suiviMap);
+    suiviAgentMarker.setLatLng([ag.lat,ag.lng]).bindPopup("🛡️ "+ag.nom+" - "+ag.fonction);
+    if(suiviLigne) suiviMap.removeLayer(suiviLigne);
+    suiviLigne=L.polyline([[ag.lat,ag.lng],[a.lat,a.lng]],{color:"#FFD700",weight:5}).addTo(suiviMap);
+    const d=distanceKm(ag.lat,ag.lng,a.lat,a.lng);
+    document.getElementById("suiviDistance").innerHTML=
+      "📏 "+d.toFixed(1)+" km &nbsp;•&nbsp; ⏱️ Arrivée estimée : environ "+Math.max(1,Math.round(d/30*60))+" min";
+    suiviMap.fitBounds([[ag.lat,ag.lng],[a.lat,a.lng]],{padding:[40,40]});
+  }
+}
+setInterval(majSuivi,3000); majSuivi();
+try{new BroadcastChannel("pn3c").onmessage=majSuivi;}catch(e){}
 </script>
 </body>
-</html>
+   </html>
