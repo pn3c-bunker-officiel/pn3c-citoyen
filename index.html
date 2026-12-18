@@ -3,17 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>PN3C - Alerte Citoyen</title>
+<title>PN3C - Alerte Citoyenne</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   *{box-sizing:border-box}
   body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;min-height:100vh}
   .entete{text-align:center}
-  .bouclier{font-size:52px}
-  h1{color:#FFD700;margin:4px 0;font-size:24px;letter-spacing:1px}
-  .devise{color:#BFD9EA;font-style:italic;font-size:14px}
-  .drapeau{height:6px;border-radius:3px;margin:12px 0;background:linear-gradient(90deg,#F77F00 33%,white 33% 66%,#009E60 66%)}
+  .logo{width:200px;max-width:78%;border-radius:18px}
+  h1{color:#FFD700;margin:8px 0 4px;font-size:26px;letter-spacing:2px}
+  .devise{color:#BFD9EA;font-style:italic;font-size:14px;margin-bottom:14px}
   #bonjour{text-align:center;font-size:17px;margin-bottom:12px}
   #bonjour a{color:#8FB3CC;font-size:13px}
   .sos{width:100%;background:#D32F2F;color:white;border:4px solid #FFD700;border-radius:20px;
@@ -33,7 +32,7 @@
   #carte{height:240px;border-radius:12px;margin-top:10px}
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:16px;background:#FFD700;color:#071A2E}
   .btn-ok{background:#009E60;color:white;font-size:20px;padding:18px}
-  #enregistrement{display:none;text-align:center;padding-top:20px}
+  #enregistrement{display:none;text-align:center;padding-top:10px}
   #application{display:none}
   #suivi{display:none;background:#0B2C4A;border:2px solid #FFD700;border-radius:16px;padding:16px;margin-bottom:15px}
   #suiviCarte{height:320px;border-radius:12px;margin-top:12px}
@@ -51,10 +50,9 @@
 
 <!-- ===== ÉCRAN D'ENREGISTREMENT (première installation) ===== -->
 <div id="enregistrement">
-  <div class="bouclier">🛡️</div>
-  <h1>BIENVENUE AU PN3C</h1>
+  <img class="logo" src="IMG-20261218-WA8277.jpg" alt="Logo PN3C">
+  <h1>ALERTE CITOYENNE</h1>
   <div class="devise">« La population au cœur de la sécurité »</div>
-  <div class="drapeau"></div>
   <p style="font-size:17px;line-height:1.6">
     Enregistrez-vous <b>une seule fois</b>.<br>
     Ensuite, en cas d'urgence, un seul appui suffira<br>pour appeler les secours. 🚨
@@ -72,10 +70,9 @@
 <!-- ===== APPLICATION ===== -->
 <div id="application">
   <div class="entete">
-    <div class="bouclier">🛡️</div>
-    <h1>PN3C - ALERTE CITOYEN</h1>
+    <img class="logo" src="IMG-20261218-WA8277.jpg" alt="Logo PN3C">
+    <h1>ALERTE CITOYENNE</h1>
     <div class="devise">« La population au cœur de la sécurité »</div>
-    <div class="drapeau"></div>
   </div>
   <div id="bonjour"></div>
 
@@ -252,4 +249,4 @@ if(profil()) ouvrirApplication();
 else document.getElementById("enregistrement").style.display="block";
 </script>
 </body>
-                                                                            </html>
+                               </html>
