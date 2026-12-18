@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>PN3C - AGENT ABIDJAN</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+    * { box-sizing:border-box; margin:0; padding:0; font-family:Arial, sans-serif; }
+  body { background:#0A1628; color:white; padding-bottom:30px; }
+  .header { background:#0B3D91; padding:18px 15px; text-align:center; border-bottom:3px solid #D4AF37; }
+  .header h1 { font-size:23px; letter-spacing:2px; }
+  .header p { font-size:13px; margin-top:4px; opacity:0.9; }
+  .carte { background:white; color:#222; margin:12px; padding:16px; border-radius:14px; }
+  .carte h2 { font-size:16px; margin-bottom:12px; color:#0B3D91; }
+  label { font-size:13px; font-weight:bold; display:block; margin:10px 0 5px; }
+  input, select { width:100%; padding:12px; border:2px solid #ccc; border-radius:10px; font-size:15px; background:white; color:#222; }
+  .btn { border:none; border-radius:10px; padding:14px; font-size:15px; font-weight:bold; cursor:pointer; margin-top:12px; width:100%; }
+  .btn-service { background:#198754; color:white; }
+  .btn-hors { background:#FF0000; color:white; }
+  .btn-mission { background:#FF6D00; color:white; }
+  .btn-itineraire { background:#198754; color:white; }
+  .identite { text-align:center; padding:14px; border-radius:12px; background:#0A1628; color:#D4AF37; margin:12px; line-height:1.6; }
+  .identite b { font-size:19px; letter-spacing:1px; }
+  .statut { margin:12px; padding:12px; border-radius:12px; text-align:center; font-weight:bold; font-size:14px; }
+  #maCarte { height:260px; margin:12px; border-radius:14px; border:3px solid #D4AF37; z-index:1; }
+  .mini-carte { height:200px; margin-top:10px; border-radius:12px; border:2px solid #0B3D91; z-index:1; }
+  .mission { background:white; color:#222; margin:12px; padding:15px; border-radius:14px; border-left:8px solid #FF6D00; }
+  .mission p { font-size:13px; line-height:1.6; }
+  .vide { margin:12px; padding:22px; border-radius:14px; background:white; color:#555; text-align:center; font-size:14px; }
+  .titre { margin:16px 12px 0; font-weight:bold; color:#D4AF37; font-size:14px; }
+  .petit { text-align:center; font-size:11px; color:#aaa; margin:15px; }
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🛡️ PN3C - AGENT</h1>
+  <p>Mon écran personnel - Je ne vois que mes missions</p>
+  <p>Pour la Gloire de JÉSUS-CHRIST</p>
+</div>
+
+<div class="carte" id="blocIdentification">
+  <h2>🪪 1. IDENTIFIE-TOI, AGENT</h2>
+  <label>📸 Ta photo d'agent (comme Yango)</label>
+  <input type="file" id="photo" accept="image/*" capture="user" onchange="lirePhoto(event)">
+  <div style="text-align:center; margin-top:10px">
+    <img id="apercuPhoto" style="display:none; width:110px; height:110px; object-fit:cover; border-radius:50%; border:4px solid #D4AF37">
+  </div>
+  <label>Ton nom complet</label>
+  <input id="nom" placeholder="Ex : Sergent KOUADIO Jean">
+  <label>Ta fonction</label>
+  <select id="fonction">
+    <option value="POL|🔵 Police">🔵 Police</option>
+    <option value="GEN|🟢 Gendarmerie">🟢 Gendarmerie</option>
+    <option value="POM|🔴 Pompiers">🔴 Pompiers</option>
+    <option value="SAN|🟠 Santé / Ambulance">🟠 Santé / Ambulance</option>
+    <option value="STU|🟣 Stupéfiants / Anti-drogue">🟣 Stupéfiants / Anti-drogue</option>
+    <option value="MAI|🟡 Mairie / Agent municipal">🟡 Mairie / Agent municipal</option>
+    <option value="EFO|🌲 Eaux et Forêts">🌲 Eaux et Forêts</option>
+    <option value="ARM|🎖️ Armée">🎖️ Armée</option>
+  </select>
+  <label>Ton service / ton unité</label>
+  <input id="service" placeholder="Ex : Commissariat du 16e - Yopougon">
+  <label>Ta zone de patrouille</label>
+  <input id="zone" placeholder="Ex : Yopougon - Quartier LEM">
+  <button class="btn btn-service" onclick="prendreService()">🟢 JE PRENDS MON SERVICE</button>
+</div>
+
+<div id="blocService" style="display:none">
+  <div class="identite" id="identite"></div>
+  <div class="statut" id="statutAgent"></div>
+  <div class="titre">📍 MA POSITION EN DIRECT (visible par le CCO Général)</div>
+  <div id="maCarte"></div>
+  <div style="margin:12px">
+    <button class="btn btn-hors" onclick="quitterService()">🔴 JE QUITTE MON SERVICE</button>
+  </div>
+  <div class="titre">🚨 MES MISSIONS - UNIQUEMENT LES MIENNES</div>
+  <div id="mesMissions"></div>
+</div>
+
+<div class="petit">PN3C AGENT ABIDJAN - Servir et protéger - Toute la Gloire à JÉSUS-CHRIST</div>
+
+<script>
+let agent = JSON.parse(localStorage.getItem("pn3c_mon_agent") || "null");
+let photoAgent = "";
+let carte = null, marqueur = null, cercle = null, suiviGPS = null, miniCartes = [];
+
+function getAgents(){ return JSON.parse(localStorage.getItem("pn3c_agents") || "[]"); }
+function setAgents(l){ localStorage.setItem("pn3c_agents", JSON.stringify(l)); }
+function getAlertes(){ return JSON.parse(localStorage.getItem("pn3c_alertes") || "[]"); }
+function setAlertes(l){ localStorage.setItem("pn3c_alertes", JSON.stringify(l)); }
+function prevenir(){ try { new BroadcastChannel("pn3c_canal").postMessage("maj"); } catch(e){} }
+
+function lirePhoto(event){
+  let fichier = event.target.files[0];
+  if (!fichier) return;
+  let lecteur = new FileReader();
+  lecteur.onload = function(e){
+    let img = new Image();
+    img.onload = function(){
+      let canvas = document.createElement("canvas");
+      canvas.width = 300; canvas.height = 300;
+      let ctx = canvas.getContext("2d");
+      let taille = Math.min(img.width, img.height);
+      ctx.drawImage(img, (img.width-taille)/2, (img.height-taille)/2, taille, taille, 0, 0, 300, 300);
+      photoAgent = canvas.toDataURL("image/jpeg", 0.8);
+      let apercu = document.getElementById("apercuPhoto");
+      apercu.src = photoAgent; apercu.style.display = "inline-block";
+    };
+    img.src = e.target.result;
+  };
+  lecteur.readAsDataURL(fichier);
+}
+
+function prendreService(){
+  let nom = document.getElementById("nom").value.trim();
+  let service = document.getElementById("service").value.trim();
+  let zone = document.getElementById("zone").value.trim();
+  if (!nom || !service) { alert("🙏 Agent, écris ton nom et ton service."); return; }
+  let parties = document.getElementById("fonction").value.split("|");
+  let code = parties[0], fonction = parties[1];
+  let agents = getAgents();
+  let numero = agents.filter(a => a.codeFonction === code).length + 1;
+  agent = {
+    id: Date.now(),
+    matricule: "PN3C-ABJ-" + code + "-" + String(numero).padStart(3, "0"),
+    nom: nom, codeFonction: code, fonction: fonction,
+    service: service, zone: zone || "Abidjan",
+    statut: "DISPONIBLE", lat: null, lon: null, photo: photoAgent,
+    heureService: new Date().toLocaleString("fr-FR")
+  };
+  agents.push(agent); setAgents(agents);
+  localStorage.setItem("pn3c_mon_agent", JSON.stringify(agent));
+  prevenir(); afficherService();
+}
+
+function majMonAgent(changements){
+  Object.assign(agent, changements);
+  localStorage.setItem("pn3c_mon_agent", JSON.stringify(agent));
+  setAgents(getAgents().map(a => a.id === agent.id ? agent : a));
+  prevenir();
+}
+
+function afficherService(){
+  if (!agent) return;
+  document.getElementById("blocIdentification").style.display = "none";
+  document.getElementById("blocService").style.display = "block";
+  document.getElementById("identite").innerHTML =
+    (agent.photo ? '<img src="' + agent.photo + '" style="width:100px;height:100px;object-fit:cover;border-radius:50%;border:4px solid #D4AF37"><br>' : '👮<br>') +
+    "<b>🪪 " + agent.matricule + "</b><br>" + agent.fonction + "<br>" +
+    agent.nom + "<br>" + agent.service + " - " + agent.zone;
+  majStatut();
+  if (!carte) {
+    carte = L.map("maCarte").setView([5.3599517, -4.0082563], 12);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(carte);
+  }
+  demarrerGPS(); afficherMissions();
+}
+
+function majStatut(){
+  let el = document.getElementById("statutAgent");
+  if (agent.statut === "EN_INTERVENTION") {
+    el.innerHTML = "🟠 EN INTERVENTION - Le CCO Général te suit sur la carte";
+    el.style.background = "#FFF3CD"; el.style.color = "#664D03";
+  } else {
+    el.innerHTML = "🟢 DISPONIBLE - Le CCO Général peut t'envoyer une mission";
+    el.style.background = "#D1E7DD"; el.style.color = "#0F5132";
+  }
+}
+
+function demarrerGPS(){
+  if (!navigator.geolocation) { alert("GPS non disponible sur ce téléphone."); return; }
+  if (suiviGPS !== null) return;
+  suiviGPS = navigator.geolocation.watchPosition(function(pos){
+    let lat = pos.coords.latitude, lon = pos.coords.longitude;
+    majMonAgent({ lat: lat, lon: lon, precision: Math.round(pos.coords.accuracy) + " m" });
+    let p = [lat, lon];
+    if (!marqueur) {
+      marqueur = L.marker(p).addTo(carte).bindPopup("<b>" + agent.matricule + "</b><br>" + agent.fonction);
+      cercle = L.circle(p, { radius:100, color:"#198754" }).addTo(carte);
+      carte.setView(p, 15);
+    } else { marqueur.setLatLng(p); cercle.setLatLng(p); }
+  }, function(){ alert("🙏 Autorise la position pour que le CCO te voie, agent."); },
+  { enableHighAccuracy:true, maximumAge:5000 });
+}
+
+function quitterService(){
+  majMonAgent({ statut:"HORS_SERVICE" });
+  if (suiviGPS !== null) navigator.geolocation.clearWatch(suiviGPS);
+  localStorage.removeItem("pn3c_mon_agent");
+  location.reload();
+}
+
+function afficherMissions(){
+  if (!agent) return;
+  let missions = getAlertes().filter(a => a.agentMatricule === agent.matricule && a.statut !== "CLOTUREE");
+  let zone = document.getElementById("mesMissions");
+  miniCartes.forEach(m => { try { m.remove(); } catch(e){} }); miniCartes = [];
+  if (missions.length === 0) {
+    zone.innerHTML = '<div class="vide">🙏 Aucune mission pour le moment.<br>Reste disponible, le CCO Général veille avec toi.</div>';
+    return;
+  }
+  zone.innerHTML = missions.map(function(a){
+    let bouton = "";
+    if (!a.etapeAgent || a.etapeAgent === "RECUE")
+      bouton = '<button class="btn btn-mission" onclick="etape(' + a.id + ',\'EN_ROUTE\')">🚓 JE PARS EN INTERVENTION</button>';
+    else if (a.etapeAgent === "EN_ROUTE")
+      bouton = '<button class="btn btn-mission" onclick="etape(' + a.id + ',\'SUR_PLACE\')">📍 JE SUIS ARRIVÉ SUR PLACE</button>';
+    else if (a.etapeAgent === "SUR_PLACE")
+      bouton = '<button class="btn btn-itineraire" onclick="etape(' + a.id + ',\'TERMINEE\')">🟢 MISSION TERMINÉE - JE VALIDE L\'EXÉCUTION</button>';
+    return '<div class="mission">' +
+      '<p><b>' + (a.orientation || a.type || "ALERTE") + '</b></p>' +
+      '<p><b>Message :</b> ' + a.texte + '</p>' +
+      '<p><b>De :</b> ' + (a.expediteur || "Citoyen") + ' - ' + a.heure + '</p>' +
+      '<p><b>Étape :</b> ' + (a.etapeAgent || "RECUE") + '</p>' +
+      (a.lat ? '<div class="mini-carte" id="mini-' + a.id + '"></div>' +
+        '<button class="btn btn-itineraire" onclick="window.open(\'https://www.google.com/maps/dir/?api=1&destination=' + a.lat + ',' + a.lon + '\')">🧭 ITINÉRAIRE VERS L\'ALERTE</button>' : '') +
+      bouton + '</div>';
+  }).join("");
+  missions.forEach(function(a){
+    if (a.lat && a.lon) {
+      let p = [parseFloat(a.lat), parseFloat(a.lon)];
+      let mini = L.map("mini-" + a.id, { scrollWheelZoom:false }).setView(p, 16);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(mini);
+      L.marker(p).addTo(mini);
+      L.circle(p, { radius:100, color:a.couleur || "#FF0000" }).addTo(mini);
+      miniCartes.push(mini);
+    }
+  });
+}
+
+function etape(id, nouvelleEtape){
+  let liste = getAlertes();
+  liste.forEach(a => {
+    if (a.id === id) {
+      a.etapeAgent = nouvelleEtape;
+      a.statut = nouvelleEtape === "TERMINEE" ? "CLOTUREE" : "EN_COURS";
+    }
+  });
+  setAlertes(liste);
+  majMonAgent({ statut: nouvelleEtape === "TERMINEE" ? "DISPONIBLE" : "EN_INTERVENTION" });
+  majStatut(); afficherMissions();
+}
+
+try { new BroadcastChannel("pn3c_canal").onmessage = afficherMissions; } catch(e){}
+window.addEventListener("storage", afficherMissions);
+setInterval(afficherMissions, 5000);
+if (agent && agent.statut !== "HORS_SERVICE") afficherService();
+</script>
+</body>
+</html>
