@@ -2,223 +2,148 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>PN3C - CCO ABIDJAN</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GUARDIAN CI - PN3C | CCO</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-    * { box-sizing:border-box; margin:0; padding:0; font-family:Arial, sans-serif; }
-  body { background:#0A1628; color:white; padding-bottom:30px; }
-  .header { background:#0B3D91; padding:18px 15px; text-align:center; position:sticky; top:0; z-index:1000; border-bottom:3px solid #D4AF37; }
-  .header h1 { font-size:24px; letter-spacing:2px; }
-  .header p { font-size:13px; margin-top:4px; opacity:0.9; }
-  .zone { margin:12px; padding:12px; border-radius:12px; background:#D4AF37; color:#0A1628; text-align:center; font-weight:bold; font-size:15px; }
-  .statut { margin:12px; padding:12px; border-radius:12px; font-size:13px; text-align:center; font-weight:bold; }
-  #carteGenerale { height:340px; margin:12px; border-radius:14px; border:3px solid #D4AF37; z-index:1; }
-  .mini-carte { height:210px; margin-top:10px; border-radius:12px; border:2px solid #0B3D91; z-index:1; }
-  .carte-titre { margin:16px 12px 0; font-weight:bold; color:#D4AF37; font-size:14px; }
-  .stats { display:flex; gap:10px; margin:12px; }
-  .stat { flex:1; background:white; color:#0A1628; border-radius:12px; padding:12px; text-align:center; }
-  .stat b { font-size:26px; display:block; color:#FF0000; }
-  .stat span { font-size:11px; color:#555; }
-  .alerte, .agent { background:white; color:#222; margin:12px; padding:15px; border-radius:14px; border-left:8px solid #0B3D91; }
-  .agent { border-left-color:#198754; }
-  .alerte h3, .agent h3 { font-size:16px; margin-bottom:8px; }
-  .alerte p, .agent p { font-size:13px; line-height:1.6; }
-  .badge { display:inline-block; padding:4px 8px; border-radius:20px; font-size:11px; font-weight:bold; margin:3px 3px 3px 0; }
-  .badge-abj { background:#0A1628; color:#D4AF37; }
-  .badge-boum { background:#D1E7DD; color:#0F5132; }
-  .badge-attente { background:#FFF3CD; color:#664D03; }
-  .badge-nouvelle { background:#FF0000; color:white; }
-  .badge-cours { background:#FF6D00; color:white; }
-  .badge-cloturee { background:#198754; color:white; }
-  .badge-dispo { background:#D1E7DD; color:#0F5132; }
-  .badge-inter { background:#FFF3CD; color:#664D03; }
-  select { width:100%; padding:12px; border:2px solid #0B3D91; border-radius:10px; font-size:14px; margin-top:10px; background:white; color:#222; }
-  .btn { border:none; border-radius:10px; padding:12px; font-size:14px; font-weight:bold; cursor:pointer; margin-top:10px; width:100%; }
-  .btn-envoyer { background:#0B3D91; color:white; }
-  .btn-prendre { background:#FF6D00; color:white; }
-  .btn-cloturer { background:#198754; color:white; }
-  .btn-itineraire { background:#198754; color:white; }
-  .vide { margin:12px; padding:25px; border-radius:14px; background:white; color:#555; text-align:center; font-size:14px; }
-  .petit { text-align:center; font-size:11px; color:#aaa; margin:15px; }
+body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff}
+header{padding:16px;text-align:center;background:#101a2e}
+header h1{margin:0;color:#f5c542;font-size:22px}
+header p{margin:4px 0 0;color:#cbd5e1}
+#map{height:320px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.stat{background:#16233c;border-radius:12px;padding:14px;text-align:center}
+.stat b{font-size:26px;color:#f5c542;display:block}
+#liste{padding:12px}
+.carte{background:#16233c;border-radius:12px;padding:14px;margin-bottom:12px}
+.badge{padding:3px 9px;border-radius:20px;font-size:12px;font-weight:bold}
+select,button{width:100%;padding:12px;margin-top:8px;border-radius:10px;border:none;font-size:15px}
+button{background:#f5c542;color:#111;font-weight:bold}
+.btn2{background:#22c55e;color:#fff}
+.btn3{background:#334155;color:#fff}
+.auto{color:#22c55e;font-weight:bold}
 </style>
 </head>
 <body>
-<div class="header">
-  <h1>🛡️ PN3C - CCO</h1>
-  <p>Centre de Commandement Opérationnel</p>
-  <p>Pour la Gloire de JÉSUS-CHRIST</p>
-</div>
-<div class="zone">📍 ZONE SURVEILLÉE : ABIDJAN - ABJ UNIQUEMENT</div>
-<div class="statut" id="statutReseau">🌐 Vérification du réseau...</div>
-
-<div class="carte-titre">🗺️ 1. CARTE GÉNÉRALE - ALERTES + AGENTS EN DIRECT</div>
-<div id="carteGenerale"></div>
-
+<header>
+<h1>🛡️ GUARDIAN CI - PN3C</h1>
+<p>CCO Abidjan - Centre de Commandement</p>
+</header>
+<div id="map"></div>
 <div class="stats">
-  <div class="stat"><b id="nbNouvelles">0</b><span>NOUVELLES</span></div>
-  <div class="stat"><b id="nbCours">0</b><span>EN COURS</span></div>
-  <div class="stat"><b id="nbAgents">0</b><span>AGENTS EN SERVICE</span></div>
+<div class="stat"><b id="stTotal">0</b>Alertes</div>
+<div class="stat"><b id="stAttente">0</b>En attente</div>
+<div class="stat"><b id="stCours">0</b>En cours</div>
+<div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
 </div>
-
-<div class="carte-titre">🚖 2. AGENTS EN SERVICE - SYSTÈME YANGO PN3C</div>
-<div id="listeAgents"></div>
-
-<div class="carte-titre">📍 3. CHAQUE ALERTE AVEC SA CARTE SPÉCIFIQUE</div>
-<div id="listeAlertes"></div>
-<div class="petit">PN3C CCO ABIDJAN - Orienter les forces sur le terrain - Toute la Gloire à JÉSUS-CHRIST</div>
+<div id="liste"></div>
 
 <script>
-const VILLE_PN3C = "ABJ", NOM_VILLE_PN3C = "ABIDJAN";
-let carteGenerale = L.map("carteGenerale").setView([5.3599517, -4.0082563], 11);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(carteGenerale);
-let couchePoints = L.layerGroup().addTo(carteGenerale);
-let miniCartes = [], derniereSignature = "";
+function getAlertes(){ try{return JSON.parse(localStorage.getItem("pn3c_alertes"))||[]}catch(e){return[]} }
+function setAlertes(v){ localStorage.setItem("pn3c_alertes",JSON.stringify(v)) }
+function getAgents(){ try{return JSON.parse(localStorage.getItem("pn3c_agents"))||[]}catch(e){return[]} }
+function setAgents(v){ localStorage.setItem("pn3c_agents",JSON.stringify(v)) }
+function prevenir(){ try{new BroadcastChannel("pn3c_canal").postMessage("maj")}catch(e){} }
 
-function getAlertes(){ return JSON.parse(localStorage.getItem("pn3c_alertes") || "[]"); }
-function setAlertes(l){ localStorage.setItem("pn3c_alertes", JSON.stringify(l)); }
-function getAgents(){ return JSON.parse(localStorage.getItem("pn3c_agents") || "[]"); }
-function setAgents(l){ localStorage.setItem("pn3c_agents", JSON.stringify(l)); }
-function prevenir(){ try { new BroadcastChannel("pn3c_canal").postMessage("maj"); } catch(e){} }
-
-function majStatutReseau(){
-  let el = document.getElementById("statutReseau");
-  if (navigator.onLine) { el.innerHTML="🟢 INTERNET TOUCHÉ - Le CCO d'Abidjan reçoit les BOUMMM"; el.style.background="#D1E7DD"; el.style.color="#0F5132"; }
-  else { el.innerHTML="🟠 SANS INTERNET - Le CCO affiche les alertes déjà reçues en relais local"; el.style.background="#FFF3CD"; el.style.color="#664D03"; }
+function distanceKm(lat1,lon1,lat2,lon2){
+  if(!lat1||!lon1||!lat2||!lon2) return 9999;
+  var R=6371, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+  var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+  return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
-window.addEventListener("online", majStatutReseau);
-window.addEventListener("offline", majStatutReseau);
-majStatutReseau();
 
-function distanceKm(lat1, lon1, lat2, lon2){
-  let R = 6371, dLat = (lat2-lat1)*Math.PI/180, dLon = (lon2-lon1)*Math.PI/180;
-  let a = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)**2;
-  return (R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a))).toFixed(1);
-}
+var map=L.map("map").setView([5.3599,-4.0083],11);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+var marqueurs=[];
+
 function badgeStatut(s){
-  if (s==="EN_COURS") return '<span class="badge badge-cours">🟠 EN COURS</span>';
-  if (s==="CLOTUREE") return '<span class="badge badge-cloturee">🟢 CLÔTURÉE</span>';
-  return '<span class="badge badge-nouvelle">🔴 NOUVELLE</span>';
-}
-function badgeReseau(e){
-  if (e && e.includes("BOUMMM")) return '<span class="badge badge-boum">💥 INTERNET TOUCHÉ - BOUMMM</span>';
-  if (e==="INTERNET_TOUCHE") return '<span class="badge badge-boum">🟢 INTERNET TOUCHÉ</span>';
-  return '<span class="badge badge-attente">🟠 EN ATTENTE RELAIS</span>';
+  if(s==="EN_COURS") return '<span class="badge" style="background:#f59e0b;color:#111">EN COURS</span>';
+  if(s==="TERMINEE"||s==="CLOTUREE") return '<span class="badge" style="background:#22c55e;color:#fff">TERMINÉE</span>';
+  return '<span class="badge" style="background:#ef4444;color:#fff">EN ATTENTE</span>';
 }
 
 function afficher(){
-  let liste = getAlertes().filter(a => !a.codeVille || a.codeVille === VILLE_PN3C);
-  let agents = getAgents().filter(a => a.statut !== "HORS_SERVICE");
-  let signature = JSON.stringify([
-    liste.map(a => [a.id, a.statut, a.etatReseau, a.agentMatricule, a.etapeAgent]),
-    agents.map(a => [a.matricule, a.statut, a.lat, a.lon])
-  ]);
-  if (signature === derniereSignature) return;
-  derniereSignature = signature;
+  var liste=getAlertes(), agents=getAgents();
+  document.getElementById("stTotal").textContent=liste.length;
+  document.getElementById("stAttente").textContent=liste.filter(function(a){return !a.agentMatricule&&a.statut!=="TERMINEE"}).length;
+  document.getElementById("stCours").textContent=liste.filter(function(a){return a.statut==="EN_COURS"}).length;
+  document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"}).length;
 
-  document.getElementById("nbNouvelles").innerText = liste.filter(a => !a.statut || a.statut==="NOUVELLE").length;
-  document.getElementById("nbCours").innerText = liste.filter(a => a.statut==="EN_COURS").length;
-  document.getElementById("nbAgents").innerText = agents.length;
-
-  couchePoints.clearLayers();
-  let points = [];
-  liste.forEach(function(a){
-    if (a.lat && a.lon) {
-      let p = [parseFloat(a.lat), parseFloat(a.lon)]; points.push(p);
-      L.marker(p).addTo(couchePoints).bindPopup("<b>🚨 " + (a.orientation || "ALERTE") + "</b><br>" + a.texte);
-      L.circle(p, { radius:150, color:a.couleur || "#FF0000" }).addTo(couchePoints);
+  marqueurs.forEach(function(m){map.removeLayer(m)}); marqueurs=[];
+  var html="";
+  liste.slice().reverse().forEach(function(a){
+    if(a.lat&&a.lon){
+      var m=L.marker([a.lat,a.lon]).addTo(map).bindPopup("<b>"+(a.type||"Alerte")+"</b><br>"+(a.orientation||""));
+      marqueurs.push(m);
     }
+    var libres=agents.filter(function(ag){return ag.statut==="DISPONIBLE"});
+    libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
+    var options=libres.map(function(ag){
+      var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
+      return '<option value="'+ag.matricule+'">'+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
+    }).join("");
+
+    html+='<div class="carte">'
+      +'<b>🚨 '+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
+      +'📍 '+(a.orientation||"Position non précisée")+'<br>'
+      +(a.description?'📝 '+a.description+'<br>':'')
+      +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+'<br>':'⚠️ Aucun agent assigné<br>')
+      +'<select id="sel-'+a.id+'">'+options+'</select>'
+      +'<button onclick="envoyerAgent(\''+a.id+'\')">Envoyer l\'agent choisi</button>'
+      +'<button class="btn2" onclick="prendre(\''+a.id+'\')">Prendre en charge</button>'
+      +'<button class="btn3" onclick="cloturer(\''+a.id+'\')">Clôturer</button>'
+      +'</div>';
   });
-  agents.forEach(function(ag){
-    if (ag.lat && ag.lon) {
-      let p = [parseFloat(ag.lat), parseFloat(ag.lon)]; points.push(p);
-      L.circleMarker(p, { radius:12, color:"#198754", fillColor:"#198754", fillOpacity:0.9 }).addTo(couchePoints)
-        .bindPopup("<b>🚖 " + ag.matricule + "</b><br>" + ag.fonction + "<br>" + ag.nom +
-          "<br>" + ag.service + "<br>Statut : " + ag.statut);
-    }
-  });
-  if (points.length === 1) carteGenerale.setView(points[0], 14);
-  if (points.length > 1) carteGenerale.fitBounds(points, { padding:[30,30] });
-
-  let zoneAgents = document.getElementById("listeAgents");
-  zoneAgents.innerHTML = agents.length === 0
-    ? '<div class="vide">🚖 Aucun agent en service pour le moment.<br>Les agents ouvrent agent.html et prennent leur service.</div>'
-    : agents.map(ag =>
-      '<div class="agent"><h3>' + ag.fonction + '</h3>' +
-      '<span class="badge badge-abj">🪪 ' + ag.matricule + '</span>' +
-      (ag.statut === "EN_INTERVENTION"
-        ? '<span class="badge badge-inter">🟠 EN INTERVENTION</span>'
-        : '<span class="badge badge-dispo">🟢 DISPONIBLE</span>') +
-      '<p><b>Nom :</b> ' + ag.nom + '</p>' +
-      '<p><b>Service :</b> ' + ag.service + '</p>' +
-      '<p><b>Zone :</b> ' + ag.zone + '</p>' +
-      (ag.lat ? '<p><b>GPS :</b> ' + Number(ag.lat).toFixed(6) + ' , ' + Number(ag.lon).toFixed(6) + '</p>' : '<p>📍 Position en attente...</p>') +
-      '</div>').join("");
-
-  miniCartes.forEach(m => { try { m.remove(); } catch(e){} }); miniCartes = [];
-  let zone = document.getElementById("listeAlertes");
-  if (liste.length === 0) { zone.innerHTML='<div class="vide">🙏 Aucune alerte à Abidjan pour le moment.<br>Le CCO veille. Tiens bon.</div>'; return; }
-
-  zone.innerHTML = liste.map(function(a){
-    let disponibles = agents.filter(ag => ag.statut === "DISPONIBLE");
-    if (a.lat) disponibles.sort((x,y) =>
-      distanceKm(a.lat,a.lon,x.lat||a.lat,x.lon||a.lon) - distanceKm(a.lat,a.lon,y.lat||a.lat,y.lon||a.lon));
-    let choixAgent = disponibles.length === 0
-      ? '<p style="margin-top:10px"><b>🚖 Aucun agent disponible à envoyer.</b></p>'
-      : '<select id="choix-' + a.id + '">' + disponibles.map(ag =>
-          '<option value="' + ag.matricule + '">' + ag.fonction + ' - ' + ag.matricule + ' - ' + ag.nom +
-          (a.lat && ag.lat ? ' - à ' + distanceKm(a.lat,a.lon,ag.lat,ag.lon) + ' km' : '') + '</option>').join("") +
-        '</select><button class="btn btn-envoyer" onclick="envoyerAgent(' + a.id + ')">🚖 ENVOYER CET AGENT SUR L\'ALERTE</button>';
-    let blocCarte = (a.lat && a.lon)
-      ? '<div class="mini-carte" id="mini-' + a.id + '"></div>' +
-        '<button class="btn btn-itineraire" onclick="window.open(\'https://www.google.com/maps/dir/?api=1&destination=' + a.lat + ',' + a.lon + '\')">🧭 ITINÉRAIRE - PARTIR EN INTERVENTION</button>'
-      : '<p>📍 Position : Non autorisée par le citoyen</p>';
-    return '<div class="alerte" style="border-left-color:' + (a.couleur || "#0B3D91") + '">' +
-      '<h3>' + (a.orientation || a.type || "📢 ALERTE") + '</h3>' +
-      '<span class="badge badge-abj">🪪 ' + (a.expediteur || "PN3C-ABJ-?") + '</span>' +
-      badgeStatut(a.statut) + badgeReseau(a.etatReseau) +
-      '<p><b>Message :</b> ' + a.texte + '</p>' +
-      '<p><b>Destination :</b> ' + (a.destination || ("CCO " + NOM_VILLE_PN3C)) + '</p>' +
-      '<p><b>Service spécifique :</b> ' + (a.serviceSpecifique || "-") + '</p>' +
-      '<p><b>Heure :</b> ' + a.heure + '</p>' +
-      (a.lat ? '<p><b>GPS :</b> ' + a.lat + ' , ' + a.lon + ' (' + (a.precision || "") + ')</p>' : '') +
-      (a.agentMatricule ? '<p><b>🚖 Agent envoyé :</b> ' + a.agentMatricule + ' - Étape : ' + (a.etapeAgent || "RECUE") + '</p>' : '') +
-      blocCarte + choixAgent +
-      '<button class="btn btn-prendre" onclick="changerStatut(' + a.id + ',\'EN_COURS\')">🟠 PRENDRE EN CHARGE</button>' +
-      '<button class="btn btn-cloturer" onclick="changerStatut(' + a.id + ',\'CLOTUREE\')">🟢 CLÔTURER</button></div>';
-  }).join("");
-
-  liste.forEach(function(a){
-    if (a.lat && a.lon) {
-      let p = [parseFloat(a.lat), parseFloat(a.lon)];
-      let mini = L.map("mini-" + a.id, { scrollWheelZoom:false }).setView(p, 16);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { attribution:"© OpenStreetMap" }).addTo(mini);
-      L.marker(p).addTo(mini).bindPopup("<b>" + (a.orientation || "ALERTE") + "</b><br>" + a.texte);
-      L.circle(p, { radius:100, color:a.couleur || "#FF0000" }).addTo(mini);
-      miniCartes.push(mini);
-    }
-  });
+  document.getElementById("liste").innerHTML=html||"<p style='text-align:center'>Aucune alerte pour le moment. Que Dieu veille. 🙏</p>";
 }
 
-function envoyerAgent(idAlerte){
-  let matricule = document.getElementById("choix-" + idAlerte).value;
-  let liste = getAlertes();
-  liste.forEach(a => { if (a.id === idAlerte) { a.agentMatricule = matricule; a.etapeAgent = "RECUE"; a.statut = "EN_COURS"; } });
-  setAlertes(liste);
-  let agents = getAgents().map(ag => { if (ag.matricule === matricule) ag.statut = "EN_INTERVENTION"; return ag; });
-  setAgents(agents); prevenir(); afficher();
-  alert("🚖 Mission envoyée à " + matricule + " ! L'agent la reçoit dans agent.html.");
+function envoyerAgent(id){
+  var sel=document.getElementById("sel-"+id);
+  if(!sel||!sel.value){alert("Aucun agent disponible");return;}
+  var liste=getAlertes(), agents=getAgents();
+  liste.forEach(function(a){ if(String(a.id)===String(id)){a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;} });
+  agents.forEach(function(ag){ if(ag.matricule===sel.value) ag.statut="EN_INTERVENTION"; });
+  setAlertes(liste); setAgents(agents); prevenir(); afficher();
 }
-function changerStatut(id, statut){
-  let liste = getAlertes();
-  liste.forEach(a => { if (a.id === id) a.statut = statut; });
+
+function prendre(id){
+  var liste=getAlertes();
+  liste.forEach(function(a){ if(String(a.id)===String(id)) a.statut="EN_COURS"; });
   setAlertes(liste); prevenir(); afficher();
 }
-try { new BroadcastChannel("pn3c_canal").onmessage = afficher; } catch(e){}
-window.addEventListener("storage", afficher);
-setInterval(afficher, 5000);
+
+function cloturer(id){
+  var liste=getAlertes(), agents=getAgents(), mat=null;
+  liste.forEach(function(a){ if(String(a.id)===String(id)){a.statut="TERMINEE";mat=a.agentMatricule;} });
+  agents.forEach(function(ag){ if(ag.matricule===mat) ag.statut="DISPONIBLE"; });
+  setAlertes(liste); setAgents(agents); prevenir(); afficher();
+}
+
+/* ===== LE CERVEAU DU DISPOSITIF - OPTION A : ENVOI IMMÉDIAT ===== */
+function cerveau(){
+  var liste=getAlertes(), agents=getAgents(), changement=false;
+  liste.forEach(function(a){
+    if(!a.agentMatricule && a.statut!=="TERMINEE" && a.statut!=="CLOTUREE"){
+      var libres=agents.filter(function(ag){return ag.statut==="DISPONIBLE"});
+      libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
+      if(libres.length>0){
+        a.agentMatricule=libres[0].matricule;
+        a.envoiAuto=true;
+        a.statut="EN_COURS";
+        libres[0].statut="EN_INTERVENTION";
+        changement=true;
+      }
+    }
+  });
+  if(changement){ setAlertes(liste); setAgents(agents); prevenir(); afficher(); }
+}
+cerveau();
+setInterval(cerveau,3000);
+
+try{ new BroadcastChannel("pn3c_canal").onmessage=function(){ afficher(); cerveau(); }; }catch(e){}
 afficher();
+setInterval(afficher,5000);
 </script>
 </body>
-   </html>
+</html>
