@@ -22,7 +22,9 @@ select,button{width:100%;padding:12px;margin-top:8px;border-radius:10px;border:n
 button{background:#f5c542;color:#111;font-weight:bold}
 .btn2{background:#22c55e;color:#fff}
 .btn3{background:#334155;color:#fff}
+.btnNet{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
 .auto{color:#22c55e;font-weight:bold}
+.outils{padding:0 12px}
 </style>
 </head>
 <body>
@@ -36,6 +38,10 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div class="stat"><b id="stAttente">0</b>En attente</div>
 <div class="stat"><b id="stCours">0</b>En cours</div>
 <div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
+</div>
+<div class="outils">
+<button class="btnNet" onclick="nettoyerTerminees()">🧹 Nettoyer les alertes terminées</button>
+<button class="btnNet" onclick="toutEffacer()">🗑️ Tout effacer (repartir à zéro pour les tests)</button>
 </div>
 <div id="liste"></div>
 
@@ -51,6 +57,29 @@ function distanceKm(lat1,lon1,lat2,lon2){
   var R=6371, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
   var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+/* ===== SPÉCIALISATION : LE POINT SACRÉ ===== */
+function serviceRequis(a){
+  var t=((a.type||"")+" "+(a.service||"")).toUpperCase();
+  if(/INCENDIE|FEU|ACCIDENT|NOYADE|EFFONDREMENT|POMPIER|POM/.test(t)) return "POM";
+  if(/AGRESSION|VOL|BRAQUAGE|VIOLENCE|POLICE|INTRUSION|POL/.test(t)) return "POL";
+  if(/MALAISE|MEDICAL|SANTE|BLESS|AMBULANCE|CARDIAQUE|SAMU|MED|SAM/.test(t)) return "MED";
+  return null;
+}
+function serviceAgent(ag){
+  var t=((ag.service||"")+" "+(ag.matricule||"")).toUpperCase();
+  if(t.indexOf("POM")>-1) return "POM";
+  if(t.indexOf("POL")>-1) return "POL";
+  if(t.indexOf("MED")>-1||t.indexOf("SAM")>-1||t.indexOf("AMB")>-1) return "MED";
+  return null;
+}
+function agentsPour(a,agents){
+  var requis=serviceRequis(a);
+  var libres=agents.filter(function(ag){return ag.statut==="DISPONIBLE"});
+  if(requis) libres=libres.filter(function(ag){return serviceAgent(ag)===requis});
+  libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
+  return libres;
 }
 
 var map=L.map("map").setView([5.3599,-4.0083],11);
@@ -69,7 +98,6 @@ function afficher(){
   document.getElementById("stAttente").textContent=liste.filter(function(a){return !a.agentMatricule&&a.statut!=="TERMINEE"}).length;
   document.getElementById("stCours").textContent=liste.filter(function(a){return a.statut==="EN_COURS"}).length;
   document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"}).length;
-
   marqueurs.forEach(function(m){map.removeLayer(m)}); marqueurs=[];
   var html="";
   liste.slice().reverse().forEach(function(a){
@@ -77,15 +105,15 @@ function afficher(){
       var m=L.marker([a.lat,a.lon]).addTo(map).bindPopup("<b>"+(a.type||"Alerte")+"</b><br>"+(a.orientation||""));
       marqueurs.push(m);
     }
-    var libres=agents.filter(function(ag){return ag.statut==="DISPONIBLE"});
-    libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
+    var libres=agentsPour(a,agents);
     var options=libres.map(function(ag){
       var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
       return '<option value="'+ag.matricule+'">'+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
     }).join("");
-
+    var requis=serviceRequis(a);
     html+='<div class="carte">'
       +'<b>🚨 '+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
+      +(requis?'🎯 Spécialiste requis : <b>'+requis+'</b><br>':'')
       +'📍 '+(a.orientation||"Position non précisée")+'<br>'
       +(a.description?'📝 '+a.description+'<br>':'')
       +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+'<br>':'⚠️ Aucun agent assigné<br>')
@@ -100,19 +128,17 @@ function afficher(){
 
 function envoyerAgent(id){
   var sel=document.getElementById("sel-"+id);
-  if(!sel||!sel.value){alert("Aucun agent disponible");return;}
+  if(!sel||!sel.value){alert("Aucun spécialiste disponible pour cette alerte");return;}
   var liste=getAlertes(), agents=getAgents();
   liste.forEach(function(a){ if(String(a.id)===String(id)){a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;} });
   agents.forEach(function(ag){ if(ag.matricule===sel.value) ag.statut="EN_INTERVENTION"; });
   setAlertes(liste); setAgents(agents); prevenir(); afficher();
 }
-
 function prendre(id){
   var liste=getAlertes();
   liste.forEach(function(a){ if(String(a.id)===String(id)) a.statut="EN_COURS"; });
   setAlertes(liste); prevenir(); afficher();
 }
-
 function cloturer(id){
   var liste=getAlertes(), agents=getAgents(), mat=null;
   liste.forEach(function(a){ if(String(a.id)===String(id)){a.statut="TERMINEE";mat=a.agentMatricule;} });
@@ -120,13 +146,25 @@ function cloturer(id){
   setAlertes(liste); setAgents(agents); prevenir(); afficher();
 }
 
-/* ===== LE CERVEAU DU DISPOSITIF - OPTION A : ENVOI IMMÉDIAT ===== */
+/* ===== NETTOYAGE ===== */
+function nettoyerTerminees(){
+  var liste=getAlertes().filter(function(a){return a.statut!=="TERMINEE"&&a.statut!=="CLOTUREE"});
+  setAlertes(liste); prevenir(); afficher();
+}
+function toutEffacer(){
+  if(!confirm("Tout effacer et repartir à zéro ?")) return;
+  setAlertes([]);
+  var agents=getAgents();
+  agents.forEach(function(ag){ag.statut="DISPONIBLE"});
+  setAgents(agents); prevenir(); afficher();
+}
+
+/* ===== LE CERVEAU - ENVOI IMMÉDIAT DU BON SPÉCIALISTE ===== */
 function cerveau(){
   var liste=getAlertes(), agents=getAgents(), changement=false;
   liste.forEach(function(a){
     if(!a.agentMatricule && a.statut!=="TERMINEE" && a.statut!=="CLOTUREE"){
-      var libres=agents.filter(function(ag){return ag.statut==="DISPONIBLE"});
-      libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
+      var libres=agentsPour(a,agents);
       if(libres.length>0){
         a.agentMatricule=libres[0].matricule;
         a.envoiAuto=true;
@@ -140,7 +178,6 @@ function cerveau(){
 }
 cerveau();
 setInterval(cerveau,3000);
-
 try{ new BroadcastChannel("pn3c_canal").onmessage=function(){ afficher(); cerveau(); }; }catch(e){}
 afficher();
 setInterval(afficher,5000);
