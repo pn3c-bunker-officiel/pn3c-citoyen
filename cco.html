@@ -15,7 +15,7 @@ header p{margin:4px 0 0;color:#cbd5e1}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
 .stat{background:#16233c;border-radius:12px;padding:14px;text-align:center}
 .stat b{font-size:26px;color:#f5c542;display:block}
-#liste{padding:12px}
+#liste,#rapports{padding:12px}
 .carte{background:#16233c;border-radius:12px;padding:14px;margin-bottom:12px}
 .badge{padding:3px 9px;border-radius:20px;font-size:12px;font-weight:bold}
 select,button{width:100%;padding:12px;margin-top:8px;border-radius:10px;border:none;font-size:15px}
@@ -40,26 +40,50 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
 </div>
 <div class="outils">
-<button class="btnNet" onclick="nettoyerTerminees()">🧹 Nettoyer les alertes terminées</button>
+<button class="btnNet" onclick="afficherRapports()">📊 Rapports 8h / journalier / hebdomadaire / mensuel</button>
+<button class="btnNet" onclick="genererRapport(true)">📝 Générer le rapport maintenant (test)</button>
 <button class="btnNet" onclick="toutEffacer()">🗑️ Tout effacer (repartir à zéro pour les tests)</button>
 </div>
+<div id="rapports"></div>
 <div id="liste"></div>
 
 <script>
-function getAlertes(){ try{return JSON.parse(localStorage.getItem("pn3c_alertes"))||[]}catch(e){return[]} }
-function setAlertes(v){ localStorage.setItem("pn3c_alertes",JSON.stringify(v)) }
+/* ===== MÉMOIRE : on lit TOUTES les clés d'alertes et on fusionne ===== */
+function clesAlertes(){
+  var cles=["pn3c_alertes"];
+  for(var i=0;i<localStorage.length;i++){
+    var k=localStorage.key(i);
+    if(k && k.toLowerCase().indexOf("alerte")>-1 && cles.indexOf(k)===-1) cles.push(k);
+  }
+  return cles;
+}
+function getAlertes(){
+  var fusion=[], vus={};
+  clesAlertes().forEach(function(k){
+    try{
+      var arr=JSON.parse(localStorage.getItem(k))||[];
+      if(Array.isArray(arr)) arr.forEach(function(a){
+        if(a && typeof a==="object"){
+          var id=String(a.id||JSON.stringify(a));
+          if(!vus[id]){vus[id]=1;fusion.push(a);}
+        }
+      });
+    }catch(e){}
+  });
+  return fusion;
+}
+function setAlertes(v){
+  clesAlertes().forEach(function(k){ localStorage.setItem(k,JSON.stringify(v)); });
+}
 function getAgents(){ try{return JSON.parse(localStorage.getItem("pn3c_agents"))||[]}catch(e){return[]} }
 function setAgents(v){ localStorage.setItem("pn3c_agents",JSON.stringify(v)) }
 function prevenir(){ try{new BroadcastChannel("pn3c_canal").postMessage("maj")}catch(e){} }
-
 function distanceKm(lat1,lon1,lat2,lon2){
   if(!lat1||!lon1||!lat2||!lon2) return 9999;
-  var R=6371, dLat=(lat2-lat1)*Math.PI/180, dLon=(lon2-lon1)*Math.PI/180;
+  var R=6371,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
   var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
-
-/* ===== SPÉCIALISATION : LE POINT SACRÉ ===== */
 function serviceRequis(a){
   var t=((a.type||"")+" "+(a.service||"")).toUpperCase();
   if(/INCENDIE|FEU|ACCIDENT|NOYADE|EFFONDREMENT|POMPIER|POM/.test(t)) return "POM";
@@ -81,106 +105,135 @@ function agentsPour(a,agents){
   libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
   return libres;
 }
-
 var map=L.map("map").setView([5.3599,-4.0083],11);
 L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
 var marqueurs=[];
-
 function badgeStatut(s){
-  if(s==="EN_COURS") return '<span class="badge" style="background:#f59e0b;color:#111">EN COURS</span>';
-  if(s==="TERMINEE"||s==="CLOTUREE") return '<span class="badge" style="background:#22c55e;color:#fff">TERMINÉE</span>';
+  s=(s||"").toUpperCase();
+  if(s.indexOf("COURS")>-1) return '<span class="badge" style="background:#f59e0b;color:#111">EN COURS</span>';
+  if(s.indexOf("TERMIN")>-1||s.indexOf("CLOTUR")>-1) return '<span class="badge" style="background:#22c55e;color:#fff">TERMINÉE</span>';
   return '<span class="badge" style="background:#ef4444;color:#fff">EN ATTENTE</span>';
 }
-
+function estTerminee(a){ var s=(a.statut||"").toUpperCase(); return s.indexOf("TERMIN")>-1||s.indexOf("CLOTUR")>-1; }
 function afficher(){
-  var liste=getAlertes(), agents=getAgents();
+  var liste=getAlertes(),agents=getAgents();
   document.getElementById("stTotal").textContent=liste.length;
-  document.getElementById("stAttente").textContent=liste.filter(function(a){return !a.agentMatricule&&a.statut!=="TERMINEE"}).length;
-  document.getElementById("stCours").textContent=liste.filter(function(a){return a.statut==="EN_COURS"}).length;
+  document.getElementById("stAttente").textContent=liste.filter(function(a){return !a.agentMatricule&&!estTerminee(a)}).length;
+  document.getElementById("stCours").textContent=liste.filter(function(a){return (a.statut||"").toUpperCase().indexOf("COURS")>-1}).length;
   document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"}).length;
-  marqueurs.forEach(function(m){map.removeLayer(m)}); marqueurs=[];
+  marqueurs.forEach(function(m){map.removeLayer(m)});marqueurs=[];
   var html="";
   liste.slice().reverse().forEach(function(a){
-    if(a.lat&&a.lon){
-      var m=L.marker([a.lat,a.lon]).addTo(map).bindPopup("<b>"+(a.type||"Alerte")+"</b><br>"+(a.orientation||""));
-      marqueurs.push(m);
-    }
+    if(a.lat&&a.lon){var m=L.marker([a.lat,a.lon]).addTo(map).bindPopup("<b>"+(a.type||"Alerte")+"</b>");marqueurs.push(m);}
     var libres=agentsPour(a,agents);
     var options=libres.map(function(ag){
       var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
       return '<option value="'+ag.matricule+'">'+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
     }).join("");
     var requis=serviceRequis(a);
-    html+='<div class="carte">'
-      +'<b>🚨 '+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
+    html+='<div class="carte"><b>🚨 '+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
       +(requis?'🎯 Spécialiste requis : <b>'+requis+'</b><br>':'')
-      +'📍 '+(a.orientation||"Position non précisée")+'<br>'
+      +'📍 '+(a.orientation||a.adresse||a.lieu||"Position non précisée")+'<br>'
       +(a.description?'📝 '+a.description+'<br>':'')
       +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+'<br>':'⚠️ Aucun agent assigné<br>')
       +'<select id="sel-'+a.id+'">'+options+'</select>'
       +'<button onclick="envoyerAgent(\''+a.id+'\')">Envoyer l\'agent choisi</button>'
       +'<button class="btn2" onclick="prendre(\''+a.id+'\')">Prendre en charge</button>'
-      +'<button class="btn3" onclick="cloturer(\''+a.id+'\')">Clôturer</button>'
-      +'</div>';
+      +'<button class="btn3" onclick="cloturer(\''+a.id+'\')">Clôturer</button></div>';
   });
   document.getElementById("liste").innerHTML=html||"<p style='text-align:center'>Aucune alerte pour le moment. Que Dieu veille. 🙏</p>";
 }
-
 function envoyerAgent(id){
   var sel=document.getElementById("sel-"+id);
   if(!sel||!sel.value){alert("Aucun spécialiste disponible pour cette alerte");return;}
-  var liste=getAlertes(), agents=getAgents();
-  liste.forEach(function(a){ if(String(a.id)===String(id)){a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;} });
-  agents.forEach(function(ag){ if(ag.matricule===sel.value) ag.statut="EN_INTERVENTION"; });
-  setAlertes(liste); setAgents(agents); prevenir(); afficher();
+  var liste=getAlertes(),agents=getAgents();
+  liste.forEach(function(a){if(String(a.id)===String(id)){a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;}});
+  agents.forEach(function(ag){if(ag.matricule===sel.value)ag.statut="EN_INTERVENTION";});
+  setAlertes(liste);setAgents(agents);prevenir();afficher();
 }
 function prendre(id){
   var liste=getAlertes();
-  liste.forEach(function(a){ if(String(a.id)===String(id)) a.statut="EN_COURS"; });
-  setAlertes(liste); prevenir(); afficher();
+  liste.forEach(function(a){if(String(a.id)===String(id))a.statut="EN_COURS";});
+  setAlertes(liste);prevenir();afficher();
 }
 function cloturer(id){
-  var liste=getAlertes(), agents=getAgents(), mat=null;
-  liste.forEach(function(a){ if(String(a.id)===String(id)){a.statut="TERMINEE";mat=a.agentMatricule;} });
-  agents.forEach(function(ag){ if(ag.matricule===mat) ag.statut="DISPONIBLE"; });
-  setAlertes(liste); setAgents(agents); prevenir(); afficher();
-}
-
-/* ===== NETTOYAGE ===== */
-function nettoyerTerminees(){
-  var liste=getAlertes().filter(function(a){return a.statut!=="TERMINEE"&&a.statut!=="CLOTUREE"});
-  setAlertes(liste); prevenir(); afficher();
+  var liste=getAlertes(),agents=getAgents(),mat=null;
+  liste.forEach(function(a){if(String(a.id)===String(id)){a.statut="TERMINEE";mat=a.agentMatricule;}});
+  agents.forEach(function(ag){if(ag.matricule===mat)ag.statut="DISPONIBLE";});
+  setAlertes(liste);setAgents(agents);prevenir();afficher();
 }
 function toutEffacer(){
-  if(!confirm("Tout effacer et repartir à zéro ?")) return;
+  if(!confirm("Tout effacer et repartir à zéro ?"))return;
   setAlertes([]);
-  var agents=getAgents();
-  agents.forEach(function(ag){ag.statut="DISPONIBLE"});
-  setAgents(agents); prevenir(); afficher();
+  var agents=getAgents();agents.forEach(function(ag){ag.statut="DISPONIBLE"});
+  setAgents(agents);prevenir();afficher();
 }
-
-/* ===== LE CERVEAU - ENVOI IMMÉDIAT DU BON SPÉCIALISTE ===== */
+/* ===== RAPPORTS 8H + NETTOYAGE AUTOMATIQUE + CUMULS ===== */
+function getArchive(){try{return JSON.parse(localStorage.getItem("pn3c_archive"))||[]}catch(e){return[]}}
+function getRapports(){try{return JSON.parse(localStorage.getItem("pn3c_rapports"))||[]}catch(e){return[]}}
+function genererRapport(manuel){
+  var liste=getAlertes();
+  var terminees=liste.filter(estTerminee);
+  var archive=getArchive();
+  terminees.forEach(function(a){a.dateArchivage=Date.now();archive.push(a);});
+  localStorage.setItem("pn3c_archive",JSON.stringify(archive));
+  setAlertes(liste.filter(function(a){return !estTerminee(a)}));
+  var parService={POM:0,POL:0,MED:0,AUTRE:0};
+  terminees.forEach(function(a){parService[serviceRequis(a)||"AUTRE"]++;});
+  var rapports=getRapports();
+  rapports.push({date:Date.now(),total:liste.length,terminees:terminees.length,
+    enAttente:liste.filter(function(a){return !a.agentMatricule&&!estTerminee(a)}).length,
+    parService:parService});
+  localStorage.setItem("pn3c_rapports",JSON.stringify(rapports));
+  localStorage.setItem("pn3c_dernier_rapport",String(Date.now()));
+  prevenir();afficher();afficherRapports();
+  if(manuel)alert("Rapport généré. Alertes terminées archivées et écran nettoyé automatiquement.");
+}
+function verifierRapportAuto(){
+  var dernier=parseInt(localStorage.getItem("pn3c_dernier_rapport")||"0");
+  if(!dernier){localStorage.setItem("pn3c_dernier_rapport",String(Date.now()));return;}
+  if(Date.now()-dernier>=8*60*60*1000)genererRapport(false);
+}
+function cumul(depuis){
+  var arch=getArchive().filter(function(a){return (a.dateArchivage||0)>=depuis});
+  var parService={POM:0,POL:0,MED:0,AUTRE:0};
+  arch.forEach(function(a){parService[serviceRequis(a)||"AUTRE"]++;});
+  return {total:arch.length,parService:parService};
+}
+function afficherRapports(){
+  var now=Date.now(),jour=24*60*60*1000;
+  var cj=cumul(now-jour),ch=cumul(now-7*jour),cm=cumul(now-30*jour);
+  var rapports=getRapports().slice().reverse();
+  var html='<div class="carte"><b>📊 CUMULS (alertes terminées archivées)</b><br>'
+    +'Journalier : <b>'+cj.total+'</b> (POM '+cj.parService.POM+' / POL '+cj.parService.POL+' / MED '+cj.parService.MED+')<br>'
+    +'Hebdomadaire : <b>'+ch.total+'</b> (POM '+ch.parService.POM+' / POL '+ch.parService.POL+' / MED '+ch.parService.MED+')<br>'
+    +'Mensuel : <b>'+cm.total+'</b> (POM '+cm.parService.POM+' / POL '+cm.parService.POL+' / MED '+cm.parService.MED+')</div>';
+  rapports.forEach(function(r){
+    html+='<div class="carte">📝 Rapport du '+new Date(r.date).toLocaleString("fr-FR")+'<br>'
+      +'Total : '+r.total+' | Terminées : '+r.terminees+' | En attente : '+r.enAttente+'<br>'
+      +'POM '+r.parService.POM+' / POL '+r.parService.POL+' / MED '+r.parService.MED+'</div>';
+  });
+  document.getElementById("rapports").innerHTML=html;
+}
+/* ===== LE CERVEAU ===== */
 function cerveau(){
-  var liste=getAlertes(), agents=getAgents(), changement=false;
+  var liste=getAlertes(),agents=getAgents(),changement=false;
   liste.forEach(function(a){
-    if(!a.agentMatricule && a.statut!=="TERMINEE" && a.statut!=="CLOTUREE"){
+    if(!a.agentMatricule&&!estTerminee(a)){
       var libres=agentsPour(a,agents);
       if(libres.length>0){
-        a.agentMatricule=libres[0].matricule;
-        a.envoiAuto=true;
-        a.statut="EN_COURS";
-        libres[0].statut="EN_INTERVENTION";
-        changement=true;
+        a.agentMatricule=libres[0].matricule;a.envoiAuto=true;a.statut="EN_COURS";
+        libres[0].statut="EN_INTERVENTION";changement=true;
       }
     }
   });
-  if(changement){ setAlertes(liste); setAgents(agents); prevenir(); afficher(); }
+  if(changement){setAlertes(liste);setAgents(agents);prevenir();afficher();}
 }
-cerveau();
-setInterval(cerveau,3000);
-try{ new BroadcastChannel("pn3c_canal").onmessage=function(){ afficher(); cerveau(); }; }catch(e){}
-afficher();
-setInterval(afficher,5000);
+verifierRapportAuto();
+setInterval(verifierRapportAuto,60000);
+cerveau();setInterval(cerveau,3000);
+try{new BroadcastChannel("pn3c_canal").onmessage=function(){afficher();cerveau();};}catch(e){}
+afficher();setInterval(afficher,5000);
 </script>
 </body>
 </html>
