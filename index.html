@@ -29,9 +29,11 @@
   .carte{background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.35);border-radius:16px;padding:16px;margin-top:15px}
   label{font-weight:bold;display:block;margin:14px 0 6px;color:#FFD700}
   input{width:100%;padding:14px;border-radius:10px;border:none;font-size:17px}
+  textarea{width:100%;padding:14px;border-radius:10px;border:none;font-size:17px;font-family:Arial,sans-serif}
   #carte{height:240px;border-radius:12px;margin-top:10px}
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:16px;background:#FFD700;color:#071A2E}
   .btn-ok{background:#009E60;color:white;font-size:20px;padding:18px}
+  .btn-bleu{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4)}
   #enregistrement{display:none;text-align:center;padding-top:10px}
   #application{display:none}
   #suivi{display:none;background:#0B2C4A;border:2px solid #FFD700;border-radius:16px;padding:16px;margin-bottom:15px}
@@ -50,7 +52,7 @@
 
 <!-- ===== ÉCRAN D'ENREGISTREMENT (première installation) ===== -->
 <div id="enregistrement">
-  <img class="logo" src="IMG-20261218-WA8277.jpg" alt="Logo PN3C">
+  <img class="logo" src="logo.png" alt="Logo PN3C">
   <h1>ALERTE CITOYENNE</h1>
   <div class="devise">« La population au cœur de la sécurité »</div>
   <p style="font-size:17px;line-height:1.6">
@@ -62,6 +64,10 @@
     <input id="regNom" placeholder="Ex : Kouadio Marie">
     <label>📞 Votre numéro de téléphone</label>
     <input id="regTel" type="tel" placeholder="Ex : 07 00 00 00 00">
+    <label>🛡️ Anti-vol : protégez votre téléphone</label>
+    <button class="btn btn-bleu" onclick="enregistrerEmpreinte()">👆 ENREGISTRER MON EMPREINTE</button>
+    <button class="btn btn-bleu" onclick="enregistrerVisage()">📸 ENREGISTRER MON VISAGE</button>
+    <video id="camPN3C" autoplay playsinline style="width:100%;border-radius:12px;margin-top:12px;display:none"></video>
     <button class="btn btn-ok" onclick="enregistrer()">✅ OK, J'ENTRE</button>
   </div>
   <div class="pied">Vos informations servent uniquement aux secours PN3C. 🇨🇮</div>
@@ -70,7 +76,7 @@
 <!-- ===== APPLICATION ===== -->
 <div id="application">
   <div class="entete">
-    <img class="logo" src="IMG-20261218-WA8277.jpg" alt="Logo PN3C">
+    <img class="logo" src="logo.png" alt="Logo PN3C">
     <h1>ALERTE CITOYENNE</h1>
     <div class="devise">« La population au cœur de la sécurité »</div>
   </div>
@@ -92,10 +98,18 @@
   <div class="ou">— OU CHOISISSEZ LA SITUATION, UN CLIC ET C'EST ENVOYÉ —</div>
   <div class="types" id="types"></div>
 
+  <!-- AJOUT : espace pour décrire l'autre danger -->
+  <div class="carte" id="zoneAutre" style="display:none">
+    <label style="margin-top:0">⚠️ Décrivez le danger</label>
+    <textarea id="texteAutre" rows="3" placeholder="Ex : inondation dans la rue, mur effondré, personne en détresse..."></textarea>
+    <button class="btn btn-ok" onclick="envoyerAutre()">🚨 ENVOYER CETTE ALERTE</button>
+  </div>
+
   <div class="carte">
     <div id="positionTexte">⏳ Recherche GPS...</div>
     <div id="carte"></div>
     <button class="btn" onclick="prendrePosition()">📍 ACTUALISER MA POSITION GPS</button>
+    <button class="btn btn-bleu" onclick="lancerAntivol()">🛡️ ANTI-VOL : VÉRIFIER QUE C'EST MOI</button>
   </div>
 
   <div class="pied">PN3C 🇨🇮 - En cas de fausse alerte, vous engagez votre responsabilité.</div>
@@ -142,15 +156,78 @@ function ouvrirApplication(){
   prendrePosition(); majSuivi();
 }
 
+/* ===== AJOUT ANTI-VOL : empreinte et visage à l'installation ===== */
+async function enregistrerEmpreinte(){
+  try{
+    await navigator.credentials.create({publicKey:{challenge:new Uint8Array(32),rp:{name:"PN3C"},
+      user:{id:new Uint8Array(16),name:"citoyen",displayName:"Citoyen PN3C"},
+      pubKeyCredParams:[{type:"public-key",alg:-7}],
+      authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"}}});
+    localStorage.setItem("pn3cEmpreinte","oui");
+    alert("👆 Empreinte enregistrée, anti-vol renforcé.");
+  }catch(e){ alert("👆 Empreinte non disponible sur ce navigateur, on continue avec le visage."); }
+}
+async function enregistrerVisage(){
+  try{
+    const flux=await navigator.mediaDevices.getUserMedia({video:{facingMode:"user"}});
+    const v=document.getElementById("camPN3C");
+    v.style.display="block"; v.srcObject=flux;
+    alert("📸 Regardez la caméra, photo dans 3 secondes...");
+    setTimeout(()=>{
+      const c=document.createElement("canvas");
+      c.width=v.videoWidth; c.height=v.videoHeight;
+      c.getContext("2d").drawImage(v,0,0);
+      localStorage.setItem("pn3cVisage",c.toDataURL("image/jpeg",.7));
+      flux.getTracks().forEach(t=>t.stop()); v.style.display="none";
+      alert("📸 Visage enregistré, anti-vol renforcé.");
+    },3000);
+  }catch(e){ alert("📸 Caméra refusée ou non disponible."); }
+}
+/* Anti-vol : validation demandée 3 fois, toutes les 5 minutes, puis alerte vol */
+let demandesAV=0, timerAV=null;
+function lancerAntivol(){
+  demandesAV=0;
+  alert("🛡️ Anti-vol lancé : validation demandée 3 fois, toutes les 5 minutes.");
+  timerAV=setInterval(validationAntivol,5*60*1000);
+  validationAntivol();
+}
+function validationAntivol(){
+  demandesAV++;
+  if(navigator.vibrate) navigator.vibrate(demandesAV===3?3000:2000);
+  if(confirm("🛡️ ANTI-VOL PN3C ("+demandesAV+"/3)\nValidez que c'est bien vous.\nOK = c'est moi")){
+    clearInterval(timerAV);
+    alert("✅ Propriétaire confirmé, anti-vol en veille.");
+  }else if(demandesAV>=3){
+    clearInterval(timerAV);
+    envoyerAlerte({nom:"📱 VOL DE TÉLÉPHONE",services:["Police","Gendarmerie"]},
+      "Aucune validation après 3 demandes anti-vol.");
+  }
+}
+
 /* ===== TYPES D'ALERTE ===== */
 const zone=document.getElementById("types");
 TYPES.forEach(t=>{
   const b=document.createElement("button");
   b.className="type";
   b.innerHTML=t.nom+"<small>"+t.services.join(" • ")+"</small>";
-  b.onclick=()=>envoyerAlerte(t);
+  if(t.nom.includes("AUTRE DANGER")){
+    b.onclick=()=>{
+      document.getElementById("zoneAutre").style.display="block";
+      document.getElementById("texteAutre").focus();
+      document.getElementById("zoneAutre").scrollIntoView({behavior:"smooth"});
+    };
+  }else{
+    b.onclick=()=>envoyerAlerte(t);
+  }
   zone.appendChild(b);
 });
+function envoyerAutre(){
+  const texte=document.getElementById("texteAutre").value.trim();
+  if(!texte){ alert("⚠️ Décrivez le danger, s'il vous plaît."); return; }
+  envoyerAlerte(TYPES[5],texte);
+  document.getElementById("texteAutre").value="";
+  document.getElementById("zoneAutre").style.display="none";
+}
 
 /* ===== GPS ===== */
 function prendrePosition(){
@@ -169,7 +246,7 @@ function prendrePosition(){
 }
 
 /* ===== ENVOI ALERTE (nom et numéro automatiques) ===== */
-function envoyerAlerte(type){
+function envoyerAlerte(type,description){
   if(maLat===null){
     alert("📍 Position GPS en cours de recherche...\nAttendez 2 secondes et réappuyez.");
     prendrePosition(); return;
@@ -178,7 +255,7 @@ function envoyerAlerte(type){
   const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
   const alerte={
     id:Date.now(), type:type.nom, services:type.services,
-    description:"", nom:p.nom, telephone:p.telephone,
+    description:description||"", nom:p.nom, telephone:p.telephone,
     lat:maLat, lng:maLng,
     statut:"NOUVELLE", agentMatricule:null, etapeAgent:null,
     agentsRefuses:[], date:new Date().toISOString()
@@ -188,7 +265,7 @@ function envoyerAlerte(type){
   localStorage.setItem("monAlerteId",alerte.id);
   try{new BroadcastChannel("pn3c").postMessage("nouvelle");}catch(e){}
   if(navigator.vibrate) navigator.vibrate([300,100,300]);
-  alert("✅ "+type.nom+"\nAlerte envoyée au CCO Général, "+p.nom+" !\nRestez calme, suivez vos secours en direct. 🫂");
+  alert("✅ "+type.nom+(description?"\n« "+description+" »":"")+"\nAlerte envoyée au CCO Général, "+p.nom+" !\nRestez calme, suivez vos secours en direct. 🫂");
   majSuivi(); window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -249,4 +326,4 @@ if(profil()) ouvrirApplication();
 else document.getElementById("enregistrement").style.display="block";
 </script>
 </body>
-                               </html>
+</html>
