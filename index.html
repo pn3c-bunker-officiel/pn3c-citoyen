@@ -6,6 +6,8 @@
 <title>PN3C - Alerte Citoyenne</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
   *{box-sizing:border-box}
   body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;min-height:100vh}
@@ -116,6 +118,33 @@
 </div>
 
 <script>
+/* ===== AJOUT BASE CENTRALE : branchement Firebase ===== */
+let basePN3C=null;
+try{
+  firebase.initializeApp({
+    apiKey:"AIzaSyDEToG-QRRLbrGgEa6Jr3Do-JNe8IQ7mX0",
+    authDomain:"pn3c-9f813.firebaseapp.com",
+    databaseURL:"https://pn3c-9f813-default-rtdb.europe-west1.firebasedatabase.app",
+    projectId:"pn3c-9f813",
+    storageBucket:"pn3c-9f813.firebasestorage.app",
+    messagingSenderId:"812667405574",
+    appId:"1:812667405574:web:6d5acf8217ecf413604a87"
+  });
+  basePN3C=firebase.database();
+}catch(e){ basePN3C=null; }
+/* Écouter mon alerte dans la base : le suivi se met à jour en direct */
+function ecouterMonAlerte(cle){
+  if(!basePN3C||!cle) return;
+  basePN3C.ref("alertes/"+cle).on("value",snap=>{
+    const a=snap.val(); if(!a) return;
+    const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
+    const i=alertes.findIndex(x=>x.id===a.id);
+    if(i>=0) alertes[i]=a; else alertes.push(a);
+    localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
+    majSuivi();
+  });
+}
+
 const SOS={nom:"🆘 SOS VITAL",services:["Pompiers","Police","SAMU","Gendarmerie"]};
 const TYPES=[
  {nom:"🚗 ACCIDENT",services:["Pompiers","Police"]},
@@ -154,6 +183,7 @@ function ouvrirApplication(){
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(carte);
   }
   prendrePosition(); majSuivi();
+  ecouterMonAlerte(localStorage.getItem("monAlerteCle"));
 }
 
 /* ===== AJOUT ANTI-VOL : empreinte et visage à l'installation ===== */
@@ -263,6 +293,12 @@ function envoyerAlerte(type,description){
   alertes.push(alerte);
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
   localStorage.setItem("monAlerteId",alerte.id);
+  /* AJOUT : envoi vers la base centrale, l'alerte voyage */
+  if(basePN3C){
+    const ref=basePN3C.ref("alertes").push(alerte);
+    localStorage.setItem("monAlerteCle",ref.key);
+    ecouterMonAlerte(ref.key);
+  }
   try{new BroadcastChannel("pn3c").postMessage("nouvelle");}catch(e){}
   if(navigator.vibrate) navigator.vibrate([300,100,300]);
   alert("✅ "+type.nom+(description?"\n« "+description+" »":"")+"\nAlerte envoyée au CCO Général, "+p.nom+" !\nRestez calme, suivez vos secours en direct. 🫂");
