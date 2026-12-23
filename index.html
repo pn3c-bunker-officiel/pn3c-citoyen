@@ -14,6 +14,7 @@
   body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;min-height:100vh}
   .entete{text-align:center}
   .logo{width:200px;max-width:78%;border-radius:18px}
+  .pn3c{color:#FFD700;font-size:34px;font-weight:bold;letter-spacing:10px;margin:6px 0 0;text-shadow:0 0 18px rgba(255,215,0,.55)}
   h1{color:#FFD700;margin:8px 0 4px;font-size:26px;letter-spacing:2px}
   .devise{color:#BFD9EA;font-style:italic;font-size:14px;margin-bottom:14px}
   #bonjour{text-align:center;font-size:17px;margin-bottom:12px}
@@ -56,6 +57,7 @@
 <!-- ===== ÉCRAN D'ENREGISTREMENT (première installation) ===== -->
 <div id="enregistrement">
   <img class="logo" src="logo.png" alt="Logo PN3C">
+  <div class="pn3c">🛡️ PN3C</div>
   <h1>ALERTE CITOYENNE</h1>
   <div class="devise">« La population au cœur de la sécurité »</div>
   <p style="font-size:17px;line-height:1.6">
@@ -80,6 +82,7 @@
 <div id="application">
   <div class="entete">
     <img class="logo" src="logo.png" alt="Logo PN3C">
+    <div class="pn3c">🛡️ PN3C</div>
     <h1>ALERTE CITOYENNE</h1>
     <div class="devise">« La population au cœur de la sécurité »</div>
   </div>
@@ -135,14 +138,17 @@ try{
   firebase.auth().signInAnonymously().catch(function(e){});
 }catch(e){ basePN3C=null; }
 /* Écouter mon alerte dans la base : le suivi se met à jour en direct */
+let cleEcoutee=null;
 function ecouterMonAlerte(cle){
-  if(!basePN3C||!cle) return;
+  if(!basePN3C||!cle||cle===cleEcoutee) return;
+  cleEcoutee=cle;
   basePN3C.ref("alertes/"+cle).on("value",snap=>{
     const a=snap.val(); if(!a) return;
     const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
     const i=alertes.findIndex(x=>x.id===a.id);
     if(i>=0) alertes[i]=a; else alertes.push(a);
     localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
+    localStorage.setItem("monAlerteId",a.id);
     majSuivi();
   });
 }
@@ -277,11 +283,17 @@ function prendrePosition(){
 }
 
 /* ===== ENVOI ALERTE ===== */
-function envoyerAlerte(type,description){
+async function envoyerAlerte(type,description){
   if(maLat===null){
     alert("📍 Position GPS en cours de recherche...\nAttendez 2 secondes et réappuyez.");
     prendrePosition(); return;
   }
+  /* Attendre le badge anonyme : sans lui, le suivi en direct serait refusé */
+  let uid=null;
+  try{
+    if(!firebase.auth().currentUser) await firebase.auth().signInAnonymously();
+    uid=firebase.auth().currentUser.uid;
+  }catch(e){}
   const p=profil();
   const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
   const alerte={
@@ -289,12 +301,13 @@ function envoyerAlerte(type,description){
     description:description||"", nom:p.nom, telephone:p.telephone,
     lat:maLat, lng:maLng,
     statut:"NOUVELLE", agentMatricule:null, etapeAgent:null,
-    proprietaireUid:(firebase.auth().currentUser?firebase.auth().currentUser.uid:null),
+    proprietaireUid:uid,
     agentsRefuses:[], date:new Date().toISOString()
   };
   alertes.push(alerte);
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
   localStorage.setItem("monAlerteId",alerte.id);
+  dernierRang=-1;
   if(basePN3C){
     const ref=basePN3C.ref("alertes").push(alerte);
     localStorage.setItem("monAlerteCle",ref.key);
@@ -308,11 +321,11 @@ function envoyerAlerte(type,description){
 
 /* ===== SUIVI EN DIRECT ===== */
 const ETAPES=[
- {icone:"✅",texte:"Reçue"},{icone:"🛡️",texte:"Agent"},
+ {icone:"✅",texte:"Reçue"},{icone:"🛡️",texte:"Prise en charge"},
  {icone:"🚓",texte:"En route"},{icone:"📍",texte:"Arrivé"},
  {icone:"🟢",texte:"Terminé"}
 ];
-let suiviMap=null,suiviAgentMarker=null,suiviLigne=null;
+let suiviMap=null,suiviAgentMarker=null,suiviLigne=null,dernierRang=-1;
 function distanceKm(a,b,c,d){
   const R=6371,dLat=(c-a)*Math.PI/180,dLon=(d-b)*Math.PI/180;
   const x=Math.sin(dLat/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;
@@ -325,18 +338,23 @@ function majSuivi(){
   document.getElementById("suivi").style.display="block";
   const ag=(JSON.parse(localStorage.getItem("agentsPN3C")||"[]")).find(x=>x.matricule===a.agentMatricule);
   const photo=(ag&&ag.photo)?'<img class="photoAgent" src="'+ag.photo+'">':"";
+  const nomAgent=ag?ag.nom:(a.agentMatricule?"l'agent "+a.agentMatricule:null);
+  /* Le voyant comprend maintenant tous les mots du CCO */
   let rang=0;
-  if(a.etapeAgent==="ACCEPTEE") rang=1;
+  if(a.etapeAgent==="PRISE_EN_CHARGE"||a.etapeAgent==="ACCEPTEE"||a.statut==="EN_COURS"||a.prisEnChargePar) rang=1;
   if(a.etapeAgent==="EN_ROUTE") rang=2;
   if(a.etapeAgent==="SUR_PLACE") rang=3;
-  if(a.etapeAgent==="TERMINEE"||a.statut==="CLOTUREE") rang=4;
+  if(a.etapeAgent==="TERMINEE"||a.statut==="TERMINEE"||a.statut==="CLOTUREE") rang=4;
+  if(rang>dernierRang&&dernierRang>=0&&navigator.vibrate) navigator.vibrate([200,100,200]);
+  dernierRang=rang;
   document.getElementById("etapes").innerHTML=ETAPES.map((e,i)=>
     '<div class="etape'+(i<=rang?" faite":"")+'"><div class="rond">'+e.icone+'</div>'+e.texte+'</div>').join("");
   let msg="✅ <b>Votre alerte "+a.type+" est reçue.</b><br>Le CCO Général supervise, les secours sont recherchés.<br>Restez calme, vous n'êtes pas seul. 🫂";
   if(a.etapeAgent==="PROPOSEE") msg="🔎 <b>Un agent proche est contacté...</b><br>Quelques secondes, on vous confirme son nom.";
-  if(a.etapeAgent==="ACCEPTEE"&&ag) msg=photo+"✅ <b>"+ag.nom+"</b><br>"+ag.fonction+" - "+ag.matricule+"<br>a accepté votre mission, il se prépare à partir vers vous.";
-  if(a.etapeAgent==="EN_ROUTE"&&ag) msg=photo+"🚓 <b>"+ag.nom+" est en route !</b><br>Suivez-le sur la carte, il vient vers vous.";
-  if(a.etapeAgent==="SUR_PLACE"&&ag) msg=photo+"📍 <b>"+ag.nom+" est arrivé sur place.</b><br>Signalez-vous à lui, les secours sont là. 🙏";
+  if(rang===1&&a.etapeAgent==="PRISE_EN_CHARGE") msg="🛡️ <b>Le CCO a pris votre alerte en charge.</b><br>Un opérateur s'occupe de vous personnellement et envoie les secours.<br>Restez joignable, ils arrivent. 🙏";
+  if(rang===1&&a.etapeAgent==="ACCEPTEE") msg=photo+"✅ <b>"+(nomAgent||"Un agent")+"</b>"+(ag?"<br>"+ag.fonction+" - "+ag.matricule:"")+"<br>a accepté votre mission, il se prépare à partir vers vous.";
+  if(rang===2) msg=photo+"🚓 <b>"+(nomAgent||"Les secours")+" en route !</b><br>Suivez la progression, ils viennent vers vous.";
+  if(rang===3) msg=photo+"📍 <b>"+(nomAgent||"Les secours")+" arrivé sur place.</b><br>Signalez-vous, les secours sont là. 🙏";
   if(rang===4) msg="🟢 <b>Mission terminée.</b><br>Merci pour votre confiance.<br>PN3C, la population au cœur de la sécurité. 🇨🇮";
   document.getElementById("suiviMessage").innerHTML=msg;
   if(!suiviMap){
@@ -344,15 +362,16 @@ function majSuivi(){
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(suiviMap);
     L.marker([a.lat,a.lng]).addTo(suiviMap).bindPopup("📍 Vous êtes ici");
   }
-  if(ag&&ag.lat&&ag.lng){
-    if(!suiviAgentMarker) suiviAgentMarker=L.marker([ag.lat,ag.lng]).addTo(suiviMap);
-    suiviAgentMarker.setLatLng([ag.lat,ag.lng]).bindPopup("🛡️ "+ag.nom+" - "+ag.fonction);
+  const agentLat=a.agentLat||(ag&&ag.lat), agentLng=a.agentLng||(ag&&ag.lng);
+  if(agentLat&&agentLng){
+    if(!suiviAgentMarker) suiviAgentMarker=L.marker([agentLat,agentLng]).addTo(suiviMap);
+    suiviAgentMarker.setLatLng([agentLat,agentLng]).bindPopup("🛡️ "+(nomAgent||"Secours en route"));
     if(suiviLigne) suiviMap.removeLayer(suiviLigne);
-    suiviLigne=L.polyline([[ag.lat,ag.lng],[a.lat,a.lng]],{color:"#FFD700",weight:5}).addTo(suiviMap);
-    const d=distanceKm(ag.lat,ag.lng,a.lat,a.lng);
+    suiviLigne=L.polyline([[agentLat,agentLng],[a.lat,a.lng]],{color:"#FFD700",weight:5}).addTo(suiviMap);
+    const d=distanceKm(agentLat,agentLng,a.lat,a.lng);
     document.getElementById("suiviDistance").innerHTML=
       "📏 "+d.toFixed(1)+" km &nbsp;•&nbsp; ⏱️ Arrivée estimée : environ "+Math.max(1,Math.round(d/30*60))+" min";
-    suiviMap.fitBounds([[ag.lat,ag.lng],[a.lat,a.lng]],{padding:[40,40]});
+    suiviMap.fitBounds([[agentLat,agentLng],[a.lat,a.lng]],{padding:[40,40]});
   }
 }
 setInterval(majSuivi,3000);
