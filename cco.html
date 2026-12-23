@@ -15,6 +15,7 @@ header{padding:16px;text-align:center;background:#101a2e}
 header h1{margin:0;color:#f5c542;font-size:22px}
 header p{margin:4px 0 0;color:#cbd5e1}
 #map{height:320px}
+.miniMap{height:180px;border-radius:10px;margin-top:8px;z-index:0}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
 .stat{background:#16233c;border-radius:12px;padding:14px;text-align:center}
 .stat b{font-size:26px;color:#f5c542;display:block}
@@ -118,7 +119,9 @@ function syncVersBase(liste){
         statut:a.statut||"NOUVELLE",
         agentMatricule:a.agentMatricule||null,
         envoiAuto:!!a.envoiAuto,
-        etapeAgent:a.etapeAgent||null
+        etapeAgent:a.etapeAgent||null,
+        prisEnChargePar:a.prisEnChargePar||null,
+        datePriseEnCharge:a.datePriseEnCharge||null
       });
     }
   });
@@ -137,7 +140,8 @@ function ecouterBase(){
       }
     });
     var locales=getAlertes(), fusion=[], vus={};
-    venues.concat(locales).forEach(function(a){
+    /* La décision fraîche de l'opérateur gagne contre l'ancienne version */
+    locales.concat(venues).forEach(function(a){
       var id=String(a.id||JSON.stringify(a));
       if(!vus[id]){vus[id]=1;fusion.push(a);}
     });
@@ -221,8 +225,9 @@ function afficher(){
   document.getElementById("stCours").textContent=liste.filter(function(a){return (a.statut||"").toUpperCase().indexOf("COURS")>-1}).length;
   document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"}).length;
   marqueurs.forEach(function(m){map.removeLayer(m)});marqueurs=[];
-  var html="";
+  var html="", positions=[];
   liste.slice().reverse().forEach(function(a){
+    if(a.lat&&a.lon) positions.push(a);
     if(a.lat&&a.lon){var m=L.marker([a.lat,a.lon]).addTo(map).bindPopup("<b>"+(a.type||"Alerte")+"</b>");marqueurs.push(m);}
     var libres=agentsPour(a,agents);
     var options=libres.map(function(ag){
@@ -234,6 +239,8 @@ function afficher(){
       +(requis?'🎯 Spécialiste requis : <b>'+requis+'</b><br>':'')
       +(a.nom?'👤 '+a.nom+(a.telephone?' - 📞 '+a.telephone:'')+'<br>':'')
       +'📍 '+(a.orientation||a.adresse||a.lieu||(a.lat&&a.lon?a.lat.toFixed(5)+", "+a.lon.toFixed(5):"Position non précisée"))+'<br>'
+      +(a.lat&&a.lon?'<div class="miniMap" id="mini-'+a.id+'"></div>':'')
+      +(a.prisEnChargePar?'✅ Prise en charge par le CCO<br>':'')
       +(a.description?'📝 '+a.description+'<br>':'')
       +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+'<br>':'⚠️ Aucun agent assigné<br>')
       +'<select id="sel-'+a.id+'">'+options+'</select>'
@@ -242,6 +249,15 @@ function afficher(){
       +'<button class="btn3" onclick="cloturer(\''+a.id+'\')">Clôturer</button></div>';
   });
   document.getElementById("liste").innerHTML=html||"<p style='text-align:center'>Aucune alerte pour le moment. Que Dieu veille. 🙏</p>";
+  /* ===== MINI-CARTE GPS SUR CHAQUE ALERTE ===== */
+  positions.forEach(function(a){
+    var el=document.getElementById("mini-"+a.id);
+    if(el && !el._leaflet_id){
+      var mini=L.map(el,{zoomControl:false,scrollWheelZoom:false}).setView([a.lat,a.lon],15);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(mini);
+      L.marker([a.lat,a.lon]).addTo(mini).bindPopup("<b>"+(a.type||"Alerte")+"</b> - "+(a.nom||""));
+    }
+  });
 }
 function envoyerAgent(id){
   var sel=document.getElementById("sel-"+id);
@@ -253,7 +269,15 @@ function envoyerAgent(id){
 }
 function prendre(id){
   var liste=getAlertes();
-  liste.forEach(function(a){if(String(a.id)===String(id))a.statut="EN_COURS";});
+  var operateur=firebase.auth().currentUser;
+  liste.forEach(function(a){
+    if(String(a.id)===String(id)){
+      a.statut="EN_COURS";
+      a.etapeAgent="PRISE_EN_CHARGE";
+      a.prisEnChargePar=operateur?operateur.email:"CCO";
+      a.datePriseEnCharge=Date.now();
+    }
+  });
   setAlertes(liste);prevenir();afficher();
 }
 function cloturer(id){
