@@ -8,6 +8,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
   *{box-sizing:border-box}
   body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;min-height:100vh}
@@ -100,7 +101,6 @@
   <div class="ou">— OU CHOISISSEZ LA SITUATION, UN CLIC ET C'EST ENVOYÉ —</div>
   <div class="types" id="types"></div>
 
-  <!-- AJOUT : espace pour décrire l'autre danger -->
   <div class="carte" id="zoneAutre" style="display:none">
     <label style="margin-top:0">⚠️ Décrivez le danger</label>
     <textarea id="texteAutre" rows="3" placeholder="Ex : inondation dans la rue, mur effondré, personne en détresse..."></textarea>
@@ -118,7 +118,7 @@
 </div>
 
 <script>
-/* ===== AJOUT BASE CENTRALE : branchement Firebase ===== */
+/* ===== BASE CENTRALE : branchement Firebase ===== */
 let basePN3C=null;
 try{
   firebase.initializeApp({
@@ -131,6 +131,8 @@ try{
     appId:"1:812667405574:web:6d5acf8217ecf413604a87"
   });
   basePN3C=firebase.database();
+  /* Badge anonyme du citoyen, automatique et invisible */
+  firebase.auth().signInAnonymously().catch(function(e){});
 }catch(e){ basePN3C=null; }
 /* Écouter mon alerte dans la base : le suivi se met à jour en direct */
 function ecouterMonAlerte(cle){
@@ -186,7 +188,7 @@ function ouvrirApplication(){
   ecouterMonAlerte(localStorage.getItem("monAlerteCle"));
 }
 
-/* ===== AJOUT ANTI-VOL : empreinte et visage à l'installation ===== */
+/* ===== ANTI-VOL : empreinte et visage à l'installation ===== */
 async function enregistrerEmpreinte(){
   try{
     await navigator.credentials.create({publicKey:{challenge:new Uint8Array(32),rp:{name:"PN3C"},
@@ -213,7 +215,6 @@ async function enregistrerVisage(){
     },3000);
   }catch(e){ alert("📸 Caméra refusée ou non disponible."); }
 }
-/* Anti-vol : validation demandée 3 fois, toutes les 5 minutes, puis alerte vol */
 let demandesAV=0, timerAV=null;
 function lancerAntivol(){
   demandesAV=0;
@@ -275,7 +276,7 @@ function prendrePosition(){
   },{enableHighAccuracy:true});
 }
 
-/* ===== ENVOI ALERTE (nom et numéro automatiques) ===== */
+/* ===== ENVOI ALERTE ===== */
 function envoyerAlerte(type,description){
   if(maLat===null){
     alert("📍 Position GPS en cours de recherche...\nAttendez 2 secondes et réappuyez.");
@@ -288,12 +289,12 @@ function envoyerAlerte(type,description){
     description:description||"", nom:p.nom, telephone:p.telephone,
     lat:maLat, lng:maLng,
     statut:"NOUVELLE", agentMatricule:null, etapeAgent:null,
+    proprietaireUid:(firebase.auth().currentUser?firebase.auth().currentUser.uid:null),
     agentsRefuses:[], date:new Date().toISOString()
   };
   alertes.push(alerte);
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
   localStorage.setItem("monAlerteId",alerte.id);
-  /* AJOUT : envoi vers la base centrale, l'alerte voyage */
   if(basePN3C){
     const ref=basePN3C.ref("alertes").push(alerte);
     localStorage.setItem("monAlerteCle",ref.key);
