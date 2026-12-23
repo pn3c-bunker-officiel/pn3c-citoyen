@@ -8,6 +8,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff}
 header{padding:16px;text-align:center;background:#101a2e}
@@ -27,12 +28,31 @@ button{background:#f5c542;color:#111;font-weight:bold}
 .btnNet{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
 .auto{color:#22c55e;font-weight:bold}
 .outils{padding:0 12px}
+#connexion{position:fixed;inset:0;background:#0b1220;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+#connexion .boite{background:#16233c;border:2px solid #f5c542;border-radius:16px;padding:24px;width:100%;max-width:400px;text-align:center}
+#connexion h2{color:#f5c542;margin:0 0 6px}
+#connexion input{width:100%;padding:14px;margin-top:12px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
+#operateur{color:#22c55e;font-size:13px;margin-top:6px}
 </style>
 </head>
 <body>
+
+<!-- ===== ÉCRAN DE CONNEXION OPÉRATEUR ===== -->
+<div id="connexion">
+  <div class="boite">
+    <h2>🛡️ CCO PN3C</h2>
+    <p style="color:#cbd5e1;margin:0">Accès réservé aux opérateurs.<br>Identifiez-vous, soldat.</p>
+    <input id="ccoEmail" type="email" placeholder="📧 Votre e-mail d'opérateur">
+    <input id="ccoMotDePasse" type="password" placeholder="🔐 Votre mot de passe">
+    <button onclick="connexionCCO()">🔓 ENTRER AU CCO</button>
+    <p id="connexionErreur" style="color:#ef4444"></p>
+  </div>
+</div>
+
 <header>
 <h1>🛡️ GUARDIAN CI - PN3C</h1>
 <p>CCO Abidjan - Centre de Commandement</p>
+<p id="operateur"></p>
 </header>
 <div id="map"></div>
 <div class="stats">
@@ -45,12 +65,13 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <button class="btnNet" onclick="afficherRapports()">📊 Rapports 8h / journalier / hebdomadaire / mensuel</button>
 <button class="btnNet" onclick="genererRapport(true)">📝 Générer le rapport maintenant (test)</button>
 <button class="btnNet" onclick="toutEffacer()">🗑️ Tout effacer (repartir à zéro pour les tests)</button>
+<button class="btnNet" onclick="deconnexionCCO()">🔒 Se déconnecter du CCO</button>
 </div>
 <div id="rapports"></div>
 <div id="liste"></div>
 
 <script>
-/* ===== AJOUT BASE CENTRALE : le CCO devient récepteur ===== */
+/* ===== BASE CENTRALE : le CCO devient récepteur ===== */
 var basePN3C=null;
 try{
   firebase.initializeApp({
@@ -64,6 +85,30 @@ try{
   });
   basePN3C=firebase.database();
 }catch(e){ basePN3C=null; }
+
+/* ===== CONNEXION OPÉRATEUR : la clé du CCO ===== */
+var ecouteLancee=false;
+function connexionCCO(){
+  var email=document.getElementById("ccoEmail").value.trim();
+  var mdp=document.getElementById("ccoMotDePasse").value;
+  document.getElementById("connexionErreur").textContent="";
+  firebase.auth().signInWithEmailAndPassword(email,mdp).catch(function(e){
+    document.getElementById("connexionErreur").textContent="❌ E-mail ou mot de passe incorrect.";
+  });
+}
+function deconnexionCCO(){
+  firebase.auth().signOut().then(function(){ location.reload(); });
+}
+firebase.auth().onAuthStateChanged(function(user){
+  if(user && !user.isAnonymous){
+    document.getElementById("connexion").style.display="none";
+    document.getElementById("operateur").textContent="👮 Opérateur connecté : "+user.email;
+    if(!ecouteLancee){ ecouteLancee=true; ecouterBase(); }
+  }else{
+    document.getElementById("connexion").style.display="flex";
+  }
+});
+
 /* Renvoyer les décisions du CCO vers la base, donc vers le citoyen */
 function syncVersBase(liste){
   if(!basePN3C) return;
@@ -101,7 +146,7 @@ function ecouterBase(){
   });
 }
 
-/* ===== MÉMOIRE : on lit TOUTES les clés d'alertes et on fusionne ===== */
+/* ===== MÉMOIRE ===== */
 function clesAlertes(){
   var cles=["pn3c_alertes"];
   for(var i=0;i<localStorage.length;i++){
@@ -223,7 +268,7 @@ function toutEffacer(){
   var agents=getAgents();agents.forEach(function(ag){ag.statut="DISPONIBLE"});
   setAgents(agents);prevenir();afficher();
 }
-/* ===== RAPPORTS 8H + NETTOYAGE AUTOMATIQUE + CUMULS ===== */
+/* ===== RAPPORTS ===== */
 function getArchive(){try{return JSON.parse(localStorage.getItem("pn3c_archive"))||[]}catch(e){return[]}}
 function getRapports(){try{return JSON.parse(localStorage.getItem("pn3c_rapports"))||[]}catch(e){return[]}}
 function genererRapport(manuel){
@@ -289,7 +334,7 @@ setInterval(verifierRapportAuto,60000);
 cerveau();setInterval(cerveau,3000);
 try{new BroadcastChannel("pn3c_canal").onmessage=function(){afficher();cerveau();};}catch(e){}
 afficher();setInterval(afficher,5000);
-ecouterBase();
+/* L'écoute de la base démarre seulement après connexion de l'opérateur */
 </script>
 </body>
 </html>
