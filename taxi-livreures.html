@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Taxis et Livreurs - by PN3C</title>
+<style>
+  body{font-family:Arial,sans-serif;background:#F8F9FA;margin:0;padding:16px}
+  .entete{background:#0B3D91;color:white;padding:16px;border-radius:12px;border:2px solid #D4AF37;text-align:center}
+  .portes{display:flex;gap:12px;margin-top:16px}
+  .porte{flex:1;padding:28px 10px;border:none;border-radius:14px;font-size:20px;font-weight:bold;color:white;cursor:pointer}
+  #porte-taxi{background:#F39C12}
+  #porte-livreur{background:#27AE60}
+  .coin{display:none;background:white;padding:16px;border-radius:12px;margin-top:16px;border:1px solid #ddd}
+</style>
+</head>
+<body>
+
+<div class="entete">
+  <h2>🚕 TAXIS ET LIVREURS</h2>
+  <p>Protégés, respectés, connectés — by PN3C</p>
+</div>
+
+<div class="portes">
+  <button class="porte" id="porte-taxi" onclick="ouvrirCoin('taxi')">🚕<br>TAXI</button>
+  <button class="porte" id="porte-livreur" onclick="ouvrirCoin('livreur')">🛵<br>LIVREUR</button>
+</div>
+
+<div id="coin-taxi" class="coin">
+  <h3>🚕 Coin des Taxis</h3>
+  <p>Ici viendront les paramètres du chauffeur et de la course.</p>
+</div>
+
+<div id="coin-livreur" class="coin">
+  <h3>🛵 Coin des Livreurs</h3>
+  <p>Ici viendront les paramètres du livreur et de la livraison.</p>
+</div>
+
+<script>
+function ouvrirCoin(nom){
+  document.getElementById('coin-taxi').style.display = 'none';
+  document.getElementById('coin-livreur').style.display = 'none';
+  document.getElementById('coin-' + nom).style.display = 'block';
+}
+</script>
+
+</body>
+</html>
