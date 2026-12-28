@@ -5,20 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Taxis et Livreurs - by PN3C</title>
 <style>
-  body{font-family:Arial,sans-serif;background:#F8F9FA;margin:0;padding:16px}
-  .entete{background:#0B3D91;color:white;padding:16px;border-radius:12px;border:2px solid #D4AF37;text-align:center}
-  .portes{display:flex;gap:12px;margin-top:16px}
-  .porte{flex:1;padding:28px 10px;border:none;border-radius:14px;font-size:20px;font-weight:bold;color:white;cursor:pointer}
-  #porte-taxi{background:#F39C12}
-  #porte-livreur{background:#27AE60}
-  .coin{display:none;background:white;padding:16px;border-radius:12px;margin-top:16px;border:1px solid #ddd}
+  *{box-sizing:border-box}
+  body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;min-height:100vh}
+  .entete{text-align:center}
+  .pn3c{color:#FFD700;font-size:30px;font-weight:bold;letter-spacing:8px;margin:6px 0 0}
+  h1{color:#FFD700;margin:8px 0 4px;font-size:24px;letter-spacing:2px}
+  .devise{color:#BFD9EA;font-style:italic;font-size:14px;margin-bottom:16px}
+  .portes{display:flex;gap:12px}
+  .porte{flex:1;padding:30px 8px;border:2px solid #FFD700;border-radius:16px;font-size:20px;font-weight:bold;color:white;cursor:pointer}
+  #porte-taxi{background:#B9770E}
+  #porte-livreur{background:#009E60}
+  .coin{display:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.35);padding:16px;border-radius:16px;margin-top:16px}
+  .retour{display:block;text-align:center;color:#FFD700;margin-top:20px;font-size:16px}
+  .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
 </style>
 </head>
 <body>
 
 <div class="entete">
-  <h2>🚕 TAXIS ET LIVREURS</h2>
-  <p>Protégés, respectés, connectés — by PN3C</p>
+  <div class="pn3c">🛡️ PN3C</div>
+  <h1>TAXIS ET LIVREURS</h1>
+  <div class="devise">« Protégés, respectés, connectés »</div>
 </div>
 
 <div class="portes">
@@ -27,20 +34,23 @@
 </div>
 
 <div id="coin-taxi" class="coin">
-  <h3>🚕 Coin des Taxis</h3>
+  <h3 style="color:#FFD700;margin-top:0">🚕 Coin des Taxis</h3>
   <p>Ici viendront les paramètres du chauffeur et de la course.</p>
 </div>
 
 <div id="coin-livreur" class="coin">
-  <h3>🛵 Coin des Livreurs</h3>
+  <h3 style="color:#FFD700;margin-top:0">🛵 Coin des Livreurs</h3>
   <p>Ici viendront les paramètres du livreur et de la livraison.</p>
 </div>
 
+<a class="retour" href="index.html">⬅️ Retour à l'accueil PN3C</a>
+<div class="pied">PN3C 🇨🇮 - by PN3C</div>
+
 <script>
 function ouvrirCoin(nom){
-  document.getElementById('coin-taxi').style.display = 'none';
-  document.getElementById('coin-livreur').style.display = 'none';
-  document.getElementById('coin-' + nom).style.display = 'block';
+  document.getElementById('coin-taxi').style.display='none';
+  document.getElementById('coin-livreur').style.display='none';
+  document.getElementById('coin-'+nom).style.display='block';
 }
 </script>
 
