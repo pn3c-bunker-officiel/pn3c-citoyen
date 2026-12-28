@@ -20,23 +20,32 @@
   .ecran{display:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.35);padding:16px;border-radius:16px;margin-top:16px}
   .ecran h3{color:#FFD700;margin-top:0}
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
-  .btn-bleu{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4)}
   .btn-ok{background:#009E60;color:white}
-  .sos{width:100%;background:#D32F2F;color:white;border:4px solid #FFD700;border-radius:20px;padding:24px 10px;font-size:28px;font-weight:bold;cursor:pointer}
-  .sos small{display:block;font-size:14px;font-weight:normal;margin-top:6px}
-  .types{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
-  .type{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4);border-radius:16px;padding:20px 8px;font-size:16px;font-weight:bold;cursor:pointer}
-  label{font-weight:bold;display:block;margin:14px 0 6px;color:#FFD700}
-  textarea,select{width:100%;padding:14px;border-radius:10px;border:none;font-size:17px;font-family:Arial,sans-serif}
   .carte{height:280px;border-radius:12px;margin-top:12px}
-  .etapes{display:flex;justify-content:space-between;margin:16px 0;text-align:center;font-size:11px}
-  .etape{flex:1;opacity:.35}
-  .etape .rond{width:34px;height:34px;line-height:34px;border-radius:50%;background:#123E63;margin:0 auto 4px;font-size:17px}
-  .etape.faite{opacity:1;color:#FFD700;font-weight:bold}
-  .etape.faite .rond{background:#009E60}
-  #btnAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer}
   .retour{display:block;text-align:center;color:#FFD700;margin-top:20px;font-size:16px}
   .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
+  /* ===== BOUTON ALERT + FENÊTRE SECOURS ===== */
+  #pn3cAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+  #pn3cAlert.charge{transform:scale(1.15);background:#FF1744}
+  #pn3cVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
+  #pn3cFenetre{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0B2C4A;color:white;border-top:3px solid #FFD700;border-radius:24px 24px 0 0;padding:18px;max-height:88vh;overflow-y:auto}
+  #pn3cFenetre h3{color:#FFD700;margin:0 0 12px;text-align:center}
+  .pn3cFermer{float:right;background:none;border:none;color:#FFD700;font-size:24px;cursor:pointer}
+  .pn3cEnfant{width:100%;background:linear-gradient(#E91E63,#AD1457);color:white;border:3px solid #FFD700;border-radius:16px;padding:18px;font-size:20px;font-weight:bold;cursor:pointer;margin-bottom:12px}
+  .pn3cEnfant small{display:block;font-size:13px;font-weight:normal;margin-top:4px}
+  .pn3cTypes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .pn3cType{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4);border-radius:16px;padding:18px 8px;font-size:16px;font-weight:bold;cursor:pointer}
+  .pn3cBtn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
+  .pn3cBtnVert{background:#009E60;color:white}
+  .pn3cBtnBleu{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4)}
+  #pn3cTexte,#pn3cDestination{width:100%;padding:14px;border-radius:10px;border:none;font-size:17px;font-family:Arial,sans-serif}
+  #pn3cBadge{display:none;margin-top:12px;padding:14px;border-radius:12px;background:rgba(255,215,0,.15);border:2px solid #FFD700;text-align:center;font-size:18px;font-weight:bold;color:#FFD700}
+  #pn3cBandeau{display:none;position:fixed;left:16px;right:150px;bottom:24px;z-index:9997;background:#009E60;color:white;border:2px solid #FFD700;border-radius:40px;padding:14px;font-weight:bold;text-align:center;cursor:pointer}
+  .pn3cEtapes{display:flex;justify-content:space-between;margin:16px 0;text-align:center;font-size:11px}
+  .pn3cEtape{flex:1;opacity:.35}
+  .pn3cEtape .rond{width:34px;height:34px;line-height:34px;border-radius:50%;background:#123E63;margin:0 auto 4px;font-size:17px}
+  .pn3cEtape.faite{opacity:1;color:#FFD700;font-weight:bold}
+  .pn3cEtape.faite .rond{background:#009E60}
 </style>
 </head>
 <body>
@@ -52,85 +61,69 @@
   <button class="porte" id="porte-livreur" onclick="choisirRole('LIVREUR')">🛵<br>LIVREUR</button>
 </div>
 
-<!-- ===== ÉCRAN 1 : SUIVI DE LA COMMANDE, POSITION DU CLIENT ===== -->
+<!-- ===== SUIVI DE LA COMMANDE : POSITION DU CLIENT ===== -->
 <div id="ecran-commande" class="ecran">
   <h3 id="titreCommande">📍 Suivi de la commande</h3>
   <div id="infoClient">⏳ En attente d'une commande...</div>
   <div id="carteClient" class="carte"></div>
   <div id="distanceClient" style="text-align:center;font-weight:bold;color:#FFD700;margin-top:10px"></div>
   <button class="btn btn-ok" onclick="simulerCommande()">▶️ SIMULER UNE COMMANDE CLIENT</button>
-  <button class="btn btn-bleu" onclick="ouvrirEcran('ecran-secours')">🆘 J'AI BESOIN DES SECOURS</button>
-</div>
-
-<!-- ===== ÉCRAN 2 : SECOURS, AVEC AUTRES DANGERS DEDANS ===== -->
-<div id="ecran-secours" class="ecran">
-  <h3>🆘 Écran des secours</h3>
-  <button class="sos" onclick="envoyerSecours('🆘 SOS VITAL',['Pompiers','Police','SAMU','Gendarmerie'])">
-    🆘 SOS VITAL
-    <small>Urgence grave : appuyez, les secours partent immédiatement</small>
-  </button>
-  <div class="types">
-    <button class="type" onclick="envoyerSecours('🚗 ACCIDENT',['Pompiers','Police'])">🚗 ACCIDENT</button>
-    <button class="type" onclick="envoyerSecours('🔥 INCENDIE',['Pompiers'])">🔥 INCENDIE</button>
-    <button class="type" onclick="envoyerSecours('🚑 MALAISE / BLESSÉ',['Pompiers','SAMU'])">🚑 MALAISE</button>
-    <button class="type" onclick="envoyerSecours('🥷 VOL / AGRESSION',['Police','Gendarmerie'])">🥷 VOL</button>
-  </div>
-  <button class="btn btn-bleu" onclick="document.getElementById('zoneAutre').style.display='block'">⚠️ AUTRES DANGERS</button>
-  <div id="zoneAutre" style="display:none">
-    <label>⚠️ Décrivez la nature de l'alerte</label>
-    <textarea id="texteAutre" rows="3" placeholder="Ex : inondation, mur effondré, personne en détresse..."></textarea>
-    <label>🎯 Destination de l'alerte</label>
-    <select id="destinationAutre">
-      <option>Police</option>
-      <option>Pompiers</option>
-      <option>SAMU</option>
-      <option>Gendarmerie</option>
-      <option>Stupéfiants</option>
-      <option>CCO Général PN3C</option>
-    </select>
-    <button class="btn btn-ok" onclick="envoyerAutre()">🚨 ENVOYER À LA DESTINATION INDIQUÉE</button>
-  </div>
-  <button class="btn btn-bleu" onclick="ouvrirEcran('ecran-commande')">⬅️ Retour à ma commande</button>
-</div>
-
-<!-- ===== ÉCRAN 3 : SUIVI DE LA PROGRESSION DES SECOURS ===== -->
-<div id="ecran-suivi-secours" class="ecran">
-  <h3>🛡️ Vos secours en direct</h3>
-  <div class="etapes" id="etapesSecours"></div>
-  <div id="messageSecours" style="text-align:center;font-size:17px;line-height:1.5"></div>
-  <div id="carteSecours" class="carte"></div>
-  <div id="distanceSecours" style="text-align:center;font-weight:bold;color:#FFD700;margin-top:10px"></div>
-  <button class="btn btn-bleu" onclick="ouvrirEcran('ecran-commande')">⬅️ Retour à ma commande</button>
 </div>
 
 <a class="retour" href="index.html">⬅️ Retour à l'accueil PN3C</a>
 <div class="pied">PN3C 🇨🇮 - by PN3C</div>
 
-<button id="btnAlert" onclick="ouvrirEcran('ecran-secours');window.scrollTo({top:0,behavior:'smooth'})">🔔 ALERT</button>
+<!-- ===== FENÊTRE SECOURS ===== -->
+<div id="pn3cVoile" onclick="pn3cFermer()"></div>
+<div id="pn3cFenetre">
+  <button class="pn3cFermer" onclick="pn3cFermer()">✖</button>
+  <div id="pn3cVueChoix">
+    <h3>🆘 Quelle est l'urgence ?</h3>
+    <button class="pn3cEnfant" onclick="pn3cEnvoyer('👶 ENFANT EN DANGER',['Police','Gendarmerie','CCO Général PN3C'],'',true)">
+      👶 ENFANT EN DANGER
+      <small>Priorité absolue : Police, Gendarmerie et CCO alertés en même temps</small>
+    </button>
+    <div class="pn3cTypes">
+      <button class="pn3cType" onclick="pn3cEnvoyer('🚗 ACCIDENT',['Pompiers','Police'])">🚗 ACCIDENT</button>
+      <button class="pn3cType" onclick="pn3cEnvoyer('🔥 INCENDIE',['Pompiers'])">🔥 INCENDIE</button>
+      <button class="pn3cType" onclick="pn3cEnvoyer('🚑 MALAISE / BLESSÉ',['Pompiers','SAMU'])">🚑 MALAISE</button>
+      <button class="pn3cType" onclick="pn3cEnvoyer('🥷 VOL / AGRESSION',['Police','Gendarmerie'])">🥷 VOL</button>
+    </div>
+    <button class="pn3cBtn pn3cBtnBleu" onclick="pn3cVue('pn3cVueAutre')">⚠️ AUTRES DANGERS</button>
+  </div>
+  <div id="pn3cVueAutre" style="display:none">
+    <h3>⚠️ Décrivez le danger</h3>
+    <textarea id="pn3cTexte" rows="3" placeholder="Ex : braquage en cours, enfant disparu, inondation..." oninput="pn3cDetecter()"></textarea>
+    <div id="pn3cBadge"></div>
+    <label style="display:block;margin:14px 0 6px;color:#FFD700;font-weight:bold">🎯 Destination, corrigeable si besoin</label>
+    <select id="pn3cDestination" onchange="pn3cDestinations=[this.value]">
+      <option>CCO Général PN3C</option><option>Police</option><option>Pompiers</option>
+      <option>SAMU</option><option>Gendarmerie</option><option>Stupéfiants</option>
+    </select>
+    <button class="pn3cBtn pn3cBtnVert" onclick="pn3cEnvoyerAutre()">🚨 ENVOYER L'ALERTE</button>
+    <button class="pn3cBtn pn3cBtnBleu" onclick="pn3cVue('pn3cVueChoix')">⬅️ Retour</button>
+  </div>
+  <div id="pn3cVueSuivi" style="display:none">
+    <h3>🛡️ Vos secours en direct</h3>
+    <div class="pn3cEtapes" id="pn3cEtapes"></div>
+    <div id="pn3cMessage" style="text-align:center;font-size:17px;line-height:1.5"></div>
+    <button class="pn3cBtn pn3cBtnBleu" onclick="pn3cFermer()">Fermer, je suis le bandeau en bas</button>
+  </div>
+</div>
+<div id="pn3cBandeau" onclick="pn3cOuvrir('pn3cVueSuivi')">🛡️ Secours en route, appuyez pour suivre</div>
+<button id="pn3cAlert">🔔 ALERT</button>
 
 <script>
 let role="TAXI", maLat=5.3599, maLng=-4.0083;
 let carteClient=null, marqueurMoi=null, marqueurClient=null, ligneClient=null;
-let carteSecours=null, marqueurSecours=null, ligneSecours=null;
-const ETAPES=[
- {icone:"✅",texte:"Reçue"},{icone:"🛡️",texte:"Prise en charge"},
- {icone:"🚓",texte:"En route"},{icone:"📍",texte:"Arrivé"},
- {icone:"🟢",texte:"Terminé"}
-];
 
-function ouvrirEcran(id){
-  ["ecran-commande","ecran-secours","ecran-suivi-secours"].forEach(e=>{
-    document.getElementById(e).style.display = (e===id) ? "block" : "none";
-  });
-  if(id==="ecran-commande") setTimeout(initCarteClient,200);
-  if(id==="ecran-suivi-secours") setTimeout(initCarteSecours,200);
-}
 function choisirRole(r){
   role=r;
   document.getElementById("titreCommande").textContent =
     (r==="TAXI" ? "🚕 Suivi de la course" : "🛵 Suivi de la livraison");
-  ouvrirEcran("ecran-commande");
+  document.getElementById("ecran-commande").style.display="block";
   prendrePosition();
+  setTimeout(initCarteClient,200);
 }
 function prendrePosition(){
   if(!navigator.geolocation) return;
@@ -160,66 +153,120 @@ function simulerCommande(){
   document.getElementById("distanceClient").innerHTML=
     "📏 Client à "+d.toFixed(1)+" km • ⏱️ environ "+Math.max(1,Math.round(d/30*60))+" min";
 }
-function envoyerAutre(){
-  const texte=document.getElementById("texteAutre").value.trim();
-  if(!texte){ alert("⚠️ Décrivez la nature de l'alerte, s'il vous plaît."); return; }
-  const dest=document.getElementById("destinationAutre").value;
-  envoyerSecours("⚠️ AUTRE DANGER",[dest],texte);
-}
-function envoyerSecours(type,services,description){
-  const alerte={
-    id:Date.now(), type:type, services:services, description:description||"",
-    role:role, lat:maLat, lng:maLng, statut:"NOUVELLE",
-    date:new Date().toISOString()
-  };
-  const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
-  alertes.push(alerte);
-  localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
-  if(navigator.vibrate) navigator.vibrate([300,100,300]);
-  alert("✅ "+type+(description?"\n« "+description+" »":"")+
-        "\nAlerte envoyée à : "+services.join(", ")+"\nSuivez vos secours en direct. 🫂");
-  ouvrirEcran("ecran-suivi-secours");
-  progressionSecours(type,services);
-}
-function progressionSecours(type,services){
-  let rang=0;
-  const afficher=()=>{
-    document.getElementById("etapesSecours").innerHTML=ETAPES.map((e,i)=>
-      '<div class="etape'+(i<=rang?" faite":"")+'"><div class="rond">'+e.icone+'</div>'+e.texte+'</div>').join("");
-    const msgs=[
-      "✅ <b>Votre alerte "+type+" est reçue.</b><br>Destination : "+services.join(", "),
-      "🛡️ <b>Prise en charge.</b><br>Un opérateur s'occupe de vous personnellement.",
-      "🚓 <b>Les secours sont en route !</b><br>Suivez leur progression sur la carte.",
-      "📍 <b>Les secours sont arrivés.</b><br>Signalez-vous, ils sont là. 🙏",
-      "🟢 <b>Mission terminée.</b><br>PN3C, la population au cœur de la sécurité. 🇨🇮"
-    ];
-    document.getElementById("messageSecours").innerHTML=msgs[rang];
-  };
-  afficher();
-  const timer=setInterval(()=>{
-    rang++;
-    if(rang>=ETAPES.length){ clearInterval(timer); return; }
-    afficher();
-    if(navigator.vibrate) navigator.vibrate([200,100,200]);
-  },4000);
-}
-function initCarteSecours(){
-  if(carteSecours){ carteSecours.invalidateSize(); return; }
-  carteSecours=L.map("carteSecours").setView([maLat,maLng],14);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(carteSecours);
-  L.marker([maLat,maLng]).addTo(carteSecours).bindPopup("📍 Vous êtes ici");
-  const sLat=maLat+0.01, sLng=maLng-0.008;
-  marqueurSecours=L.marker([sLat,sLng]).addTo(carteSecours).bindPopup("🛡️ Secours en route");
-  ligneSecours=L.polyline([[sLat,sLng],[maLat,maLng]],{color:"#FFD700",weight:5}).addTo(carteSecours);
-  carteSecours.fitBounds([[sLat,sLng],[maLat,maLng]],{padding:[40,40]});
-  const d=distanceKm(sLat,sLng,maLat,maLng);
-  document.getElementById("distanceSecours").innerHTML=
-    "📏 "+d.toFixed(1)+" km • ⏱️ Arrivée estimée : environ "+Math.max(1,Math.round(d/30*60))+" min";
-}
 function distanceKm(a,b,c,d){
   const R=6371,dLat=(c-a)*Math.PI/180,dLon=(d-b)*Math.PI/180;
   const x=Math.sin(dLat/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;
   return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+
+/* ===== BOUTON ALERT : APPUI COURT = FENÊTRE, APPUI LONG 2s = SOS VITAL ===== */
+let pn3cDestinations=["CCO Général PN3C"], pn3cPriorite=false;
+let pn3cTimer=null, pn3cDebut=0, pn3cLong=false;
+const pn3cBtn=document.getElementById("pn3cAlert");
+pn3cBtn.addEventListener("pointerdown",e=>{
+  e.preventDefault(); pn3cLong=false; pn3cDebut=Date.now();
+  pn3cBtn.classList.add("charge"); pn3cBtn.textContent="🆘 MAINTENEZ...";
+  if(navigator.vibrate) navigator.vibrate(80);
+  pn3cTimer=setTimeout(()=>{
+    pn3cLong=true;
+    pn3cBtn.classList.remove("charge"); pn3cBtn.textContent="🔔 ALERT";
+    if(navigator.vibrate) navigator.vibrate([300,100,300,100,500]);
+    pn3cEnvoyer("🆘 SOS VITAL",["Pompiers","Police","SAMU","Gendarmerie"]);
+  },2000);
+});
+["pointerup","pointerleave","pointercancel"].forEach(ev=>
+  pn3cBtn.addEventListener(ev,()=>{
+    clearTimeout(pn3cTimer);
+    pn3cBtn.classList.remove("charge"); pn3cBtn.textContent="🔔 ALERT";
+    if(!pn3cLong && Date.now()-pn3cDebut<500) pn3cOuvrir("pn3cVueChoix");
+  })
+);
+function pn3cOuvrir(vue){
+  document.getElementById("pn3cVoile").style.display="block";
+  document.getElementById("pn3cFenetre").style.display="block";
+  pn3cVue(vue);
+}
+function pn3cFermer(){
+  document.getElementById("pn3cVoile").style.display="none";
+  document.getElementById("pn3cFenetre").style.display="none";
+}
+function pn3cVue(id){
+  ["pn3cVueChoix","pn3cVueAutre","pn3cVueSuivi"].forEach(v=>
+    document.getElementById(v).style.display=(v===id)?"block":"none");
+}
+const PN3C_REGLES=[
+  {mots:["enfant","bébé","bebe","mineur","enlèvement","enlevement","disparu","maltraitance","école","ecole","fille","garçon","garcon"],
+   dest:["Police","Gendarmerie","CCO Général PN3C"],badge:"👶 ENFANT EN DANGER, PRIORITÉ ABSOLUE",priorite:true},
+  {mots:["vol","braquage","agression","cambriolage","voleur","arme","couteau"],dest:["Police"],badge:"👮 POLICE"},
+  {mots:["feu","incendie","fumée","fumee","explosion","brûle","brule"],dest:["Pompiers"],badge:"🚒 POMPIERS"},
+  {mots:["malaise","blessé","blesse","évanoui","evanoui","accouchement","sang","malade"],dest:["SAMU","Pompiers"],badge:"🚑 SAMU + 🚒 POMPIERS"},
+  {mots:["accident","collision","renversé","renverse","choc"],dest:["Pompiers","Police"],badge:"🚒 POMPIERS + 👮 POLICE"},
+  {mots:["drogue","dealer","stupéfiant","stupefiant"],dest:["Stupéfiants"],badge:"🚔 STUPÉFIANTS"},
+  {mots:["inondation","effondrement","mur tombé","éboulement","eboulement"],dest:["Pompiers","CCO Général PN3C"],badge:"🚒 POMPIERS + 🛡️ CCO"}
+];
+function pn3cDetecter(){
+  const texte=document.getElementById("pn3cTexte").value.toLowerCase();
+  const badge=document.getElementById("pn3cBadge");
+  pn3cDestinations=[]; pn3cPriorite=false;
+  let badges=[];
+  PN3C_REGLES.forEach(r=>{
+    if(r.mots.some(m=>texte.includes(m))){
+      badges.push(r.badge);
+      if(r.priorite) pn3cPriorite=true;
+      r.dest.forEach(d=>{ if(!pn3cDestinations.includes(d)) pn3cDestinations.push(d); });
+    }
+  });
+  if(!texte.trim()){ badge.style.display="none"; pn3cDestinations=["CCO Général PN3C"]; return; }
+  if(badges.length===0){
+    pn3cDestinations=["CCO Général PN3C"];
+    badge.innerHTML="🛡️ CCO GÉNÉRAL PN3C<br><small>Le centre dirigera votre alerte</small>";
+  }else{
+    badge.innerHTML="🎯 Votre alerte part vers :<br>"+badges.join(" + ");
+  }
+  badge.style.display="block";
+  document.getElementById("pn3cDestination").value=pn3cDestinations[0];
+}
+function pn3cEnvoyerAutre(){
+  const texte=document.getElementById("pn3cTexte").value.trim();
+  if(!texte){ alert("⚠️ Décrivez la nature de l'alerte, s'il vous plaît."); return; }
+  pn3cEnvoyer(pn3cPriorite?"👶 ENFANT EN DANGER":"⚠️ AUTRE DANGER",pn3cDestinations,texte,pn3cPriorite);
+}
+function pn3cEnvoyer(type,destinations,description,priorite){
+  const alerte={id:Date.now(),type:type,destinations:destinations,description:description||"",
+    priorite:priorite?"ABSOLUE":"NORMALE",role:role,lat:maLat,lng:maLng,
+    statut:"NOUVELLE",date:new Date().toISOString()};
+  const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
+  alertes.push(alerte);
+  localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
+  if(navigator.vibrate) navigator.vibrate([300,100,300]);
+  document.getElementById("pn3cBandeau").style.display="block";
+  pn3cOuvrir("pn3cVueSuivi");
+  pn3cProgression(type,destinations,description,priorite);
+}
+function pn3cProgression(type,destinations,description,priorite){
+  const etapes=[["✅","Reçue"],["🛡️","Prise en charge"],["🚓","En route"],["📍","Arrivé"],["🟢","Terminé"]];
+  let rang=0;
+  const afficher=()=>{
+    document.getElementById("pn3cEtapes").innerHTML=etapes.map((e,i)=>
+      '<div class="pn3cEtape'+(i<=rang?" faite":"")+'"><div class="rond">'+e[0]+'</div>'+e[1]+'</div>').join("");
+    const msgs=[
+      "✅ <b>"+type+" reçue.</b>"+(priorite?"<br>👶 <b>PRIORITÉ ABSOLUE</b>":"")+
+        (description?"<br>« "+description+" »":"")+"<br>Destination : "+destinations.join(", "),
+      "🛡️ <b>Prise en charge.</b><br>Un opérateur s'occupe de vous personnellement.",
+      "🚓 <b>Les secours sont en route !</b><br>Restez joignable, ils arrivent.",
+      "📍 <b>Les secours sont arrivés.</b><br>Signalez-vous, ils sont là. 🙏",
+      "🟢 <b>Mission terminée.</b><br>PN3C, la population au cœur de la sécurité. 🇨🇮"
+    ];
+    document.getElementById("pn3cMessage").innerHTML=msgs[rang];
+    if(rang===4) document.getElementById("pn3cBandeau").style.display="none";
+  };
+  afficher();
+  const timer=setInterval(()=>{
+    rang++;
+    if(rang>=etapes.length){ clearInterval(timer); return; }
+    afficher();
+    if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  },4000);
 }
 </script>
 </body>
