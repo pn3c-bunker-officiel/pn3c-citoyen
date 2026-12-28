@@ -88,6 +88,15 @@
   </div>
   <div id="bonjour"></div>
 
+  <!-- ============ PORTE TAXIS ET LIVREURS - by PN3C ============ -->
+  <a href="taxi-livreurs.html" style="display:block;text-decoration:none;margin:0 0 15px">
+    <div style="background:#0B3D91;border:2px solid #FFD700;border-radius:16px;padding:16px;text-align:center">
+      <div style="font-size:21px;font-weight:bold;color:#FFD700">🚕 TAXIS &nbsp;|&nbsp; 🛵 LIVREURS</div>
+      <div style="font-size:13px;color:white;margin-top:6px">Protégés, respectés, connectés — by PN3C</div>
+    </div>
+  </a>
+  <!-- ============ FIN PORTE TAXIS ET LIVREURS ============ -->
+
   <div id="suivi">
     <h3 style="margin:0;text-align:center;color:#FFD700">🛡️ VOS SECOURS EN DIRECT</h3>
     <div class="etapes" id="etapes"></div>
@@ -134,10 +143,8 @@ try{
     appId:"1:812667405574:web:6d5acf8217ecf413604a87"
   });
   basePN3C=firebase.database();
-  /* Badge anonyme du citoyen, automatique et invisible */
   firebase.auth().signInAnonymously().catch(function(e){});
 }catch(e){ basePN3C=null; }
-/* Écouter mon alerte dans la base : le suivi se met à jour en direct */
 let cleEcoutee=null;
 function ecouterMonAlerte(cle){
   if(!basePN3C||!cle||cle===cleEcoutee) return;
@@ -164,7 +171,6 @@ const TYPES=[
 ];
 let maLat=null, maLng=null, carte=null, monMarker=null;
 
-/* ===== ENREGISTREMENT ===== */
 function profil(){ return JSON.parse(localStorage.getItem("citoyenProfil")||"null"); }
 function enregistrer(){
   const nom=document.getElementById("regNom").value.trim();
@@ -194,7 +200,6 @@ function ouvrirApplication(){
   ecouterMonAlerte(localStorage.getItem("monAlerteCle"));
 }
 
-/* ===== ANTI-VOL : empreinte et visage à l'installation ===== */
 async function enregistrerEmpreinte(){
   try{
     await navigator.credentials.create({publicKey:{challenge:new Uint8Array(32),rp:{name:"PN3C"},
@@ -241,7 +246,6 @@ function validationAntivol(){
   }
 }
 
-/* ===== TYPES D'ALERTE ===== */
 const zone=document.getElementById("types");
 TYPES.forEach(t=>{
   const b=document.createElement("button");
@@ -266,7 +270,6 @@ function envoyerAutre(){
   document.getElementById("zoneAutre").style.display="none";
 }
 
-/* ===== GPS ===== */
 function prendrePosition(){
   navigator.geolocation.getCurrentPosition(p=>{
     maLat=p.coords.latitude; maLng=p.coords.longitude;
@@ -282,13 +285,11 @@ function prendrePosition(){
   },{enableHighAccuracy:true});
 }
 
-/* ===== ENVOI ALERTE ===== */
 async function envoyerAlerte(type,description){
   if(maLat===null){
     alert("📍 Position GPS en cours de recherche...\nAttendez 2 secondes et réappuyez.");
     prendrePosition(); return;
   }
-  /* Attendre le badge anonyme : sans lui, le suivi en direct serait refusé */
   let uid=null;
   try{
     if(!firebase.auth().currentUser) await firebase.auth().signInAnonymously();
@@ -319,7 +320,6 @@ async function envoyerAlerte(type,description){
   majSuivi(); window.scrollTo({top:0,behavior:"smooth"});
 }
 
-/* ===== SUIVI EN DIRECT ===== */
 const ETAPES=[
  {icone:"✅",texte:"Reçue"},{icone:"🛡️",texte:"Prise en charge"},
  {icone:"🚓",texte:"En route"},{icone:"📍",texte:"Arrivé"},
@@ -339,7 +339,6 @@ function majSuivi(){
   const ag=(JSON.parse(localStorage.getItem("agentsPN3C")||"[]")).find(x=>x.matricule===a.agentMatricule);
   const photo=(ag&&ag.photo)?'<img class="photoAgent" src="'+ag.photo+'">':"";
   const nomAgent=ag?ag.nom:(a.agentMatricule?"l'agent "+a.agentMatricule:null);
-  /* Le voyant comprend maintenant tous les mots du CCO */
   let rang=0;
   if(a.etapeAgent==="PRISE_EN_CHARGE"||a.etapeAgent==="ACCEPTEE"||a.statut==="EN_COURS"||a.prisEnChargePar) rang=1;
   if(a.etapeAgent==="EN_ROUTE") rang=2;
@@ -377,7 +376,6 @@ function majSuivi(){
 setInterval(majSuivi,3000);
 try{new BroadcastChannel("pn3c").onmessage=majSuivi;}catch(e){}
 
-/* ===== DÉMARRAGE ===== */
 if(profil()) ouvrirApplication();
 else document.getElementById("enregistrement").style.display="block";
 </script>
