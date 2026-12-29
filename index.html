@@ -8,7 +8,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   *{box-sizing:border-box}
-  body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;min-height:100vh;padding-bottom:110px}
+  body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;padding-top:64px;min-height:100vh;padding-bottom:110px}
   .entete{text-align:center}
   .pn3c{color:#FFD700;font-size:32px;font-weight:bold;letter-spacing:8px;margin:6px 0 0}
   h1{color:#FFD700;margin:8px 0 4px;font-size:23px;letter-spacing:2px}
@@ -24,16 +24,17 @@
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
   .btn-ok{background:#009E60;color:white}
   .btn-bleu{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4)}
+  .btn-rouge{background:#D32F2F;color:white;border:2px solid #FFD700}
   .carte{height:280px;border-radius:12px;margin-top:12px}
   .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
-  /* ===== MON COMPTE ===== */
   #pn3cCompteBtn{position:fixed;top:14px;right:14px;z-index:9996;background:#123E63;color:#FFD700;border:2px solid #FFD700;border-radius:30px;padding:10px 18px;font-size:15px;font-weight:bold;cursor:pointer}
   #pn3cCompteVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
   #pn3cCompteFenetre{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0B2C4A;color:white;border-top:3px solid #FFD700;border-radius:24px 24px 0 0;padding:18px;max-height:90vh;overflow-y:auto}
   #pn3cCompteFenetre h3{color:#FFD700;margin:0 0 6px;text-align:center}
   .pn3cPoints{background:rgba(255,215,0,.15);border:2px solid #FFD700;border-radius:16px;padding:18px;text-align:center;margin:14px 0}
   .pn3cPoints .gros{font-size:38px;font-weight:bold;color:#FFD700}
-  /* ===== BOUTON ALERT + FENÊTRE SECOURS ===== */
+  .antiVolBoite{background:rgba(255,255,255,.06);border:2px solid rgba(255,215,0,.4);border-radius:16px;padding:16px;margin-top:16px}
+  .antiVolBoite h4{color:#FFD700;margin:0 0 8px;text-align:center;font-size:18px}
   #pn3cAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
   #pn3cAlert.charge{transform:scale(1.15);background:#FF1744}
   #pn3cVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
@@ -133,6 +134,36 @@
       <div style="font-size:13px;color:#BFD9EA">+20 par commande, +30 par alerte utile,<br>+50 pour un enfant protégé. Votre part d'héritage. 🙏</div>
     </div>
     <div id="compteHistorique" style="font-size:14px;line-height:1.7"></div>
+
+    <!-- ===== ANTI-VOL DU TÉLÉPHONE ===== -->
+    <div class="antiVolBoite">
+      <h4>🛡️📱 ANTI-VOL DE MON TÉLÉPHONE</h4>
+      <div id="antiVolDeclaration">
+        <div style="text-align:center;color:#BFD9EA;font-size:14px">
+          Déclarez votre téléphone aujourd'hui,<br>PN3C le protégera le jour du vol.
+        </div>
+        <label>📱 Marque du téléphone</label>
+        <input id="avMarque" placeholder="Ex : Samsung, Tecno, Infinix, iPhone...">
+        <label>📱 Modèle</label>
+        <input id="avModele" placeholder="Ex : Galaxy A15, Spark 20...">
+        <label>🔢 IMEI (tapez *#06# sur le clavier d'appel)</label>
+        <input id="avImei" inputmode="numeric" maxlength="17" placeholder="Ex : 356938035643809">
+        <label>👨‍👩‍👧 Contact de confiance n°1 (nom et numéro)</label>
+        <input id="avContact1" placeholder="Ex : Maman 0700000000">
+        <label>👨‍👩‍👧 Contact de confiance n°2</label>
+        <input id="avContact2" placeholder="Ex : Frère 0500000000">
+        <label>🔐 Code anti-vol, 4 chiffres, différent du code du compte</label>
+        <input id="avCode" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+        <button class="btn btn-ok" onclick="pn3cActiverAntiVol()">🛡️ ACTIVER LA PROTECTION</button>
+      </div>
+      <div id="antiVolActif" style="display:none">
+        <div id="antiVolInfos" style="text-align:center;line-height:1.7"></div>
+        <button class="btn btn-rouge" id="btnDeclarerVol" onclick="pn3cDeclarerVol()">🚨 DÉCLARER LE VOL DE MON TÉLÉPHONE</button>
+        <button class="btn btn-ok" id="btnRetrouve" style="display:none" onclick="pn3cTelephoneRetrouve()">🙏 TÉLÉPHONE RETROUVÉ, ANNULER L'ALERTE</button>
+        <button class="btn btn-bleu" onclick="pn3cDesactiverAntiVol()">Modifier ma déclaration</button>
+      </div>
+    </div>
+
     <button class="btn btn-bleu" onclick="pn3cDeconnecter()">🚪 Me déconnecter</button>
   </div>
 </div>
@@ -190,7 +221,10 @@ function commander(s){
 }
 function prendrePosition(){
   if(!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(p=>{maLat=p.coords.latitude;maLng=p.coords.longitude;},()=>{},{enableHighAccuracy:true});
+  navigator.geolocation.getCurrentPosition(p=>{
+    maLat=p.coords.latitude;maLng=p.coords.longitude;
+    pn3cMajPositionAntiVol();
+  },()=>{},{enableHighAccuracy:true});
 }
 function envoyerCommande(){
   const dep=document.getElementById("depart").value.trim();
@@ -282,7 +316,7 @@ function pn3cInscrire(){
   if(comptes.some(c=>c.tel===tel)){alert("📱 Ce numéro a déjà un compte. Connectez-vous.");pn3cCompteVue("pn3cVueConnexion");return;}
   comptes.push({nom:nom,tel:tel,commune:commune,quartier:quartier,code:btoa(code),points:100,
     historique:[{texte:"🎁 Bienvenue chez PN3C",points:100,date:new Date().toISOString()}],
-    inscription:new Date().toISOString()});
+    antiVol:null,inscription:new Date().toISOString()});
   pn3cSauverComptes(comptes);
   localStorage.setItem("sessionPN3C",tel);
   if(navigator.vibrate)navigator.vibrate([300,100,300]);
@@ -309,6 +343,7 @@ function pn3cAfficherCompte(){
   document.getElementById("comptePoints").textContent=c.points;
   document.getElementById("compteHistorique").innerHTML="<b style='color:#FFD700'>📜 Mes derniers points</b><br>"+
     c.historique.slice(-5).reverse().map(h=>h.texte+" : <b style='color:#FFD700'>+"+h.points+"</b>").join("<br>");
+  pn3cAfficherAntiVol();
 }
 function pn3cAjouterPoints(texte,points){
   const comptes=pn3cComptes();
@@ -317,6 +352,101 @@ function pn3cAjouterPoints(texte,points){
   c.points+=points;
   c.historique.push({texte:texte,points:points,date:new Date().toISOString()});
   pn3cSauverComptes(comptes);pn3cMajBoutonCompte();
+}
+
+/* ===== ANTI-VOL DU TÉLÉPHONE ===== */
+function pn3cAfficherAntiVol(){
+  const c=pn3cMonCompte();if(!c)return;
+  const av=c.antiVol;
+  document.getElementById("antiVolDeclaration").style.display=av?"none":"block";
+  document.getElementById("antiVolActif").style.display=av?"block":"none";
+  if(!av)return;
+  document.getElementById("antiVolInfos").innerHTML=
+    (av.vol?"🚨 <b style='color:#FF5252'>VOL DÉCLARÉ, ALERTE EN COURS</b><br>"
+           :"🟢 <b>Protection active, PN3C veille</b><br>")+
+    "📱 "+av.marque+" "+av.modele+"<br>"+
+    "🔢 IMEI : "+av.imei+"<br>"+
+    "👨‍👩‍👧 Contacts : "+av.contact1+(av.contact2?" • "+av.contact2:"")+"<br>"+
+    (av.dernierePosition?"📍 Dernière position gardée : "+av.dernierePosition.date:"📍 Position en cours de garde...");
+  document.getElementById("btnDeclarerVol").style.display=av.vol?"none":"block";
+  document.getElementById("btnRetrouve").style.display=av.vol?"block":"none";
+}
+function pn3cActiverAntiVol(){
+  const marque=document.getElementById("avMarque").value.trim();
+  const modele=document.getElementById("avModele").value.trim();
+  const imei=document.getElementById("avImei").value.replace(/\s/g,"");
+  const contact1=document.getElementById("avContact1").value.trim();
+  const contact2=document.getElementById("avContact2").value.trim();
+  const code=document.getElementById("avCode").value;
+  if(!marque||!modele){alert("📱 Écrivez la marque et le modèle du téléphone.");return;}
+  if(!/^\d{14,17}$/.test(imei)){alert("🔢 L'IMEI contient 15 chiffres. Tapez *#06# sur le clavier d'appel pour le voir.");return;}
+  if(!contact1){alert("👨‍👩‍👧 Donnez au moins un contact de confiance.");return;}
+  if(!/^\d{4}$/.test(code)){alert("🔐 Le code anti-vol doit contenir 4 chiffres.");return;}
+  const comptes=pn3cComptes();
+  const c=comptes.find(x=>x.tel===pn3cSession());
+  if(!c)return;
+  if(btoa(code)===c.code){alert("🔐 Choisissez un code anti-vol différent du code de votre compte.");return;}
+  c.antiVol={marque:marque,modele:modele,imei:imei,contact1:contact1,contact2:contact2,
+    code:btoa(code),vol:false,
+    dernierePosition:{lat:maLat,lng:maLng,date:new Date().toLocaleString("fr-FR")}};
+  pn3cSauverComptes(comptes);
+  prendrePosition();
+  if(navigator.vibrate)navigator.vibrate([300,100,300]);
+  pn3cAfficherAntiVol();
+  alert("🛡️ Protection activée !\nVotre "+marque+" "+modele+" est sous la garde de PN3C. 🙏");
+}
+function pn3cMajPositionAntiVol(){
+  const comptes=pn3cComptes();
+  const c=comptes.find(x=>x.tel===pn3cSession());
+  if(!c||!c.antiVol)return;
+  c.antiVol.dernierePosition={lat:maLat,lng:maLng,date:new Date().toLocaleString("fr-FR")};
+  pn3cSauverComptes(comptes);
+}
+function pn3cDeclarerVol(){
+  if(!confirm("🚨 Confirmer la déclaration de vol ?\nL'alerte partira à la Police et au CCO avec l'identité et la dernière position du téléphone."))return;
+  const comptes=pn3cComptes();
+  const c=comptes.find(x=>x.tel===pn3cSession());
+  if(!c||!c.antiVol)return;
+  c.antiVol.vol=true;
+  pn3cSauverComptes(comptes);
+  const av=c.antiVol;
+  const pos=av.dernierePosition||{lat:maLat,lng:maLng,date:"inconnue"};
+  const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
+  alertes.push({id:Date.now(),type:"📱 VOL DE TÉLÉPHONE DÉCLARÉ",destinations:["Police","CCO Général PN3C"],
+    description:c.nom+" - "+av.marque+" "+av.modele+" - IMEI "+av.imei+" - Contacts : "+av.contact1+(av.contact2?", "+av.contact2:""),
+    priorite:"HAUTE",lat:pos.lat,lng:pos.lng,citoyen:c.tel,statut:"NOUVELLE",date:new Date().toISOString()});
+  localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
+  if(navigator.vibrate)navigator.vibrate([500,100,500]);
+  pn3cAfficherAntiVol();
+  alert("🚨 Alerte envoyée à la Police et au CCO.\n📱 "+av.marque+" "+av.modele+"\n🔢 IMEI : "+av.imei+"\n📍 Dernière position : "+pos.date+"\nPN3C est sur le dossier. 🙏");
+}
+function pn3cTelephoneRetrouve(){
+  const code=prompt("🔐 Entrez votre code anti-vol pour annuler l'alerte :");
+  if(code===null)return;
+  const comptes=pn3cComptes();
+  const c=comptes.find(x=>x.tel===pn3cSession());
+  if(!c||!c.antiVol)return;
+  if(btoa(code)!==c.antiVol.code){alert("❌ Code anti-vol incorrect.");return;}
+  c.antiVol.vol=false;
+  pn3cSauverComptes(comptes);
+  pn3cAfficherAntiVol();
+  alert("🙏 Gloire à Dieu, téléphone retrouvé !\nL'alerte est annulée, la protection continue.");
+}
+function pn3cDesactiverAntiVol(){
+  const code=prompt("🔐 Entrez votre code anti-vol pour modifier la déclaration :");
+  if(code===null)return;
+  const comptes=pn3cComptes();
+  const c=comptes.find(x=>x.tel===pn3cSession());
+  if(!c||!c.antiVol)return;
+  if(btoa(code)!==c.antiVol.code){alert("❌ Code anti-vol incorrect.");return;}
+  document.getElementById("avMarque").value=c.antiVol.marque;
+  document.getElementById("avModele").value=c.antiVol.modele;
+  document.getElementById("avImei").value=c.antiVol.imei;
+  document.getElementById("avContact1").value=c.antiVol.contact1;
+  document.getElementById("avContact2").value=c.antiVol.contact2||"";
+  c.antiVol=null;
+  pn3cSauverComptes(comptes);
+  pn3cAfficherAntiVol();
 }
 
 /* ===== BOUTON ALERT : APPUI COURT = FENÊTRE, APPUI LONG 2s = SOS VITAL ===== */
