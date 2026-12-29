@@ -25,6 +25,7 @@
   .btn-ok{background:#009E60;color:white}
   .btn-bleu{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4)}
   .btn-rouge{background:#D32F2F;color:white;border:2px solid #FFD700}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
   .carte{height:280px;border-radius:12px;margin-top:12px}
   .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
   #pn3cCompteBtn{position:fixed;top:14px;right:14px;z-index:9996;background:#123E63;color:#FFD700;border:2px solid #FFD700;border-radius:30px;padding:10px 18px;font-size:15px;font-weight:bold;cursor:pointer}
@@ -33,6 +34,8 @@
   #pn3cCompteFenetre h3{color:#FFD700;margin:0 0 6px;text-align:center}
   .pn3cPoints{background:rgba(255,215,0,.15);border:2px solid #FFD700;border-radius:16px;padding:18px;text-align:center;margin:14px 0}
   .pn3cPoints .gros{font-size:38px;font-weight:bold;color:#FFD700}
+  .barreFond{background:rgba(255,255,255,.15);border-radius:20px;height:22px;margin:12px 0 6px;overflow:hidden}
+  .barreRemplie{background:linear-gradient(90deg,#009E60,#FFD700);height:100%;width:0%;border-radius:20px;transition:width .6s}
   .antiVolBoite{background:rgba(255,255,255,.06);border:2px solid rgba(255,215,0,.4);border-radius:16px;padding:16px;margin-top:16px}
   .antiVolBoite h4{color:#FFD700;margin:0 0 8px;text-align:center;font-size:18px}
   #pn3cAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -98,15 +101,9 @@
     <label>🪪 Nom complet</label>
     <input id="insNom" placeholder="Ex : Achil Bouhin">
     <label>📱 Numéro de téléphone</label>
-    <input id="insTel" type="tel" inputmode="numeric" maxlength="10" placeholder="Ex : 0700000000">
-    <label>🏘️ Commune</label>
-    <select id="insQuartier">
-      <option value="">-- Choisissez votre commune --</option>
-      <option>Yopougon</option><option>Abobo</option><option>Adjamé</option><option>Cocody</option>
-      <option>Plateau</option><option>Treichville</option><option>Marcory</option><option>Koumassi</option>
-      <option>Port-Bouët</option><option>Attécoubé</option><option>Bingerville</option><option>Anyama</option>
-      <option>Songon</option><option>Autre ville</option>
-    </select>
+    <input id="insTel" type="tel" inputmode="numeric" maxlength="15" placeholder="Ex : 0700000000">
+    <label>🌍 Ville / Commune</label>
+    <input id="insQuartier" placeholder="Ex : Abidjan Yopougon, Bouaké, Korhogo, Dakar, Paris...">
     <label>🏠 Précisez votre quartier</label>
     <input id="insQuartierPrecis" placeholder="Ex : Sicogi, Niangon, Zone 4...">
     <label>🔐 Code secret, 4 chiffres</label>
@@ -119,7 +116,7 @@
   <div id="pn3cVueConnexion" style="display:none">
     <h3>👋 Bon retour, citoyen</h3>
     <label>📱 Numéro de téléphone</label>
-    <input id="conTel" type="tel" inputmode="numeric" maxlength="10" placeholder="Ex : 0700000000">
+    <input id="conTel" type="tel" inputmode="numeric" maxlength="15" placeholder="Ex : 0700000000">
     <label>🔐 Code secret</label>
     <input id="conCode" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
     <button class="btn btn-ok" onclick="pn3cConnecter()">✅ JE ME CONNECTE</button>
@@ -128,10 +125,18 @@
   <div id="pn3cVueCompte" style="display:none">
     <h3 id="compteBonjour">👋 Bienvenue</h3>
     <div id="compteInfos" style="text-align:center;color:#BFD9EA;line-height:1.6"></div>
+
+    <!-- ===== BONUS : OBJECTIF EN POINTS, SANS PRESSION ===== -->
     <div class="pn3cPoints">
       <div>🎁 MES POINTS BONUS</div>
       <div class="gros" id="comptePoints">0</div>
-      <div style="font-size:13px;color:#BFD9EA">+20 par commande, +30 par alerte utile,<br>+50 pour un enfant protégé. Votre part d'héritage. 🙏</div>
+      <div style="font-size:13px;color:#BFD9EA">+20 par commande, +30 par alerte utile, +50 pour un enfant protégé.<br>Pas de date, pas de pression : avancez à votre rythme. 🙏</div>
+      <div class="barreFond"><div class="barreRemplie" id="barreBonus"></div></div>
+      <div id="objectifBonus" style="font-weight:bold;color:#FFD700"></div>
+      <button class="btn btn-ok" id="btnReclamer" onclick="pn3cReclamerRecompense()" disabled>
+        🎉 RÉCLAMER MA RÉCOMPENSE DE 10 000 F
+      </button>
+      <div id="recompensesEnAttente" style="font-size:14px;margin-top:10px;line-height:1.6"></div>
     </div>
     <div id="compteHistorique" style="font-size:14px;line-height:1.7"></div>
 
@@ -211,6 +216,7 @@
 <script>
 let service="TAXI", maLat=5.3599, maLng=-4.0083;
 let carte=null, marqueurMoi=null, marqueurChauffeur=null, ligne=null, timerApproche=null;
+const OBJECTIF_POINTS=1000, RECOMPENSE_F=10000;
 
 function commander(s){
   service=s;
@@ -303,20 +309,20 @@ function pn3cMajBoutonCompte(){
 function pn3cInscrire(){
   const nom=document.getElementById("insNom").value.trim();
   const tel=document.getElementById("insTel").value.replace(/\s/g,"");
-  const commune=document.getElementById("insQuartier").value;
+  const commune=document.getElementById("insQuartier").value.trim();
   const quartier=document.getElementById("insQuartierPrecis").value.trim();
   const code=document.getElementById("insCode").value;
   const code2=document.getElementById("insCode2").value;
   if(nom.length<3){alert("🪪 Écrivez votre nom complet, s'il vous plaît.");return;}
-  if(!/^\d{10}$/.test(tel)){alert("📱 Le numéro doit contenir 10 chiffres.");return;}
-  if(!commune){alert("🏘️ Choisissez votre commune.");return;}
+  if(tel.length<8){alert("📱 Écrivez un numéro de téléphone valide.");return;}
+  if(!commune){alert("🌍 Écrivez votre ville ou votre commune.");return;}
   if(!/^\d{4}$/.test(code)){alert("🔐 Le code secret doit contenir 4 chiffres.");return;}
   if(code!==code2){alert("🔐 Les deux codes ne sont pas identiques.");return;}
   const comptes=pn3cComptes();
   if(comptes.some(c=>c.tel===tel)){alert("📱 Ce numéro a déjà un compte. Connectez-vous.");pn3cCompteVue("pn3cVueConnexion");return;}
   comptes.push({nom:nom,tel:tel,commune:commune,quartier:quartier,code:btoa(code),points:100,
     historique:[{texte:"🎁 Bienvenue chez PN3C",points:100,date:new Date().toISOString()}],
-    antiVol:null,inscription:new Date().toISOString()});
+    recompenses:[],antiVol:null,inscription:new Date().toISOString()});
   pn3cSauverComptes(comptes);
   localStorage.setItem("sessionPN3C",tel);
   if(navigator.vibrate)navigator.vibrate([300,100,300]);
@@ -339,10 +345,22 @@ function pn3cDeconnecter(){
 function pn3cAfficherCompte(){
   const c=pn3cMonCompte();if(!c)return;
   document.getElementById("compteBonjour").textContent="👋 Bienvenue, "+c.nom.split(" ")[0];
-  document.getElementById("compteInfos").innerHTML="📱 "+c.tel+"<br>🏘️ "+c.commune+(c.quartier?" - "+c.quartier:"");
+  document.getElementById("compteInfos").innerHTML="📱 "+c.tel+"<br>🌍 "+c.commune+(c.quartier?" - "+c.quartier:"");
   document.getElementById("comptePoints").textContent=c.points;
+  const reste=OBJECTIF_POINTS-c.points;
+  document.getElementById("barreBonus").style.width=Math.min(100,c.points/OBJECTIF_POINTS*100)+"%";
+  document.getElementById("objectifBonus").innerHTML=c.points>=OBJECTIF_POINTS
+    ?"🎉 Objectif atteint ! Vos 10 000 F vous attendent."
+    :"🎯 Objectif : 1 000 points = 10 000 F<br>Il vous reste "+reste+" points, à votre rythme. 🙏";
+  document.getElementById("btnReclamer").disabled=c.points<OBJECTIF_POINTS;
+  const rec=c.recompenses||[];
+  document.getElementById("recompensesEnAttente").innerHTML=rec.length
+    ?"🏆 <b>Mes récompenses réclamées</b><br>"+rec.slice(-3).reverse().map(r=>
+      "🎉 "+r.montant.toLocaleString("fr-FR")+" F - "+r.statut+" - "+r.date).join("<br>")
+    :"";
   document.getElementById("compteHistorique").innerHTML="<b style='color:#FFD700'>📜 Mes derniers points</b><br>"+
-    c.historique.slice(-5).reverse().map(h=>h.texte+" : <b style='color:#FFD700'>+"+h.points+"</b>").join("<br>");
+    c.historique.slice(-5).reverse().map(h=>
+      h.texte+" : <b style='color:#FFD700'>"+(h.points>0?"+":"")+h.points+"</b>").join("<br>");
   pn3cAfficherAntiVol();
 }
 function pn3cAjouterPoints(texte,points){
@@ -352,6 +370,21 @@ function pn3cAjouterPoints(texte,points){
   c.points+=points;
   c.historique.push({texte:texte,points:points,date:new Date().toISOString()});
   pn3cSauverComptes(comptes);pn3cMajBoutonCompte();
+}
+function pn3cReclamerRecompense(){
+  const comptes=pn3cComptes();
+  const c=comptes.find(x=>x.tel===pn3cSession());
+  if(!c||c.points<OBJECTIF_POINTS)return;
+  if(!confirm("🎉 Réclamer votre récompense de 10 000 F ?\n1 000 points seront retirés de votre compte, et un nouvel objectif commencera."))return;
+  c.points-=OBJECTIF_POINTS;
+  c.historique.push({texte:"🏆 Récompense réclamée",points:-OBJECTIF_POINTS,date:new Date().toISOString()});
+  if(!c.recompenses)c.recompenses=[];
+  c.recompenses.push({montant:RECOMPENSE_F,statut:"EN ATTENTE DE PAIEMENT",
+    date:new Date().toLocaleDateString("fr-FR")});
+  pn3cSauverComptes(comptes);
+  pn3cMajBoutonCompte();pn3cAfficherCompte();
+  if(navigator.vibrate)navigator.vibrate([300,100,300,100,500]);
+  alert("🏆 Félicitations, "+c.nom.split(" ")[0]+" !\nVotre récompense de 10 000 F est enregistrée.\nPN3C vous contactera pour le paiement. 🙏");
 }
 
 /* ===== ANTI-VOL DU TÉLÉPHONE ===== */
