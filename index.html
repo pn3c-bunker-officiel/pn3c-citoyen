@@ -20,27 +20,30 @@
   .ecran{display:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.35);padding:16px;border-radius:16px;margin-top:16px}
   .ecran h3{color:#FFD700;margin-top:0}
   label{display:block;margin:12px 0 6px;color:#FFD700;font-weight:bold}
-  input{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;font-family:Arial,sans-serif}
+  input,select,textarea{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;font-family:Arial,sans-serif}
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
   .btn-ok{background:#009E60;color:white}
   .btn-bleu{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4)}
   .carte{height:280px;border-radius:12px;margin-top:12px}
   .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
+  /* ===== MON COMPTE ===== */
+  #pn3cCompteBtn{position:fixed;top:14px;right:14px;z-index:9996;background:#123E63;color:#FFD700;border:2px solid #FFD700;border-radius:30px;padding:10px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+  #pn3cCompteVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
+  #pn3cCompteFenetre{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0B2C4A;color:white;border-top:3px solid #FFD700;border-radius:24px 24px 0 0;padding:18px;max-height:90vh;overflow-y:auto}
+  #pn3cCompteFenetre h3{color:#FFD700;margin:0 0 6px;text-align:center}
+  .pn3cPoints{background:rgba(255,215,0,.15);border:2px solid #FFD700;border-radius:16px;padding:18px;text-align:center;margin:14px 0}
+  .pn3cPoints .gros{font-size:38px;font-weight:bold;color:#FFD700}
   /* ===== BOUTON ALERT + FENÊTRE SECOURS ===== */
   #pn3cAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
   #pn3cAlert.charge{transform:scale(1.15);background:#FF1744}
   #pn3cVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
   #pn3cFenetre{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0B2C4A;color:white;border-top:3px solid #FFD700;border-radius:24px 24px 0 0;padding:18px;max-height:88vh;overflow-y:auto}
   #pn3cFenetre h3{color:#FFD700;margin:0 0 12px;text-align:center}
-  .pn3cFermer{float:right;background:none;border:none;color:#FFD700;font-size:24px;cursor:pointer}
+  .fermer{float:right;background:none;border:none;color:#FFD700;font-size:24px;cursor:pointer}
   .pn3cEnfant{width:100%;background:linear-gradient(#E91E63,#AD1457);color:white;border:3px solid #FFD700;border-radius:16px;padding:18px;font-size:20px;font-weight:bold;cursor:pointer;margin-bottom:12px}
   .pn3cEnfant small{display:block;font-size:13px;font-weight:normal;margin-top:4px}
   .pn3cTypes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .pn3cType{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4);border-radius:16px;padding:18px 8px;font-size:16px;font-weight:bold;cursor:pointer}
-  .pn3cBtn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
-  .pn3cBtnVert{background:#009E60;color:white}
-  .pn3cBtnBleu{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4)}
-  #pn3cTexte,#pn3cDestination{width:100%;padding:14px;border-radius:10px;border:none;font-size:17px;font-family:Arial,sans-serif}
   #pn3cBadge{display:none;margin-top:12px;padding:14px;border-radius:12px;background:rgba(255,215,0,.15);border:2px solid #FFD700;text-align:center;font-size:18px;font-weight:bold;color:#FFD700}
   #pn3cBandeau{display:none;position:fixed;left:16px;right:150px;bottom:24px;z-index:9997;background:#009E60;color:white;border:2px solid #FFD700;border-radius:40px;padding:14px;font-weight:bold;text-align:center;cursor:pointer}
   .pn3cEtapes{display:flex;justify-content:space-between;margin:16px 0;text-align:center;font-size:11px}
@@ -51,6 +54,8 @@
 </style>
 </head>
 <body>
+
+<button id="pn3cCompteBtn" onclick="pn3cCompteOuvrir()">👤 MON COMPTE</button>
 
 <div class="entete">
   <div class="pn3c">🛡️ PN3C</div>
@@ -63,7 +68,6 @@
   <button class="porte" id="porte-livreur" onclick="commander('LIVREUR')">🛵<br>COMMANDER<br>UN LIVREUR</button>
 </div>
 
-<!-- ===== COMMANDE ===== -->
 <div id="ecran-commande" class="ecran">
   <h3 id="titreCommande">🚕 Commander un taxi</h3>
   <label>📍 Vous êtes où ? (départ)</label>
@@ -73,7 +77,6 @@
   <button class="btn btn-ok" onclick="envoyerCommande()">✅ CONFIRMER MA COMMANDE</button>
 </div>
 
-<!-- ===== SUIVI DE L'ARRIVÉE ===== -->
 <div id="ecran-suivi" class="ecran">
   <h3 id="titreSuivi">🚕 Votre taxi arrive</h3>
   <div id="infoChauffeur"></div>
@@ -84,10 +87,60 @@
 
 <div class="pied">PN3C 🇨🇮 - by PN3C<br>Personne ne reste en marge 🙏</div>
 
+<!-- ===== FENÊTRE MON COMPTE ===== -->
+<div id="pn3cCompteVoile" onclick="pn3cCompteFermer()"></div>
+<div id="pn3cCompteFenetre">
+  <button class="fermer" onclick="pn3cCompteFermer()">✖</button>
+  <div id="pn3cVueInscription">
+    <h3>👤 Créez votre compte citoyen</h3>
+    <div style="text-align:center;color:#BFD9EA;font-size:14px">Votre compte, c'est votre protection, vos bonus, votre héritage PN3C. 🙏</div>
+    <label>🪪 Nom complet</label>
+    <input id="insNom" placeholder="Ex : Achil Bouhin">
+    <label>📱 Numéro de téléphone</label>
+    <input id="insTel" type="tel" inputmode="numeric" maxlength="10" placeholder="Ex : 0700000000">
+    <label>🏘️ Commune</label>
+    <select id="insQuartier">
+      <option value="">-- Choisissez votre commune --</option>
+      <option>Yopougon</option><option>Abobo</option><option>Adjamé</option><option>Cocody</option>
+      <option>Plateau</option><option>Treichville</option><option>Marcory</option><option>Koumassi</option>
+      <option>Port-Bouët</option><option>Attécoubé</option><option>Bingerville</option><option>Anyama</option>
+      <option>Songon</option><option>Autre ville</option>
+    </select>
+    <label>🏠 Précisez votre quartier</label>
+    <input id="insQuartierPrecis" placeholder="Ex : Sicogi, Niangon, Zone 4...">
+    <label>🔐 Code secret, 4 chiffres</label>
+    <input id="insCode" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+    <label>🔐 Répétez le code secret</label>
+    <input id="insCode2" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+    <button class="btn btn-ok" onclick="pn3cInscrire()">✅ JE M'INSCRIS, 100 POINTS OFFERTS</button>
+    <button class="btn btn-bleu" onclick="pn3cCompteVue('pn3cVueConnexion')">J'ai déjà un compte, je me connecte</button>
+  </div>
+  <div id="pn3cVueConnexion" style="display:none">
+    <h3>👋 Bon retour, citoyen</h3>
+    <label>📱 Numéro de téléphone</label>
+    <input id="conTel" type="tel" inputmode="numeric" maxlength="10" placeholder="Ex : 0700000000">
+    <label>🔐 Code secret</label>
+    <input id="conCode" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
+    <button class="btn btn-ok" onclick="pn3cConnecter()">✅ JE ME CONNECTE</button>
+    <button class="btn btn-bleu" onclick="pn3cCompteVue('pn3cVueInscription')">Pas encore de compte, je m'inscris</button>
+  </div>
+  <div id="pn3cVueCompte" style="display:none">
+    <h3 id="compteBonjour">👋 Bienvenue</h3>
+    <div id="compteInfos" style="text-align:center;color:#BFD9EA;line-height:1.6"></div>
+    <div class="pn3cPoints">
+      <div>🎁 MES POINTS BONUS</div>
+      <div class="gros" id="comptePoints">0</div>
+      <div style="font-size:13px;color:#BFD9EA">+20 par commande, +30 par alerte utile,<br>+50 pour un enfant protégé. Votre part d'héritage. 🙏</div>
+    </div>
+    <div id="compteHistorique" style="font-size:14px;line-height:1.7"></div>
+    <button class="btn btn-bleu" onclick="pn3cDeconnecter()">🚪 Me déconnecter</button>
+  </div>
+</div>
+
 <!-- ===== FENÊTRE SECOURS ===== -->
 <div id="pn3cVoile" onclick="pn3cFermer()"></div>
 <div id="pn3cFenetre">
-  <button class="pn3cFermer" onclick="pn3cFermer()">✖</button>
+  <button class="fermer" onclick="pn3cFermer()">✖</button>
   <div id="pn3cVueChoix">
     <h3>🆘 Quelle est l'urgence ?</h3>
     <button class="pn3cEnfant" onclick="pn3cEnvoyer('👶 ENFANT EN DANGER',['Police','Gendarmerie','CCO Général PN3C'],'',true)">
@@ -100,25 +153,25 @@
       <button class="pn3cType" onclick="pn3cEnvoyer('🚑 MALAISE / BLESSÉ',['Pompiers','SAMU'])">🚑 MALAISE</button>
       <button class="pn3cType" onclick="pn3cEnvoyer('🥷 VOL / AGRESSION',['Police','Gendarmerie'])">🥷 VOL</button>
     </div>
-    <button class="pn3cBtn pn3cBtnBleu" onclick="pn3cVue('pn3cVueAutre')">⚠️ AUTRES DANGERS</button>
+    <button class="btn btn-bleu" onclick="pn3cVue('pn3cVueAutre')">⚠️ AUTRES DANGERS</button>
   </div>
   <div id="pn3cVueAutre" style="display:none">
     <h3>⚠️ Décrivez le danger</h3>
     <textarea id="pn3cTexte" rows="3" placeholder="Ex : braquage en cours, enfant disparu, inondation..." oninput="pn3cDetecter()"></textarea>
     <div id="pn3cBadge"></div>
-    <label style="display:block;margin:14px 0 6px;color:#FFD700;font-weight:bold">🎯 Destination, corrigeable si besoin</label>
+    <label>🎯 Destination, corrigeable si besoin</label>
     <select id="pn3cDestination" onchange="pn3cDestinations=[this.value]">
       <option>CCO Général PN3C</option><option>Police</option><option>Pompiers</option>
       <option>SAMU</option><option>Gendarmerie</option><option>Stupéfiants</option>
     </select>
-    <button class="pn3cBtn pn3cBtnVert" onclick="pn3cEnvoyerAutre()">🚨 ENVOYER L'ALERTE</button>
-    <button class="pn3cBtn pn3cBtnBleu" onclick="pn3cVue('pn3cVueChoix')">⬅️ Retour</button>
+    <button class="btn btn-ok" onclick="pn3cEnvoyerAutre()">🚨 ENVOYER L'ALERTE</button>
+    <button class="btn btn-bleu" onclick="pn3cVue('pn3cVueChoix')">⬅️ Retour</button>
   </div>
   <div id="pn3cVueSuivi" style="display:none">
     <h3>🛡️ Vos secours en direct</h3>
     <div class="pn3cEtapes" id="pn3cEtapes"></div>
     <div id="pn3cMessage" style="text-align:center;font-size:17px;line-height:1.5"></div>
-    <button class="pn3cBtn pn3cBtnBleu" onclick="pn3cFermer()">Fermer, je suis le bandeau en bas</button>
+    <button class="btn btn-bleu" onclick="pn3cFermer()">Fermer, je suis le bandeau en bas</button>
   </div>
 </div>
 <div id="pn3cBandeau" onclick="pn3cOuvrir('pn3cVueSuivi')">🛡️ Secours en route, appuyez pour suivre</div>
@@ -130,32 +183,28 @@ let carte=null, marqueurMoi=null, marqueurChauffeur=null, ligne=null, timerAppro
 
 function commander(s){
   service=s;
-  document.getElementById("titreCommande").textContent =
-    s==="TAXI" ? "🚕 Commander un taxi" : "🛵 Commander un livreur";
+  document.getElementById("titreCommande").textContent=s==="TAXI"?"🚕 Commander un taxi":"🛵 Commander un livreur";
   document.getElementById("ecran-commande").style.display="block";
   document.getElementById("ecran-suivi").style.display="none";
   prendrePosition();
 }
 function prendrePosition(){
   if(!navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(p=>{
-    maLat=p.coords.latitude; maLng=p.coords.longitude;
-  },()=>{},{enableHighAccuracy:true});
+  navigator.geolocation.getCurrentPosition(p=>{maLat=p.coords.latitude;maLng=p.coords.longitude;},()=>{},{enableHighAccuracy:true});
 }
 function envoyerCommande(){
   const dep=document.getElementById("depart").value.trim();
   const dest=document.getElementById("destination").value.trim();
-  if(!dep || !dest){ alert("📍 Remplissez le départ et la destination, s'il vous plaît."); return; }
+  if(!dep||!dest){alert("📍 Remplissez le départ et la destination, s'il vous plaît.");return;}
   const commandes=JSON.parse(localStorage.getItem("commandesPN3C")||"[]");
-  commandes.push({id:Date.now(),service:service,depart:dep,destination:dest,
-    lat:maLat,lng:maLng,statut:"EN_ATTENTE",date:new Date().toISOString()});
+  commandes.push({id:Date.now(),service:service,depart:dep,destination:dest,lat:maLat,lng:maLng,
+    citoyen:pn3cSession(),statut:"EN_ATTENTE",date:new Date().toISOString()});
   localStorage.setItem("commandesPN3C",JSON.stringify(commandes));
+  pn3cAjouterPoints(service==="TAXI"?"🚕 Commande taxi":"🛵 Commande livreur",20);
   document.getElementById("ecran-commande").style.display="none";
   document.getElementById("ecran-suivi").style.display="block";
-  document.getElementById("titreSuivi").textContent =
-    service==="TAXI" ? "🚕 Votre taxi arrive" : "🛵 Votre livreur arrive";
-  document.getElementById("infoChauffeur").innerHTML =
-    "⏳ <b>Recherche d'un "+(service==="TAXI"?"chauffeur":"livreur")+" près de vous...</b>";
+  document.getElementById("titreSuivi").textContent=service==="TAXI"?"🚕 Votre taxi arrive":"🛵 Votre livreur arrive";
+  document.getElementById("infoChauffeur").innerHTML="⏳ <b>Recherche d'un "+(service==="TAXI"?"chauffeur":"livreur")+" près de vous...</b>";
   setTimeout(()=>demarrerSuivi(dep,dest),1500);
 }
 function demarrerSuivi(dep,dest){
@@ -165,27 +214,23 @@ function demarrerSuivi(dep,dest){
   }else carte.invalidateSize();
   if(marqueurMoi) carte.removeLayer(marqueurMoi);
   marqueurMoi=L.marker([maLat,maLng]).addTo(carte).bindPopup("📍 Vous êtes ici");
-  let cLat=maLat+0.010, cLng=maLng+0.008;
+  let cLat=maLat+0.010,cLng=maLng+0.008;
   const icone=service==="TAXI"?"🚕":"🛵";
-  document.getElementById("infoChauffeur").innerHTML =
-    icone+" <b>Un "+(service==="TAXI"?"chauffeur":"livreur")+" a accepté votre commande !</b><br>"+
-    "📍 Départ : "+dep+"<br>🏁 Destination : "+dest;
+  document.getElementById("infoChauffeur").innerHTML=icone+" <b>Un "+(service==="TAXI"?"chauffeur":"livreur")+" a accepté votre commande !</b><br>📍 Départ : "+dep+"<br>🏁 Destination : "+dest;
   clearInterval(timerApproche);
   const avancer=()=>{
     if(marqueurChauffeur) carte.removeLayer(marqueurChauffeur);
-    marqueurChauffeur=L.marker([cLat,cLng]).addTo(carte)
-      .bindPopup(icone+" Il arrive vers vous");
+    marqueurChauffeur=L.marker([cLat,cLng]).addTo(carte).bindPopup(icone+" Il arrive vers vous");
     if(ligne) carte.removeLayer(ligne);
     ligne=L.polyline([[cLat,cLng],[maLat,maLng]],{color:"#FFD700",weight:5}).addTo(carte);
     const d=distanceKm(maLat,maLng,cLat,cLng);
-    document.getElementById("distanceSuivi").innerHTML = d<0.15
-      ? "🎉 <b>Il est arrivé ! Signalez-vous.</b>"
-      : "📏 Il est à "+d.toFixed(1)+" km • ⏱️ environ "+Math.max(1,Math.round(d/30*60))+" min";
-    if(d<0.15){ clearInterval(timerApproche); if(navigator.vibrate) navigator.vibrate([300,100,300]); return; }
-    cLat+=(maLat-cLat)*0.18; cLng+=(maLng-cLng)*0.18;
+    document.getElementById("distanceSuivi").innerHTML=d<0.15
+      ?"🎉 <b>Il est arrivé ! Signalez-vous.</b>"
+      :"📏 Il est à "+d.toFixed(1)+" km • ⏱️ environ "+Math.max(1,Math.round(d/30*60))+" min";
+    if(d<0.15){clearInterval(timerApproche);if(navigator.vibrate)navigator.vibrate([300,100,300]);return;}
+    cLat+=(maLat-cLat)*0.18;cLng+=(maLng-cLng)*0.18;
   };
-  avancer();
-  timerApproche=setInterval(avancer,2500);
+  avancer();timerApproche=setInterval(avancer,2500);
 }
 function annulerCommande(){
   clearInterval(timerApproche);
@@ -198,26 +243,100 @@ function distanceKm(a,b,c,d){
   return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
 }
 
+/* ===== MON COMPTE CITOYEN ===== */
+function pn3cComptes(){return JSON.parse(localStorage.getItem("comptesPN3C")||"[]");}
+function pn3cSauverComptes(c){localStorage.setItem("comptesPN3C",JSON.stringify(c));}
+function pn3cSession(){return localStorage.getItem("sessionPN3C")||"";}
+function pn3cMonCompte(){return pn3cComptes().find(c=>c.tel===pn3cSession())||null;}
+function pn3cCompteVue(id){
+  ["pn3cVueInscription","pn3cVueConnexion","pn3cVueCompte"].forEach(v=>
+    document.getElementById(v).style.display=(v===id)?"block":"none");
+}
+function pn3cCompteOuvrir(){
+  document.getElementById("pn3cCompteVoile").style.display="block";
+  document.getElementById("pn3cCompteFenetre").style.display="block";
+  if(pn3cMonCompte()){pn3cAfficherCompte();pn3cCompteVue("pn3cVueCompte");}
+  else pn3cCompteVue("pn3cVueInscription");
+}
+function pn3cCompteFermer(){
+  document.getElementById("pn3cCompteVoile").style.display="none";
+  document.getElementById("pn3cCompteFenetre").style.display="none";
+}
+function pn3cMajBoutonCompte(){
+  const c=pn3cMonCompte();
+  document.getElementById("pn3cCompteBtn").textContent=c?"👤 "+c.nom.split(" ")[0]+" • 🎁 "+c.points:"👤 MON COMPTE";
+}
+function pn3cInscrire(){
+  const nom=document.getElementById("insNom").value.trim();
+  const tel=document.getElementById("insTel").value.replace(/\s/g,"");
+  const commune=document.getElementById("insQuartier").value;
+  const quartier=document.getElementById("insQuartierPrecis").value.trim();
+  const code=document.getElementById("insCode").value;
+  const code2=document.getElementById("insCode2").value;
+  if(nom.length<3){alert("🪪 Écrivez votre nom complet, s'il vous plaît.");return;}
+  if(!/^\d{10}$/.test(tel)){alert("📱 Le numéro doit contenir 10 chiffres.");return;}
+  if(!commune){alert("🏘️ Choisissez votre commune.");return;}
+  if(!/^\d{4}$/.test(code)){alert("🔐 Le code secret doit contenir 4 chiffres.");return;}
+  if(code!==code2){alert("🔐 Les deux codes ne sont pas identiques.");return;}
+  const comptes=pn3cComptes();
+  if(comptes.some(c=>c.tel===tel)){alert("📱 Ce numéro a déjà un compte. Connectez-vous.");pn3cCompteVue("pn3cVueConnexion");return;}
+  comptes.push({nom:nom,tel:tel,commune:commune,quartier:quartier,code:btoa(code),points:100,
+    historique:[{texte:"🎁 Bienvenue chez PN3C",points:100,date:new Date().toISOString()}],
+    inscription:new Date().toISOString()});
+  pn3cSauverComptes(comptes);
+  localStorage.setItem("sessionPN3C",tel);
+  if(navigator.vibrate)navigator.vibrate([300,100,300]);
+  pn3cMajBoutonCompte();pn3cAfficherCompte();pn3cCompteVue("pn3cVueCompte");
+  alert("🎉 Bienvenue chez PN3C, "+nom.split(" ")[0]+" !\n🎁 100 points de bienvenue sont dans votre compte.");
+}
+function pn3cConnecter(){
+  const tel=document.getElementById("conTel").value.replace(/\s/g,"");
+  const code=document.getElementById("conCode").value;
+  const c=pn3cComptes().find(x=>x.tel===tel&&x.code===btoa(code));
+  if(!c){alert("❌ Numéro ou code secret incorrect.");return;}
+  localStorage.setItem("sessionPN3C",tel);
+  pn3cMajBoutonCompte();pn3cAfficherCompte();pn3cCompteVue("pn3cVueCompte");
+}
+function pn3cDeconnecter(){
+  localStorage.removeItem("sessionPN3C");
+  pn3cMajBoutonCompte();pn3cCompteFermer();
+  alert("🚪 Vous êtes déconnecté. PN3C veille sur vous. 🙏");
+}
+function pn3cAfficherCompte(){
+  const c=pn3cMonCompte();if(!c)return;
+  document.getElementById("compteBonjour").textContent="👋 Bienvenue, "+c.nom.split(" ")[0];
+  document.getElementById("compteInfos").innerHTML="📱 "+c.tel+"<br>🏘️ "+c.commune+(c.quartier?" - "+c.quartier:"");
+  document.getElementById("comptePoints").textContent=c.points;
+  document.getElementById("compteHistorique").innerHTML="<b style='color:#FFD700'>📜 Mes derniers points</b><br>"+
+    c.historique.slice(-5).reverse().map(h=>h.texte+" : <b style='color:#FFD700'>+"+h.points+"</b>").join("<br>");
+}
+function pn3cAjouterPoints(texte,points){
+  const comptes=pn3cComptes();
+  const c=comptes.find(x=>x.tel===pn3cSession());
+  if(!c)return;
+  c.points+=points;
+  c.historique.push({texte:texte,points:points,date:new Date().toISOString()});
+  pn3cSauverComptes(comptes);pn3cMajBoutonCompte();
+}
+
 /* ===== BOUTON ALERT : APPUI COURT = FENÊTRE, APPUI LONG 2s = SOS VITAL ===== */
-let pn3cDestinations=["CCO Général PN3C"], pn3cPriorite=false;
-let pn3cTimer=null, pn3cDebut=0, pn3cLong=false;
+let pn3cDestinations=["CCO Général PN3C"],pn3cPriorite=false;
+let pn3cTimer=null,pn3cDebut=0,pn3cLong=false;
 const pn3cBtn=document.getElementById("pn3cAlert");
 pn3cBtn.addEventListener("pointerdown",e=>{
-  e.preventDefault(); pn3cLong=false; pn3cDebut=Date.now();
-  pn3cBtn.classList.add("charge"); pn3cBtn.textContent="🆘 MAINTENEZ...";
-  if(navigator.vibrate) navigator.vibrate(80);
+  e.preventDefault();pn3cLong=false;pn3cDebut=Date.now();
+  pn3cBtn.classList.add("charge");pn3cBtn.textContent="🆘 MAINTENEZ...";
+  if(navigator.vibrate)navigator.vibrate(80);
   pn3cTimer=setTimeout(()=>{
-    pn3cLong=true;
-    pn3cBtn.classList.remove("charge"); pn3cBtn.textContent="🔔 ALERT";
-    if(navigator.vibrate) navigator.vibrate([300,100,300,100,500]);
+    pn3cLong=true;pn3cBtn.classList.remove("charge");pn3cBtn.textContent="🔔 ALERT";
+    if(navigator.vibrate)navigator.vibrate([300,100,300,100,500]);
     pn3cEnvoyer("🆘 SOS VITAL",["Pompiers","Police","SAMU","Gendarmerie"]);
   },2000);
 });
 ["pointerup","pointerleave","pointercancel"].forEach(ev=>
   pn3cBtn.addEventListener(ev,()=>{
-    clearTimeout(pn3cTimer);
-    pn3cBtn.classList.remove("charge"); pn3cBtn.textContent="🔔 ALERT";
-    if(!pn3cLong && Date.now()-pn3cDebut<500) pn3cOuvrir("pn3cVueChoix");
+    clearTimeout(pn3cTimer);pn3cBtn.classList.remove("charge");pn3cBtn.textContent="🔔 ALERT";
+    if(!pn3cLong&&Date.now()-pn3cDebut<500)pn3cOuvrir("pn3cVueChoix");
   })
 );
 function pn3cOuvrir(vue){
@@ -246,38 +365,36 @@ const PN3C_REGLES=[
 function pn3cDetecter(){
   const texte=document.getElementById("pn3cTexte").value.toLowerCase();
   const badge=document.getElementById("pn3cBadge");
-  pn3cDestinations=[]; pn3cPriorite=false;
+  pn3cDestinations=[];pn3cPriorite=false;
   let badges=[];
   PN3C_REGLES.forEach(r=>{
     if(r.mots.some(m=>texte.includes(m))){
       badges.push(r.badge);
-      if(r.priorite) pn3cPriorite=true;
-      r.dest.forEach(d=>{ if(!pn3cDestinations.includes(d)) pn3cDestinations.push(d); });
+      if(r.priorite)pn3cPriorite=true;
+      r.dest.forEach(d=>{if(!pn3cDestinations.includes(d))pn3cDestinations.push(d);});
     }
   });
-  if(!texte.trim()){ badge.style.display="none"; pn3cDestinations=["CCO Général PN3C"]; return; }
+  if(!texte.trim()){badge.style.display="none";pn3cDestinations=["CCO Général PN3C"];return;}
   if(badges.length===0){
     pn3cDestinations=["CCO Général PN3C"];
     badge.innerHTML="🛡️ CCO GÉNÉRAL PN3C<br><small>Le centre dirigera votre alerte</small>";
-  }else{
-    badge.innerHTML="🎯 Votre alerte part vers :<br>"+badges.join(" + ");
-  }
+  }else badge.innerHTML="🎯 Votre alerte part vers :<br>"+badges.join(" + ");
   badge.style.display="block";
   document.getElementById("pn3cDestination").value=pn3cDestinations[0];
 }
 function pn3cEnvoyerAutre(){
   const texte=document.getElementById("pn3cTexte").value.trim();
-  if(!texte){ alert("⚠️ Décrivez la nature de l'alerte, s'il vous plaît."); return; }
+  if(!texte){alert("⚠️ Décrivez la nature de l'alerte, s'il vous plaît.");return;}
   pn3cEnvoyer(pn3cPriorite?"👶 ENFANT EN DANGER":"⚠️ AUTRE DANGER",pn3cDestinations,texte,pn3cPriorite);
 }
 function pn3cEnvoyer(type,destinations,description,priorite){
-  const alerte={id:Date.now(),type:type,destinations:destinations,description:description||"",
-    priorite:priorite?"ABSOLUE":"NORMALE",lat:maLat,lng:maLng,
-    statut:"NOUVELLE",date:new Date().toISOString()};
   const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
-  alertes.push(alerte);
+  alertes.push({id:Date.now(),type:type,destinations:destinations,description:description||"",
+    priorite:priorite?"ABSOLUE":"NORMALE",lat:maLat,lng:maLng,citoyen:pn3cSession(),
+    statut:"NOUVELLE",date:new Date().toISOString()});
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
-  if(navigator.vibrate) navigator.vibrate([300,100,300]);
+  pn3cAjouterPoints(priorite?"👶 Enfant protégé":"🆘 Alerte "+type,priorite?50:30);
+  if(navigator.vibrate)navigator.vibrate([300,100,300]);
   document.getElementById("pn3cBandeau").style.display="block";
   pn3cOuvrir("pn3cVueSuivi");
   pn3cProgression(type,destinations,description,priorite);
@@ -289,25 +406,25 @@ function pn3cProgression(type,destinations,description,priorite){
     document.getElementById("pn3cEtapes").innerHTML=etapes.map((e,i)=>
       '<div class="pn3cEtape'+(i<=rang?" faite":"")+'"><div class="rond">'+e[0]+'</div>'+e[1]+'</div>').join("");
     const msgs=[
-      "✅ <b>"+type+" reçue.</b>"+(priorite?"<br>👶 <b>PRIORITÉ ABSOLUE</b>":"")+
-        (description?"<br>« "+description+" »":"")+"<br>Destination : "+destinations.join(", "),
+      "✅ <b>"+type+" reçue.</b>"+(priorite?"<br>👶 <b>PRIORITÉ ABSOLUE</b>":"")+(description?"<br>« "+description+" »":"")+"<br>Destination : "+destinations.join(", "),
       "🛡️ <b>Prise en charge.</b><br>Un opérateur s'occupe de vous personnellement.",
       "🚓 <b>Les secours sont en route !</b><br>Restez joignable, ils arrivent.",
       "📍 <b>Les secours sont arrivés.</b><br>Signalez-vous, ils sont là. 🙏",
       "🟢 <b>Mission terminée.</b><br>PN3C, la population au cœur de la sécurité. 🇨🇮"
     ];
     document.getElementById("pn3cMessage").innerHTML=msgs[rang];
-    if(rang===4) document.getElementById("pn3cBandeau").style.display="none";
+    if(rang===4)document.getElementById("pn3cBandeau").style.display="none";
   };
   afficher();
   const timer=setInterval(()=>{
     rang++;
-    if(rang>=etapes.length){ clearInterval(timer); return; }
+    if(rang>=etapes.length){clearInterval(timer);return;}
     afficher();
-    if(navigator.vibrate) navigator.vibrate([200,100,200]);
+    if(navigator.vibrate)navigator.vibrate([200,100,200]);
   },4000);
 }
 prendrePosition();
+pn3cMajBoutonCompte();
 </script>
 </body>
 </html>
