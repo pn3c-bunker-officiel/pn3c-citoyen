@@ -6,6 +6,8 @@
 <title>PN3C Citoyen - Taxis, Livreurs et Secours</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
   *{box-sizing:border-box}
   body{font-family:Arial,sans-serif;background:linear-gradient(#071A2E,#0B2C4A);color:white;margin:0;padding:15px;padding-top:64px;min-height:100vh;padding-bottom:110px}
@@ -91,7 +93,6 @@
 
 <div class="pied">PN3C 🇨🇮 - by PN3C<br>Personne ne reste en marge 🙏</div>
 
-<!-- ===== FENÊTRE MON COMPTE ===== -->
 <div id="pn3cCompteVoile" onclick="pn3cCompteFermer()"></div>
 <div id="pn3cCompteFenetre">
   <button class="fermer" onclick="pn3cCompteFermer()">✖</button>
@@ -125,28 +126,20 @@
   <div id="pn3cVueCompte" style="display:none">
     <h3 id="compteBonjour">👋 Bienvenue</h3>
     <div id="compteInfos" style="text-align:center;color:#BFD9EA;line-height:1.6"></div>
-
-    <!-- ===== BONUS : OBJECTIF EN POINTS, SANS PRESSION ===== -->
     <div class="pn3cPoints">
       <div>🎁 MES POINTS BONUS</div>
       <div class="gros" id="comptePoints">0</div>
       <div style="font-size:13px;color:#BFD9EA">+20 par commande, +30 par alerte utile, +50 pour un enfant protégé.<br>Pas de date, pas de pression : avancez à votre rythme. 🙏</div>
       <div class="barreFond"><div class="barreRemplie" id="barreBonus"></div></div>
       <div id="objectifBonus" style="font-weight:bold;color:#FFD700"></div>
-      <button class="btn btn-ok" id="btnReclamer" onclick="pn3cReclamerRecompense()" disabled>
-        🎉 RÉCLAMER MA RÉCOMPENSE DE 10 000 F
-      </button>
+      <button class="btn btn-ok" id="btnReclamer" onclick="pn3cReclamerRecompense()" disabled>🎉 RÉCLAMER MA RÉCOMPENSE DE 10 000 F</button>
       <div id="recompensesEnAttente" style="font-size:14px;margin-top:10px;line-height:1.6"></div>
     </div>
     <div id="compteHistorique" style="font-size:14px;line-height:1.7"></div>
-
-    <!-- ===== ANTI-VOL DU TÉLÉPHONE ===== -->
     <div class="antiVolBoite">
       <h4>🛡️📱 ANTI-VOL DE MON TÉLÉPHONE</h4>
       <div id="antiVolDeclaration">
-        <div style="text-align:center;color:#BFD9EA;font-size:14px">
-          Déclarez votre téléphone aujourd'hui,<br>PN3C le protégera le jour du vol.
-        </div>
+        <div style="text-align:center;color:#BFD9EA;font-size:14px">Déclarez votre téléphone aujourd'hui,<br>PN3C le protégera le jour du vol.</div>
         <label>📱 Marque du téléphone</label>
         <input id="avMarque" placeholder="Ex : Samsung, Tecno, Infinix, iPhone...">
         <label>📱 Modèle</label>
@@ -168,12 +161,10 @@
         <button class="btn btn-bleu" onclick="pn3cDesactiverAntiVol()">Modifier ma déclaration</button>
       </div>
     </div>
-
     <button class="btn btn-bleu" onclick="pn3cDeconnecter()">🚪 Me déconnecter</button>
   </div>
 </div>
 
-<!-- ===== FENÊTRE SECOURS ===== -->
 <div id="pn3cVoile" onclick="pn3cFermer()"></div>
 <div id="pn3cFenetre">
   <button class="fermer" onclick="pn3cFermer()">✖</button>
@@ -214,6 +205,30 @@
 <button id="pn3cAlert">🔔 ALERT</button>
 
 <script>
+/* ===== LE CERVEAU CENTRAL : FIREBASE ===== */
+const firebaseConfig = {
+  apiKey: "AIzaSyCz39P86umlEaR1R0cscH9QFTjNsWDnDvc",
+  authDomain: "pn3c-citoyen.firebaseapp.com",
+  projectId: "pn3c-citoyen",
+  storageBucket: "pn3c-citoyen.firebasestorage.app",
+  messagingSenderId: "301175591614",
+  appId: "1:301175591614:web:ac272a64e4cf926aed84ef"
+};
+let db=null;
+try{
+  firebase.initializeApp(firebaseConfig);
+  db=firebase.firestore();
+}catch(e){ console.log("Cerveau central non joignable, mode local",e); }
+
+function pn3cSyncCitoyen(c){
+  if(!db||!c)return;
+  db.collection("citoyens").doc(c.tel).set(c).catch(e=>console.log(e));
+}
+function pn3cSyncDoc(tiroir,docu){
+  if(!db)return;
+  db.collection(tiroir).add(docu).catch(e=>console.log(e));
+}
+
 let service="TAXI", maLat=5.3599, maLng=-4.0083;
 let carte=null, marqueurMoi=null, marqueurChauffeur=null, ligne=null, timerApproche=null;
 const OBJECTIF_POINTS=1000, RECOMPENSE_F=10000;
@@ -236,10 +251,12 @@ function envoyerCommande(){
   const dep=document.getElementById("depart").value.trim();
   const dest=document.getElementById("destination").value.trim();
   if(!dep||!dest){alert("📍 Remplissez le départ et la destination, s'il vous plaît.");return;}
+  const commande={service:service,depart:dep,destination:dest,lat:maLat,lng:maLng,
+    citoyen:pn3cSession(),statut:"EN_ATTENTE",date:new Date().toISOString()};
   const commandes=JSON.parse(localStorage.getItem("commandesPN3C")||"[]");
-  commandes.push({id:Date.now(),service:service,depart:dep,destination:dest,lat:maLat,lng:maLng,
-    citoyen:pn3cSession(),statut:"EN_ATTENTE",date:new Date().toISOString()});
+  commandes.push(commande);
   localStorage.setItem("commandesPN3C",JSON.stringify(commandes));
+  pn3cSyncDoc("commandes",commande);
   pn3cAjouterPoints(service==="TAXI"?"🚕 Commande taxi":"🛵 Commande livreur",20);
   document.getElementById("ecran-commande").style.display="none";
   document.getElementById("ecran-suivi").style.display="block";
@@ -306,7 +323,7 @@ function pn3cMajBoutonCompte(){
   const c=pn3cMonCompte();
   document.getElementById("pn3cCompteBtn").textContent=c?"👤 "+c.nom.split(" ")[0]+" • 🎁 "+c.points:"👤 MON COMPTE";
 }
-function pn3cInscrire(){
+async function pn3cInscrire(){
   const nom=document.getElementById("insNom").value.trim();
   const tel=document.getElementById("insTel").value.replace(/\s/g,"");
   const commune=document.getElementById("insQuartier").value.trim();
@@ -320,19 +337,39 @@ function pn3cInscrire(){
   if(code!==code2){alert("🔐 Les deux codes ne sont pas identiques.");return;}
   const comptes=pn3cComptes();
   if(comptes.some(c=>c.tel===tel)){alert("📱 Ce numéro a déjà un compte. Connectez-vous.");pn3cCompteVue("pn3cVueConnexion");return;}
-  comptes.push({nom:nom,tel:tel,commune:commune,quartier:quartier,code:btoa(code),points:100,
+  if(db){
+    try{
+      const docu=await db.collection("citoyens").doc(tel).get();
+      if(docu.exists){alert("📱 Ce numéro a déjà un compte PN3C. Connectez-vous.");pn3cCompteVue("pn3cVueConnexion");return;}
+    }catch(e){console.log(e);}
+  }
+  const nouveau={nom:nom,tel:tel,commune:commune,quartier:quartier,code:btoa(code),points:100,
     historique:[{texte:"🎁 Bienvenue chez PN3C",points:100,date:new Date().toISOString()}],
-    recompenses:[],antiVol:null,inscription:new Date().toISOString()});
+    recompenses:[],antiVol:null,inscription:new Date().toISOString()};
+  comptes.push(nouveau);
   pn3cSauverComptes(comptes);
+  pn3cSyncCitoyen(nouveau);
   localStorage.setItem("sessionPN3C",tel);
   if(navigator.vibrate)navigator.vibrate([300,100,300]);
   pn3cMajBoutonCompte();pn3cAfficherCompte();pn3cCompteVue("pn3cVueCompte");
   alert("🎉 Bienvenue chez PN3C, "+nom.split(" ")[0]+" !\n🎁 100 points de bienvenue sont dans votre compte.");
 }
-function pn3cConnecter(){
+async function pn3cConnecter(){
   const tel=document.getElementById("conTel").value.replace(/\s/g,"");
   const code=document.getElementById("conCode").value;
-  const c=pn3cComptes().find(x=>x.tel===tel&&x.code===btoa(code));
+  let comptes=pn3cComptes();
+  let c=comptes.find(x=>x.tel===tel&&x.code===btoa(code));
+  if(!c&&db){
+    try{
+      const docu=await db.collection("citoyens").doc(tel).get();
+      if(docu.exists&&docu.data().code===btoa(code)){
+        c=docu.data();
+        comptes=comptes.filter(x=>x.tel!==tel);
+        comptes.push(c);
+        pn3cSauverComptes(comptes);
+      }
+    }catch(e){console.log(e);}
+  }
   if(!c){alert("❌ Numéro ou code secret incorrect.");return;}
   localStorage.setItem("sessionPN3C",tel);
   pn3cMajBoutonCompte();pn3cAfficherCompte();pn3cCompteVue("pn3cVueCompte");
@@ -369,7 +406,7 @@ function pn3cAjouterPoints(texte,points){
   if(!c)return;
   c.points+=points;
   c.historique.push({texte:texte,points:points,date:new Date().toISOString()});
-  pn3cSauverComptes(comptes);pn3cMajBoutonCompte();
+  pn3cSauverComptes(comptes);pn3cMajBoutonCompte();pn3cSyncCitoyen(c);
 }
 function pn3cReclamerRecompense(){
   const comptes=pn3cComptes();
@@ -381,7 +418,7 @@ function pn3cReclamerRecompense(){
   if(!c.recompenses)c.recompenses=[];
   c.recompenses.push({montant:RECOMPENSE_F,statut:"EN ATTENTE DE PAIEMENT",
     date:new Date().toLocaleDateString("fr-FR")});
-  pn3cSauverComptes(comptes);
+  pn3cSauverComptes(comptes);pn3cSyncCitoyen(c);
   pn3cMajBoutonCompte();pn3cAfficherCompte();
   if(navigator.vibrate)navigator.vibrate([300,100,300,100,500]);
   alert("🏆 Félicitations, "+c.nom.split(" ")[0]+" !\nVotre récompense de 10 000 F est enregistrée.\nPN3C vous contactera pour le paiement. 🙏");
@@ -422,7 +459,7 @@ function pn3cActiverAntiVol(){
   c.antiVol={marque:marque,modele:modele,imei:imei,contact1:contact1,contact2:contact2,
     code:btoa(code),vol:false,
     dernierePosition:{lat:maLat,lng:maLng,date:new Date().toLocaleString("fr-FR")}};
-  pn3cSauverComptes(comptes);
+  pn3cSauverComptes(comptes);pn3cSyncCitoyen(c);
   prendrePosition();
   if(navigator.vibrate)navigator.vibrate([300,100,300]);
   pn3cAfficherAntiVol();
@@ -433,7 +470,7 @@ function pn3cMajPositionAntiVol(){
   const c=comptes.find(x=>x.tel===pn3cSession());
   if(!c||!c.antiVol)return;
   c.antiVol.dernierePosition={lat:maLat,lng:maLng,date:new Date().toLocaleString("fr-FR")};
-  pn3cSauverComptes(comptes);
+  pn3cSauverComptes(comptes);pn3cSyncCitoyen(c);
 }
 function pn3cDeclarerVol(){
   if(!confirm("🚨 Confirmer la déclaration de vol ?\nL'alerte partira à la Police et au CCO avec l'identité et la dernière position du téléphone."))return;
@@ -441,14 +478,16 @@ function pn3cDeclarerVol(){
   const c=comptes.find(x=>x.tel===pn3cSession());
   if(!c||!c.antiVol)return;
   c.antiVol.vol=true;
-  pn3cSauverComptes(comptes);
+  pn3cSauverComptes(comptes);pn3cSyncCitoyen(c);
   const av=c.antiVol;
   const pos=av.dernierePosition||{lat:maLat,lng:maLng,date:"inconnue"};
-  const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
-  alertes.push({id:Date.now(),type:"📱 VOL DE TÉLÉPHONE DÉCLARÉ",destinations:["Police","CCO Général PN3C"],
+  const alerte={type:"📱 VOL DE TÉLÉPHONE DÉCLARÉ",destinations:["Police","CCO Général PN3C"],
     description:c.nom+" - "+av.marque+" "+av.modele+" - IMEI "+av.imei+" - Contacts : "+av.contact1+(av.contact2?", "+av.contact2:""),
-    priorite:"HAUTE",lat:pos.lat,lng:pos.lng,citoyen:c.tel,statut:"NOUVELLE",date:new Date().toISOString()});
+    priorite:"HAUTE",lat:pos.lat,lng:pos.lng,citoyen:c.tel,statut:"NOUVELLE",date:new Date().toISOString()};
+  const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
+  alertes.push(alerte);
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
+  pn3cSyncDoc("alertes",alerte);
   if(navigator.vibrate)navigator.vibrate([500,100,500]);
   pn3cAfficherAntiVol();
   alert("🚨 Alerte envoyée à la Police et au CCO.\n📱 "+av.marque+" "+av.modele+"\n🔢 IMEI : "+av.imei+"\n📍 Dernière position : "+pos.date+"\nPN3C est sur le dossier. 🙏");
@@ -461,7 +500,7 @@ function pn3cTelephoneRetrouve(){
   if(!c||!c.antiVol)return;
   if(btoa(code)!==c.antiVol.code){alert("❌ Code anti-vol incorrect.");return;}
   c.antiVol.vol=false;
-  pn3cSauverComptes(comptes);
+  pn3cSauverComptes(comptes);pn3cSyncCitoyen(c);
   pn3cAfficherAntiVol();
   alert("🙏 Gloire à Dieu, téléphone retrouvé !\nL'alerte est annulée, la protection continue.");
 }
@@ -478,11 +517,11 @@ function pn3cDesactiverAntiVol(){
   document.getElementById("avContact1").value=c.antiVol.contact1;
   document.getElementById("avContact2").value=c.antiVol.contact2||"";
   c.antiVol=null;
-  pn3cSauverComptes(comptes);
+  pn3cSauverComptes(comptes);pn3cSyncCitoyen(c);
   pn3cAfficherAntiVol();
 }
 
-/* ===== BOUTON ALERT : APPUI COURT = FENÊTRE, APPUI LONG 2s = SOS VITAL ===== */
+/* ===== BOUTON ALERT ===== */
 let pn3cDestinations=["CCO Général PN3C"],pn3cPriorite=false;
 let pn3cTimer=null,pn3cDebut=0,pn3cLong=false;
 const pn3cBtn=document.getElementById("pn3cAlert");
@@ -551,11 +590,13 @@ function pn3cEnvoyerAutre(){
   pn3cEnvoyer(pn3cPriorite?"👶 ENFANT EN DANGER":"⚠️ AUTRE DANGER",pn3cDestinations,texte,pn3cPriorite);
 }
 function pn3cEnvoyer(type,destinations,description,priorite){
-  const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
-  alertes.push({id:Date.now(),type:type,destinations:destinations,description:description||"",
+  const alerte={type:type,destinations:destinations,description:description||"",
     priorite:priorite?"ABSOLUE":"NORMALE",lat:maLat,lng:maLng,citoyen:pn3cSession(),
-    statut:"NOUVELLE",date:new Date().toISOString()});
+    statut:"NOUVELLE",date:new Date().toISOString()};
+  const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
+  alertes.push(alerte);
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
+  pn3cSyncDoc("alertes",alerte);
   pn3cAjouterPoints(priorite?"👶 Enfant protégé":"🆘 Alerte "+type,priorite?50:30);
   if(navigator.vibrate)navigator.vibrate([300,100,300]);
   document.getElementById("pn3cBandeau").style.display="block";
@@ -588,6 +629,8 @@ function pn3cProgression(type,destinations,description,priorite){
 }
 prendrePosition();
 pn3cMajBoutonCompte();
+/* Synchronisation du compte déjà connecté vers le cerveau */
+if(pn3cMonCompte()) pn3cSyncCitoyen(pn3cMonCompte());
 </script>
 </body>
 </html>
