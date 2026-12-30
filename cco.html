@@ -62,6 +62,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
 </div>
 <div class="outils">
+<button class="btnNet" onclick="enregistrerAgentsTest()">👮 Enregistrer les 3 agents de test (POL / POM / MED)</button>
 <button class="btnNet" onclick="afficherRapports()">📊 Rapports 8h / journalier / hebdomadaire / mensuel</button>
 <button class="btnNet" onclick="genererRapport(true)">📝 Générer le rapport maintenant (test)</button>
 <button class="btnNet" onclick="toutEffacer()">🗑️ Tout effacer (repartir à zéro pour les tests)</button>
@@ -112,6 +113,18 @@ firebase.auth().onAuthStateChanged(function(user){
     document.getElementById("connexion").style.display="flex";
   }
 });
+
+/* ===== AGENTS DE TEST : un par service ===== */
+function enregistrerAgentsTest(){
+  var agents=[
+    {matricule:"POL-001",nom:"Agent Police Test",service:"POL",statut:"DISPONIBLE",lat:5.3650,lng:-4.0050,lon:-4.0050},
+    {matricule:"POM-001",nom:"Agent Pompiers Test",service:"POM",statut:"DISPONIBLE",lat:5.3550,lng:-4.0120,lon:-4.0120},
+    {matricule:"MED-001",nom:"Agent SAMU Test",service:"MED",statut:"DISPONIBLE",lat:5.3620,lng:-4.0020,lon:-4.0020}
+  ];
+  localStorage.setItem("pn3c_agents",JSON.stringify(agents));
+  alert("✅ 3 agents de test enregistrés : POL-001, POM-001, MED-001");
+  afficher(); cerveau();
+}
 
 /* Renvoyer les décisions du CCO vers la base commune, donc vers le citoyen */
 function syncVersBase(liste){
