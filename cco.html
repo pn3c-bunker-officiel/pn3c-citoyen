@@ -87,6 +87,8 @@ button{background:#f5c542;color:#111;font-weight:bold}
       <option value="GEN">🪖 Gendarmerie (GEN)</option>
       <option value="SAN">🏥 Santé (SAN)</option>
       <option value="MAI">🏛️ Mairie (MAI)</option>
+      <option value="TAX">🚕 Taxi (TAX)</option>
+      <option value="LIV">🛵 Livreur (LIV)</option>
     </select>
     <select id="regVille">
       <option value="ABJ">Abidjan (ABJ)</option>
@@ -96,7 +98,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
       <option value="DAL">Daloa (DAL)</option>
       <option value="KOR">Korhogo (KOR)</option>
     </select>
-    <input id="regUnite" placeholder="🏢 Commissariat / unité / caserne / hôpital">
+    <input id="regUnite" placeholder="🏢 Commissariat / unité / caserne / hôpital / station">
     <input id="regTelephone" placeholder="📞 Téléphone de l'agent">
     <input id="regPin" placeholder="🔐 PIN personnel (4 chiffres)" maxlength="4" inputmode="numeric">
     <button class="btn2" onclick="inscrireAgent()">✅ INSCRIRE ET GÉNÉRER LE MATRICULE</button>
@@ -127,7 +129,6 @@ var appCitoyen=firebase.initializeApp({
 },"citoyen");
 var dbCitoyen=appCitoyen.firestore();
 
-/* ===== LE BIP D'ALERTE ===== */
 var audioCtx=null;
 function debloquerSon(){
   try{
@@ -147,7 +148,6 @@ function bip(){
   }catch(e){}
 }
 document.addEventListener("click",debloquerSon);
-/* Tant qu'une alerte attend un agent : bip toutes les 2 secondes */
 setInterval(function(){
   var enAttente=getAlertes().filter(function(a){return !a.agentMatricule&&!estTerminee(a);});
   if(enAttente.length>0 && audioCtx) bip();
@@ -339,6 +339,8 @@ function distanceKm(lat1,lon1,lat2,lon2){
 }
 function serviceRequis(a){
   var t=((a.type||"")+" "+(a.service||"")).toUpperCase();
+  if(/LIVRAISON|LIVREUR|LIV/.test(t)) return "LIV";
+  if(/COURSE|TAXI|TAX/.test(t)) return "TAX";
   if(/INCENDIE|FEU|ACCIDENT|NOYADE|EFFONDREMENT|POMPIER|POM/.test(t)) return "POM";
   if(/AGRESSION|VOL|BRAQUAGE|VIOLENCE|POLICE|INTRUSION|ENFANT|POL/.test(t)) return "POL";
   if(/MALAISE|MEDICAL|SANTE|BLESS|AMBULANCE|CARDIAQUE|SAMU|MED|SAM/.test(t)) return "MED";
@@ -346,6 +348,8 @@ function serviceRequis(a){
 }
 function serviceAgent(ag){
   var t=((ag.codeFonction||"")+" "+(ag.fonction||"")+" "+(ag.service||"")+" "+(ag.matricule||"")).toUpperCase();
+  if(t.indexOf("TAX")>-1) return "TAX";
+  if(t.indexOf("LIV")>-1) return "LIV";
   if(t.indexOf("POM")>-1) return "POM";
   if(t.indexOf("GEN")>-1) return "GEN";
   if(t.indexOf("POL")>-1) return "POL";
@@ -354,7 +358,7 @@ function serviceAgent(ag){
 }
 function agentsPour(a,agents,elargir){
   var requis=serviceRequis(a);
-  var equivalents={POL:["POL","GEN"],POM:["POM"],MED:["MED"]};
+  var equivalents={POL:["POL","GEN"],POM:["POM"],MED:["MED"],TAX:["TAX"],LIV:["LIV"]};
   var essayes=a.agentsEssayés||[];
   var libres=agents.filter(function(ag){
     return ag.statut==="DISPONIBLE" && ag.actif!==false && essayes.indexOf(ag.matricule)===-1;
@@ -402,12 +406,12 @@ function afficher(){
           return '<option value="'+ag.matricule+'">⚠️ hors spécialité : '+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
         }).join("");
     }
-    /* CLIGNOTE tant qu'aucun agent n'est assigné */
     var enAttenteAgent=!a.agentMatricule&&!estTerminee(a);
     html+='<div class="carte'+(enAttenteAgent?' clignote':'')+'"><b>🚨 '+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
       +(enAttenteAgent?'🔔 <b>EN ATTENTE D\'AGENT</b><br>':'')
       +(requis?'🎯 Spécialiste requis : <b>'+requis+'</b><br>':'')
       +(a.nom?'👤 '+a.nom+(a.telephone?' - 📞 '+a.telephone:'')+'<br>':'')
+      +(a.destination?'🎯 Destination : '+a.destination+'<br>':'')
       +'📍 '+(a.orientation||a.adresse||a.lieu||(a.lat&&a.lon?a.lat.toFixed(5)+", "+a.lon.toFixed(5):"Position non précisée"))+'<br>'
       +(a.lat&&a.lon?'<div class="miniMap" id="mini-'+a.id+'"></div>':'')
       +(a.prisEnChargePar?'✅ Prise en charge par le CCO<br>':'')
@@ -482,7 +486,7 @@ function genererRapport(manuel){
   terminees.forEach(function(a){a.dateArchivage=Date.now();archive.push(a);});
   localStorage.setItem("pn3c_archive",JSON.stringify(archive));
   setAlertes(liste.filter(function(a){return !estTerminee(a)}));
-  var parService={POM:0,POL:0,MED:0,AUTRE:0};
+  var parService={POM:0,POL:0,MED:0,TAX:0,LIV:0,AUTRE:0};
   terminees.forEach(function(a){parService[serviceRequis(a)||"AUTRE"]++;});
   var rapports=getRapports();
   rapports.push({date:Date.now(),total:liste.length,terminees:terminees.length,
@@ -500,7 +504,7 @@ function verifierRapportAuto(){
 }
 function cumul(depuis){
   var arch=getArchive().filter(function(a){return (a.dateArchivage||0)>=depuis});
-  var parService={POM:0,POL:0,MED:0,AUTRE:0};
+  var parService={POM:0,POL:0,MED:0,TAX:0,LIV:0,AUTRE:0};
   arch.forEach(function(a){parService[serviceRequis(a)||"AUTRE"]++;});
   return {total:arch.length,parService:parService};
 }
@@ -509,13 +513,14 @@ function afficherRapports(){
   var cj=cumul(now-jour),ch=cumul(now-7*jour),cm=cumul(now-30*jour);
   var rapports=getRapports().slice().reverse();
   var html='<div class="carte"><b>📊 CUMULS (alertes terminées archivées)</b><br>'
-    +'Journalier : <b>'+cj.total+'</b> (POM '+cj.parService.POM+' / POL '+cj.parService.POL+' / MED '+cj.parService.MED+')<br>'
-    +'Hebdomadaire : <b>'+ch.total+'</b> (POM '+ch.parService.POM+' / POL '+ch.parService.POL+' / MED '+ch.parService.MED+')<br>'
-    +'Mensuel : <b>'+cm.total+'</b> (POM '+cm.parService.POM+' / POL '+cm.parService.POL+' / MED '+cm.parService.MED+')</div>';
+    +'Journalier : <b>'+cj.total+'</b> (POM '+cj.parService.POM+' / POL '+cj.parService.POL+' / MED '+cj.parService.MED+' / TAX '+cj.parService.TAX+' / LIV '+cj.parService.LIV+')<br>'
+    +'Hebdomadaire : <b>'+ch.total+'</b> (POM '+ch.parService.POM+' / POL '+ch.parService.POL+' / MED '+ch.parService.MED+' / TAX '+ch.parService.TAX+' / LIV '+ch.parService.LIV+')<br>'
+    +'Mensuel : <b>'+cm.total+'</b> (POM '+cm.parService.POM+' / POL '+cm.parService.POL+' / MED '+cm.parService.MED+' / TAX '+cm.parService.TAX+' / LIV '+cm.parService.LIV+')</div>';
   rapports.forEach(function(r){
     html+='<div class="carte">📝 Rapport du '+new Date(r.date).toLocaleString("fr-FR")+'<br>'
       +'Total : '+r.total+' | Terminées : '+r.terminees+' | En attente : '+r.enAttente+'<br>'
-      +'POM '+r.parService.POM+' / POL '+r.parService.POL+' / MED '+r.parService.MED+'</div>';
+      +'POM '+r.parService.POM+' / POL '+r.parService.POL+' / MED '+r.parService.MED
+      +' / TAX '+(r.parService.TAX||0)+' / LIV '+(r.parService.LIV||0)+'</div>';
   });
   document.getElementById("rapports").innerHTML=html;
 }
