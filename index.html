@@ -198,6 +198,8 @@
     <h3>🛡️ Vos secours en direct</h3>
     <div class="pn3cEtapes" id="pn3cEtapes"></div>
     <div id="pn3cMessage" style="text-align:center;font-size:17px;line-height:1.5"></div>
+    <div id="pn3cCarteSecours" class="carte" style="display:none"></div>
+    <div id="pn3cDistanceSecours" style="text-align:center;font-weight:bold;color:#FFD700;margin-top:10px"></div>
     <button class="btn btn-bleu" onclick="pn3cFermer()">Fermer, je suis le bandeau en bas</button>
   </div>
 </div>
@@ -225,8 +227,8 @@ function pn3cSyncCitoyen(c){
   db.collection("citoyens").doc(c.tel).set(c).catch(e=>console.log(e));
 }
 function pn3cSyncDoc(tiroir,docu){
-  if(!db)return;
-  db.collection(tiroir).add(docu).catch(e=>console.log(e));
+  if(!db)return Promise.resolve(null);
+  return db.collection(tiroir).add(docu).catch(e=>{console.log(e);return null;});
 }
 
 let service="TAXI", maLat=5.3599, maLng=-4.0083;
@@ -545,6 +547,9 @@ function pn3cOuvrir(vue){
   document.getElementById("pn3cVoile").style.display="block";
   document.getElementById("pn3cFenetre").style.display="block";
   pn3cVue(vue);
+  if(vue==="pn3cVueSuivi"&&pn3cCarteSecoursObj){
+    setTimeout(()=>pn3cCarteSecoursObj.invalidateSize(),300);
+  }
 }
 function pn3cFermer(){
   document.getElementById("pn3cVoile").style.display="none";
@@ -589,47 +594,95 @@ function pn3cEnvoyerAutre(){
   if(!texte){alert("⚠️ Décrivez la nature de l'alerte, s'il vous plaît.");return;}
   pn3cEnvoyer(pn3cPriorite?"👶 ENFANT EN DANGER":"⚠️ AUTRE DANGER",pn3cDestinations,texte,pn3cPriorite);
 }
-function pn3cEnvoyer(type,destinations,description,priorite){
+async function pn3cEnvoyer(type,destinations,description,priorite){
+  prendrePosition();
   const alerte={type:type,destinations:destinations,description:description||"",
     priorite:priorite?"ABSOLUE":"NORMALE",lat:maLat,lng:maLng,citoyen:pn3cSession(),
-    statut:"NOUVELLE",date:new Date().toISOString()};
+    statut:"NOUVELLE",etapeAgent:null,date:new Date().toISOString()};
   const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
   alertes.push(alerte);
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
-  pn3cSyncDoc("alertes",alerte);
+  const ref=await pn3cSyncDoc("alertes",alerte);
   pn3cAjouterPoints(priorite?"👶 Enfant protégé":"🆘 Alerte "+type,priorite?50:30);
   if(navigator.vibrate)navigator.vibrate([300,100,300]);
   document.getElementById("pn3cBandeau").style.display="block";
   pn3cOuvrir("pn3cVueSuivi");
-  pn3cProgression(type,destinations,description,priorite);
+  if(ref&&ref.id){
+    localStorage.setItem("pn3cAlerteEnCours",ref.id);
+    pn3cSuivreAlerte(ref.id,type,destinations,description,priorite);
+  }else{
+    pn3cAfficherEtape(0,type,destinations,description,priorite,null);
+  }
 }
-function pn3cProgression(type,destinations,description,priorite){
+/* ===== SUIVI RÉEL DES SECOURS : fini la simulation ===== */
+let pn3cEcouteAlerte=null,pn3cCarteSecoursObj=null;
+let pn3cMarqueurCitoyen=null,pn3cMarqueurSecours=null,pn3cLigneSecours=null;
+function pn3cRangEtape(a){
+  const e=(a.etapeAgent||"").toUpperCase();
+  const s=(a.statut||"").toUpperCase();
+  if(e==="TERMINEE"||s==="TERMINEE")return 4;
+  if(e==="ARRIVE"||e==="ARRIVEE")return 3;
+  if(e==="EN_ROUTE"||e==="ACCEPTEE")return 2;
+  if(e==="PRISE_EN_CHARGE"||a.prisEnChargePar)return 1;
+  return 0;
+}
+function pn3cAfficherEtape(rang,type,destinations,description,priorite,a){
   const etapes=[["✅","Reçue"],["🛡️","Prise en charge"],["🚓","En route"],["📍","Arrivé"],["🟢","Terminé"]];
-  let rang=0;
-  const afficher=()=>{
-    document.getElementById("pn3cEtapes").innerHTML=etapes.map((e,i)=>
-      '<div class="pn3cEtape'+(i<=rang?" faite":"")+'"><div class="rond">'+e[0]+'</div>'+e[1]+'</div>').join("");
-    const msgs=[
-      "✅ <b>"+type+" reçue.</b>"+(priorite?"<br>👶 <b>PRIORITÉ ABSOLUE</b>":"")+(description?"<br>« "+description+" »":"")+"<br>Destination : "+destinations.join(", "),
-      "🛡️ <b>Prise en charge.</b><br>Un opérateur s'occupe de vous personnellement.",
-      "🚓 <b>Les secours sont en route !</b><br>Restez joignable, ils arrivent.",
-      "📍 <b>Les secours sont arrivés.</b><br>Signalez-vous, ils sont là. 🙏",
-      "🟢 <b>Mission terminée.</b><br>PN3C, la population au cœur de la sécurité. 🇨🇮"
-    ];
-    document.getElementById("pn3cMessage").innerHTML=msgs[rang];
-    if(rang===4)document.getElementById("pn3cBandeau").style.display="none";
-  };
-  afficher();
-  const timer=setInterval(()=>{
-    rang++;
-    if(rang>=etapes.length){clearInterval(timer);return;}
-    afficher();
-    if(navigator.vibrate)navigator.vibrate([200,100,200]);
-  },4000);
+  document.getElementById("pn3cEtapes").innerHTML=etapes.map((e,i)=>
+    '<div class="pn3cEtape'+(i<=rang?" faite":"")+'"><div class="rond">'+e[0]+'</div>'+e[1]+'</div>').join("");
+  const msgs=[
+    "✅ <b>"+type+" reçue.</b>"+(priorite?"<br>👶 <b>PRIORITÉ ABSOLUE</b>":"")+(description?"<br>« "+description+" »":"")+"<br>Destination : "+destinations.join(", ")+"<br>⏳ En attente de prise en charge par le CCO...",
+    "🛡️ <b>Prise en charge.</b><br>Un opérateur du CCO s'occupe de vous personnellement.",
+    "🚓 <b>Les secours sont en route !</b>"+(a&&a.agentMatricule?"<br>👮 Agent : <b>"+a.agentMatricule+"</b>":"")+"<br>Restez joignable, ils arrivent.",
+    "📍 <b>Les secours sont arrivés.</b><br>Signalez-vous, ils sont là. 🙏",
+    "🟢 <b>Mission terminée.</b><br>PN3C, la population au cœur de la sécurité. 🇨🇮"
+  ];
+  document.getElementById("pn3cMessage").innerHTML=msgs[rang];
+  if(rang===4)document.getElementById("pn3cBandeau").style.display="none";
+}
+function pn3cMajCarteSecours(a){
+  const boite=document.getElementById("pn3cCarteSecours");
+  const info=document.getElementById("pn3cDistanceSecours");
+  if(!a||!a.agentLat||!a.agentLng){
+    boite.style.display="none";
+    info.innerHTML="🗺️ La carte du secours apparaîtra dès que l'agent sera en route.";
+    return;
+  }
+  boite.style.display="block";
+  if(!pn3cCarteSecoursObj){
+    pn3cCarteSecoursObj=L.map("pn3cCarteSecours").setView([maLat,maLng],14);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(pn3cCarteSecoursObj);
+  }
+  setTimeout(()=>pn3cCarteSecoursObj.invalidateSize(),200);
+  if(pn3cMarqueurCitoyen)pn3cCarteSecoursObj.removeLayer(pn3cMarqueurCitoyen);
+  if(pn3cMarqueurSecours)pn3cCarteSecoursObj.removeLayer(pn3cMarqueurSecours);
+  if(pn3cLigneSecours)pn3cCarteSecoursObj.removeLayer(pn3cLigneSecours);
+  pn3cMarqueurCitoyen=L.marker([maLat,maLng]).addTo(pn3cCarteSecoursObj).bindPopup("📍 Vous êtes ici");
+  pn3cMarqueurSecours=L.marker([a.agentLat,a.agentLng]).addTo(pn3cCarteSecoursObj).bindPopup("🚓 Vos secours arrivent");
+  pn3cLigneSecours=L.polyline([[a.agentLat,a.agentLng],[maLat,maLng]],{color:"#FFD700",weight:5}).addTo(pn3cCarteSecoursObj);
+  pn3cCarteSecoursObj.fitBounds([[a.agentLat,a.agentLng],[maLat,maLng]],{padding:[30,30]});
+  const d=distanceKm(maLat,maLng,a.agentLat,a.agentLng);
+  info.innerHTML=d<0.15
+    ?"🎉 <b>Les secours sont tout près de vous !</b>"
+    :"📏 Secours à "+d.toFixed(1)+" km • ⏱️ environ "+Math.max(1,Math.round(d/30*60))+" min";
+}
+function pn3cSuivreAlerte(id,type,destinations,description,priorite){
+  if(pn3cEcouteAlerte)pn3cEcouteAlerte();
+  let dernierRang=-1;
+  pn3cAfficherEtape(0,type,destinations,description,priorite,null);
+  pn3cMajCarteSecours(null);
+  pn3cEcouteAlerte=db.collection("alertes").doc(id).onSnapshot(docu=>{
+    if(!docu.exists)return;
+    const a=docu.data();
+    const rang=pn3cRangEtape(a);
+    pn3cAfficherEtape(rang,a.type||type,a.destinations||destinations,a.description||description,priorite,a);
+    pn3cMajCarteSecours(a);
+    if(rang>dernierRang&&dernierRang>=0&&navigator.vibrate)navigator.vibrate([200,100,200]);
+    dernierRang=rang;
+  },e=>console.log(e));
 }
 prendrePosition();
 pn3cMajBoutonCompte();
-/* Synchronisation du compte déjà connecté vers le cerveau */
 if(pn3cMonCompte()) pn3cSyncCitoyen(pn3cMonCompte());
 </script>
 </body>
