@@ -8,6 +8,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff;padding:16px}
 h1{color:#f5c542;text-align:center;font-size:22px}
@@ -20,6 +21,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
 #photoAgent{width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto;border:3px solid #f5c542}
 #mapMission{height:320px;border-radius:12px;margin-top:10px;display:none;z-index:0}
 #distance{font-size:26px;font-weight:bold;color:#f5c542;text-align:center;margin-top:10px}
+#reconnu{color:#22c55e;font-weight:bold;text-align:center}
 </style>
 </head>
 <body>
@@ -27,10 +29,11 @@ button{background:#f5c542;color:#111;font-weight:bold}
 
 <div class="carte" id="blocService">
   <b>Prise de service</b>
-  <input id="matricule" placeholder="Votre matricule, ex : PN3C-ABJ-POL-001">
+  <input id="matricule" placeholder="Votre matricule, ex : PN3C-ABJ-POL-001" oninput="reconnaitre()">
+  <p id="reconnu"></p>
   <img id="photoAgent">
   <input id="photoFichier" type="file" accept="image/*">
-  <button onclick="prendreService()">🟢 PRENDRE MON SERVICE</button>
+  <button id="btnService" onclick="prendreService()">🟢 PRENDRE MON SERVICE</button>
   <p id="etatService" style="color:#cbd5e1"></p>
 </div>
 
@@ -59,7 +62,20 @@ var monMatricule=localStorage.getItem("pn3c_matricule")||"";
 var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=null, ligne=null;
 var arriveSignale=false;
 
-if(monMatricule) document.getElementById("matricule").value=monMatricule;
+var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie"};
+var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
+
+function reconnaitre(){
+  var m=document.getElementById("matricule").value.trim().toUpperCase();
+  var morceaux=m.split("-");
+  var el=document.getElementById("reconnu");
+  if(morceaux.length===4&&SERVICES[morceaux[2]]){
+    el.textContent=SERVICES[morceaux[2]]+" - "+(VILLES[morceaux[1]]||morceaux[1])+" - Agent n°"+morceaux[3];
+  }else{
+    el.textContent=m?"Format attendu : PN3C-ABJ-POL-001":"";
+  }
+}
+if(monMatricule){ document.getElementById("matricule").value=monMatricule; reconnaitre(); }
 
 document.getElementById("photoFichier").addEventListener("change",function(e){
   var f=e.target.files[0];
@@ -98,14 +114,32 @@ function suivrePosition(){
 }
 function prendreService(){
   monMatricule=document.getElementById("matricule").value.trim().toUpperCase();
+  var etat=document.getElementById("etatService");
   if(!monMatricule){alert("Entrez votre matricule, soldat");return;}
+  var morceaux=monMatricule.split("-");
+  if(morceaux.length!==4||!SERVICES[morceaux[2]]){
+    etat.style.color="#ef4444";
+    etat.textContent="❌ Matricule non reconnu. Format : PN3C-ABJ-POL-001";
+    return;
+  }
   localStorage.setItem("pn3c_matricule",monMatricule);
-  var code=monMatricule.split("-")[2]||"";
-  db.collection("agents").doc(monMatricule).set({
-    matricule:monMatricule,codeFonction:code,statut:"DISPONIBLE"
-  },{merge:true}).then(function(){
-    document.getElementById("etatService").textContent="🟢 En service : "+monMatricule+" - en attente de mission";
+  etat.style.color="#f5c542";
+  etat.textContent="⏳ Connexion au CCO...";
+  document.getElementById("btnService").textContent="⏳ CONNEXION...";
+  firebase.auth().signInAnonymously().then(function(){
+    return db.collection("agents").doc(monMatricule).set({
+      matricule:monMatricule,codeFonction:morceaux[2],ville:morceaux[1],
+      statut:"DISPONIBLE"
+    },{merge:true});
+  }).then(function(){
+    etat.style.color="#22c55e";
+    etat.textContent="🟢 En service : "+monMatricule+" - "+SERVICES[morceaux[2]]+" - en attente de mission";
+    document.getElementById("btnService").textContent="🟢 EN SERVICE";
     suivrePosition(); ecouterMissions();
+  }).catch(function(e){
+    etat.style.color="#ef4444";
+    etat.textContent="❌ Blocage : "+e.message;
+    document.getElementById("btnService").textContent="🟢 PRENDRE MON SERVICE";
   });
 }
 function ecouterMissions(){
@@ -160,7 +194,6 @@ function majGuidage(){
     var d=distanceMetres(maPosition.lat,maPosition.lon,mission.lat,mission.lon);
     document.getElementById("distance").textContent=
       d>=1000?"🎯 "+(d/1000).toFixed(1)+" km de l'alerte":"🎯 "+Math.round(d)+" m de l'alerte";
-    /* LE BOUTON QUI SORT TOUT SEUL : arrivé à moins de 100 mètres */
     if(d<=100&&!arriveSignale){
       arriveSignale=true;
       document.getElementById("btnArrive").style.display="block";
