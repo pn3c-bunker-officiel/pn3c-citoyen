@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff}
@@ -38,7 +38,6 @@ button{background:#f5c542;color:#111;font-weight:bold}
 </head>
 <body>
 
-<!-- ===== ÉCRAN DE CONNEXION OPÉRATEUR ===== -->
 <div id="connexion">
   <div class="boite">
     <h2>🛡️ CCO PN3C</h2>
@@ -72,22 +71,26 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div id="liste"></div>
 
 <script>
-/* ===== BASE CENTRALE : le CCO devient récepteur ===== */
-var basePN3C=null;
-try{
-  firebase.initializeApp({
-    apiKey:"AIzaSyDEToG-QRRLbrGgEa6Jr3Do-JNe8IQ7mX0",
-    authDomain:"pn3c-9f813.firebaseapp.com",
-    databaseURL:"https://pn3c-9f813-default-rtdb.europe-west1.firebasedatabase.app",
-    projectId:"pn3c-9f813",
-    storageBucket:"pn3c-9f813.firebasestorage.app",
-    messagingSenderId:"812667405574",
-    appId:"1:812667405574:web:6d5acf8217ecf413604a87"
-  });
-  basePN3C=firebase.database();
-}catch(e){ basePN3C=null; }
+/* ===== CONNEXION OPÉRATEUR : projet CCO ===== */
+firebase.initializeApp({
+  apiKey:"AIzaSyDEToG-QRRLbrGgEa6Jr3Do-JNe8IQ7mX0",
+  authDomain:"pn3c-9f813.firebaseapp.com",
+  projectId:"pn3c-9f813",
+  storageBucket:"pn3c-9f813.firebasestorage.app",
+  messagingSenderId:"812667405574",
+  appId:"1:812667405574:web:6d5acf8217ecf413604a87"
+});
+/* ===== LA MAISON COMMUNE : Firestore du citoyen ===== */
+var appCitoyen=firebase.initializeApp({
+  apiKey:"AIzaSyCz39P86umlEaR1R0cscH9QFTjNsWDnDvc",
+  authDomain:"pn3c-citoyen.firebaseapp.com",
+  projectId:"pn3c-citoyen",
+  storageBucket:"pn3c-citoyen.firebasestorage.app",
+  messagingSenderId:"301175591614",
+  appId:"1:301175591614:web:ac272a64e4cf926aed84ef"
+},"citoyen");
+var dbCitoyen=appCitoyen.firestore();
 
-/* ===== CONNEXION OPÉRATEUR : la clé du CCO ===== */
 var ecouteLancee=false;
 function connexionCCO(){
   var email=document.getElementById("ccoEmail").value.trim();
@@ -110,44 +113,53 @@ firebase.auth().onAuthStateChanged(function(user){
   }
 });
 
-/* Renvoyer les décisions du CCO vers la base, donc vers le citoyen */
+/* Renvoyer les décisions du CCO vers la base commune, donc vers le citoyen */
 function syncVersBase(liste){
-  if(!basePN3C) return;
   liste.forEach(function(a){
     if(a.cleBase){
-      basePN3C.ref("alertes/"+a.cleBase).update({
+      dbCitoyen.collection("alertes").doc(a.cleBase).update({
         statut:a.statut||"NOUVELLE",
         agentMatricule:a.agentMatricule||null,
         envoiAuto:!!a.envoiAuto,
         etapeAgent:a.etapeAgent||null,
         prisEnChargePar:a.prisEnChargePar||null,
         datePriseEnCharge:a.datePriseEnCharge||null
-      });
+      }).catch(function(e){console.log(e);});
     }
   });
 }
-/* Écouter le registre belge en permanence */
+/* Écouter la maison commune en permanence */
 function ecouterBase(){
-  if(!basePN3C) return;
-  basePN3C.ref("alertes").limitToLast(100).on("value",function(snap){
+  dbCitoyen.collection("alertes").orderBy("date","desc").limit(100)
+  .onSnapshot(function(snap){
     var venues=[];
-    snap.forEach(function(enfant){
-      var a=enfant.val();
-      if(a && typeof a==="object"){
-        a.cleBase=enfant.key;
-        if(a.lon===undefined && a.lng!==undefined) a.lon=a.lng;
-        venues.push(a);
-      }
+    snap.forEach(function(docu){
+      var a=docu.data();
+      a.id=docu.id;
+      a.cleBase=docu.id;
+      if(a.lon===undefined && a.lng!==undefined) a.lon=a.lng;
+      venues.push(a);
     });
-    var locales=getAlertes(), fusion=[], vus={};
-    /* La décision fraîche de l'opérateur gagne contre l'ancienne version */
-    locales.concat(venues).forEach(function(a){
-      var id=String(a.id||JSON.stringify(a));
-      if(!vus[id]){vus[id]=1;fusion.push(a);}
-    });
-    clesAlertes().forEach(function(k){ localStorage.setItem(k,JSON.stringify(fusion)); });
+    clesAlertes().forEach(function(k){ localStorage.setItem(k,JSON.stringify(venues)); });
     afficher(); cerveau();
-  });
+  },function(e){ console.log("Écoute Firestore bloquée",e); });
+}
+/* ===== POSITION DE L'AGENT EN DIRECT ===== */
+var timerPositionAgent=null;
+function demarrerPositionAgent(idAlerte){
+  clearInterval(timerPositionAgent);
+  var envoyerPosition=function(){
+    if(!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(function(p){
+      dbCitoyen.collection("alertes").doc(idAlerte).update({
+        agentLat:p.coords.latitude,
+        agentLng:p.coords.longitude,
+        agentPositionDate:new Date().toISOString()
+      }).catch(function(e){console.log(e);});
+    },function(){},{enableHighAccuracy:true});
+  };
+  envoyerPosition();
+  timerPositionAgent=setInterval(envoyerPosition,10000);
 }
 
 /* ===== MÉMOIRE ===== */
@@ -249,7 +261,6 @@ function afficher(){
       +'<button class="btn3" onclick="cloturer(\''+a.id+'\')">Clôturer</button></div>';
   });
   document.getElementById("liste").innerHTML=html||"<p style='text-align:center'>Aucune alerte pour le moment. Que Dieu veille. 🙏</p>";
-  /* ===== MINI-CARTE GPS SUR CHAQUE ALERTE ===== */
   positions.forEach(function(a){
     var el=document.getElementById("mini-"+a.id);
     if(el && !el._leaflet_id){
@@ -263,9 +274,10 @@ function envoyerAgent(id){
   var sel=document.getElementById("sel-"+id);
   if(!sel||!sel.value){alert("Aucun spécialiste disponible pour cette alerte");return;}
   var liste=getAlertes(),agents=getAgents();
-  liste.forEach(function(a){if(String(a.id)===String(id)){a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;a.etapeAgent="ACCEPTEE";}});
+  liste.forEach(function(a){if(String(a.id)===String(id)){a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;a.etapeAgent="EN_ROUTE";}});
   agents.forEach(function(ag){if(ag.matricule===sel.value)ag.statut="EN_INTERVENTION";});
   setAlertes(liste);setAgents(agents);prevenir();afficher();
+  demarrerPositionAgent(id);
 }
 function prendre(id){
   var liste=getAlertes();
@@ -285,6 +297,7 @@ function cloturer(id){
   liste.forEach(function(a){if(String(a.id)===String(id)){a.statut="TERMINEE";a.etapeAgent="TERMINEE";mat=a.agentMatricule;}});
   agents.forEach(function(ag){if(ag.matricule===mat)ag.statut="DISPONIBLE";});
   setAlertes(liste);setAgents(agents);prevenir();afficher();
+  clearInterval(timerPositionAgent);
 }
 function toutEffacer(){
   if(!confirm("Tout effacer et repartir à zéro ?"))return;
@@ -346,7 +359,7 @@ function cerveau(){
     if(!a.agentMatricule&&!estTerminee(a)){
       var libres=agentsPour(a,agents);
       if(libres.length>0){
-        a.agentMatricule=libres[0].matricule;a.envoiAuto=true;a.statut="EN_COURS";a.etapeAgent="ACCEPTEE";
+        a.agentMatricule=libres[0].matricule;a.envoiAuto=true;a.statut="EN_COURS";a.etapeAgent="EN_ROUTE";
         libres[0].statut="EN_INTERVENTION";changement=true;
       }
     }
@@ -358,7 +371,6 @@ setInterval(verifierRapportAuto,60000);
 cerveau();setInterval(cerveau,3000);
 try{new BroadcastChannel("pn3c_canal").onmessage=function(){afficher();cerveau();};}catch(e){}
 afficher();setInterval(afficher,5000);
-/* L'écoute de la base démarre seulement après connexion de l'opérateur */
 </script>
 </body>
 </html>
