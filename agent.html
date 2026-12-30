@@ -3,524 +3,265 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GUARDIAN CI - PN3C | CCO</title>
+<title>GUARDIAN CI - PN3C | Agent</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
-body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff}
-header{padding:16px;text-align:center;background:#101a2e}
-header h1{margin:0;color:#f5c542;font-size:22px}
-header p{margin:4px 0 0;color:#cbd5e1}
-#map{height:320px}
-.miniMap{height:180px;border-radius:10px;margin-top:8px;z-index:0}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
-.stat{background:#16233c;border-radius:12px;padding:14px;text-align:center}
-.stat b{font-size:26px;color:#f5c542;display:block}
-#liste,#rapports,#registre{padding:12px}
-.carte{background:#16233c;border-radius:12px;padding:14px;margin-bottom:12px}
-.badge{padding:3px 9px;border-radius:20px;font-size:12px;font-weight:bold}
-select,button,input{width:100%;padding:12px;margin-top:8px;border-radius:10px;border:none;font-size:15px;box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff;padding:16px}
+h1{color:#f5c542;text-align:center;font-size:22px}
+.carte{background:#16233c;border-radius:14px;padding:16px;margin-bottom:14px}
+input,button{width:100%;padding:14px;margin-top:10px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
 button{background:#f5c542;color:#111;font-weight:bold}
-.btn2{background:#22c55e;color:#fff}
-.btn3{background:#334155;color:#fff}
+.btnVert{background:#22c55e;color:#fff}
+.btnGros{background:#22c55e;color:#fff;font-size:22px;padding:22px;display:none}
 .btnRouge{background:#ef4444;color:#fff}
-.btnNet{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
-.auto{color:#22c55e;font-weight:bold}
-.outils{padding:0 12px}
-#connexion{position:fixed;inset:0;background:#0b1220;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
-#connexion .boite{background:#16233c;border:2px solid #f5c542;border-radius:16px;padding:24px;width:100%;max-width:400px;text-align:center}
-#connexion h2{color:#f5c542;margin:0 0 6px}
-#connexion input{width:100%;padding:14px;margin-top:12px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
-#operateur{color:#22c55e;font-size:13px;margin-top:6px}
+#photoAgent{width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto;border:3px solid #f5c542}
+#mapMission{height:320px;border-radius:12px;margin-top:10px;display:none;z-index:0}
+#distance{font-size:26px;font-weight:bold;color:#f5c542;text-align:center;margin-top:10px}
+#reconnu{color:#22c55e;font-weight:bold;text-align:center}
 </style>
 </head>
 <body>
+<h1>🛡️ PN3C - VOLET AGENT</h1>
 
-<div id="connexion">
-  <div class="boite">
-    <h2>🛡️ CCO PN3C</h2>
-    <p style="color:#cbd5e1;margin:0">Accès réservé aux opérateurs.<br>Identifiez-vous, soldat.</p>
-    <input id="ccoEmail" type="email" placeholder="📧 Votre e-mail d'opérateur">
-    <input id="ccoMotDePasse" type="password" placeholder="🔐 Votre mot de passe">
-    <button onclick="connexionCCO()">🔓 ENTRER AU CCO</button>
-    <p id="connexionErreur" style="color:#ef4444"></p>
-  </div>
+<div class="carte" id="blocService">
+  <b>Prise de service</b>
+  <input id="matricule" placeholder="Votre matricule, ex : PN3C-ABJ-POL-001" oninput="reconnaitre()">
+  <input id="pin" type="password" placeholder="🔐 Votre PIN personnel (4 chiffres)" maxlength="4" inputmode="numeric">
+  <p id="reconnu"></p>
+  <img id="photoAgent">
+  <input id="photoFichier" type="file" accept="image/*">
+  <button id="btnService" onclick="prendreService()">🟢 PRENDRE MON SERVICE</button>
+  <p id="etatService" style="color:#cbd5e1"></p>
 </div>
 
-<header>
-<h1>🛡️ GUARDIAN CI - PN3C</h1>
-<p>CCO Abidjan - Centre de Commandement</p>
-<p id="operateur"></p>
-</header>
-<div id="map"></div>
-<div class="stats">
-<div class="stat"><b id="stTotal">0</b>Alertes</div>
-<div class="stat"><b id="stAttente">0</b>En attente</div>
-<div class="stat"><b id="stCours">0</b>En cours</div>
-<div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
+<div class="carte" id="blocMission" style="display:none">
+  <b>🚨 MISSION EN COURS</b>
+  <p id="detailMission"></p>
+  <div id="mapMission"></div>
+  <p id="distance"></p>
+  <button id="btnDepart" onclick="jePars()">🚔 JE PARS EN INTERVENTION</button>
+  <button id="btnArrive" class="btnGros" onclick="jeSuisArrive()">📍 JE SUIS ARRIVÉ</button>
+  <button id="btnTermine" class="btnRouge" style="display:none" onclick="missionTerminee()">✅ MISSION TERMINÉE</button>
 </div>
-<div class="outils">
-<button class="btnNet" onclick="basculerRegistre()">📋 Registre des agents (CCO Général)</button>
-<button class="btnNet" onclick="afficherRapports()">📊 Rapports 8h / journalier / hebdomadaire / mensuel</button>
-<button class="btnNet" onclick="genererRapport(true)">📝 Générer le rapport maintenant (test)</button>
-<button class="btnNet" onclick="toutEffacer()">🗑️ Tout effacer (repartir à zéro pour les tests)</button>
-<button class="btnNet" onclick="deconnexionCCO()">🔒 Se déconnecter du CCO</button>
-</div>
-
-<div id="registre" style="display:none">
-  <div class="carte">
-    <b>📋 INSCRIRE UN AGENT AU REGISTRE</b>
-    <p style="color:#cbd5e1">Seul le CCO Général inscrit. Le matricule est généré automatiquement.</p>
-    <input id="regNom" placeholder="👤 Nom complet de l'agent">
-    <select id="regService">
-      <option value="POL">👮 Police (POL)</option>
-      <option value="POM">🚒 Sapeurs-Pompiers (POM)</option>
-      <option value="GEN">🪖 Gendarmerie (GEN)</option>
-      <option value="SAN">🏥 Santé (SAN)</option>
-      <option value="MAI">🏛️ Mairie (MAI)</option>
-    </select>
-    <select id="regVille">
-      <option value="ABJ">Abidjan (ABJ)</option>
-      <option value="BKE">Bouaké (BKE)</option>
-      <option value="YAM">Yamoussoukro (YAM)</option>
-      <option value="SPO">San Pedro (SPO)</option>
-      <option value="DAL">Daloa (DAL)</option>
-      <option value="KOR">Korhogo (KOR)</option>
-    </select>
-    <input id="regUnite" placeholder="🏢 Commissariat / unité / caserne / hôpital">
-    <input id="regTelephone" placeholder="📞 Téléphone de l'agent">
-    <input id="regPin" placeholder="🔐 PIN personnel (4 chiffres)" maxlength="4" inputmode="numeric">
-    <button class="btn2" onclick="inscrireAgent()">✅ INSCRIRE ET GÉNÉRER LE MATRICULE</button>
-    <p id="regResultat" style="font-weight:bold"></p>
-  </div>
-  <div id="listeRegistre"></div>
-</div>
-
-<div id="rapports"></div>
-<div id="liste"></div>
+<p id="aucuneMission" style="text-align:center;color:#cbd5e1"></p>
 
 <script>
 firebase.initializeApp({
-  apiKey:"AIzaSyDEToG-QRRLbrGgEa6Jr3Do-JNe8IQ7mX0",
-  authDomain:"pn3c-9f813.firebaseapp.com",
-  projectId:"pn3c-9f813",
-  storageBucket:"pn3c-9f813.firebasestorage.app",
-  messagingSenderId:"812667405574",
-  appId:"1:812667405574:web:6d5acf8217ecf413604a87"
-});
-var appCitoyen=firebase.initializeApp({
   apiKey:"AIzaSyCz39P86umlEaR1R0cscH9QFTjNsWDnDvc",
   authDomain:"pn3c-citoyen.firebaseapp.com",
   projectId:"pn3c-citoyen",
   storageBucket:"pn3c-citoyen.firebasestorage.app",
   messagingSenderId:"301175591614",
   appId:"1:301175591614:web:ac272a64e4cf926aed84ef"
-},"citoyen");
-var dbCitoyen=appCitoyen.firestore();
-
-var ecouteLancee=false;
-function connexionCCO(){
-  var email=document.getElementById("ccoEmail").value.trim();
-  var mdp=document.getElementById("ccoMotDePasse").value;
-  document.getElementById("connexionErreur").textContent="";
-  firebase.auth().signInWithEmailAndPassword(email,mdp).catch(function(e){
-    document.getElementById("connexionErreur").textContent="❌ E-mail ou mot de passe incorrect.";
-  });
-}
-function deconnexionCCO(){
-  firebase.auth().signOut().then(function(){ location.reload(); });
-}
-firebase.auth().onAuthStateChanged(function(user){
-  if(user && !user.isAnonymous){
-    document.getElementById("connexion").style.display="none";
-    document.getElementById("operateur").textContent="👮 Opérateur connecté : "+user.email;
-    if(!ecouteLancee){
-      ecouteLancee=true;
-      appCitoyen.auth().signInAnonymously().then(function(){
-        ecouterBase(); ecouterAgents();
-      }).catch(function(e){
-        document.getElementById("operateur").textContent="❌ Maison commune inaccessible : "+e.message;
-      });
-    }
-  }else{
-    document.getElementById("connexion").style.display="flex";
-  }
 });
+var db=firebase.firestore();
+var monMatricule=localStorage.getItem("pn3c_matricule")||"";
+var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=null, ligne=null;
+var arriveSignale=false, missionVue=null;
 
-var agentsReels=[];
-function ecouterAgents(){
-  dbCitoyen.collection("agents").onSnapshot(function(snap){
-    agentsReels=[];
-    snap.forEach(function(docu){
-      var ag=docu.data();
-      ag.matricule=ag.matricule||docu.id;
-      if(ag.lon===undefined && ag.lng!==undefined) ag.lon=ag.lng;
-      agentsReels.push(ag);
-    });
-    afficher(); afficherRegistre(); cerveau();
-  },function(e){
-    document.getElementById("operateur").textContent="❌ Lecture agents refusée : "+e.message;
-  });
-}
-function getAgents(){ return agentsReels; }
-function majStatutAgent(matricule,statut){
-  agentsReels.forEach(function(ag){ if(ag.matricule===matricule) ag.statut=statut; });
-  dbCitoyen.collection("agents").doc(matricule)
-    .update({statut:statut}).catch(function(e){console.log(e);});
-}
+var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie"};
+var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
 
-function basculerRegistre(){
-  var el=document.getElementById("registre");
-  el.style.display=el.style.display==="none"?"block":"none";
-  afficherRegistre();
-}
-function inscrireAgent(){
-  var nom=document.getElementById("regNom").value.trim();
-  var service=document.getElementById("regService").value;
-  var ville=document.getElementById("regVille").value;
-  var unite=document.getElementById("regUnite").value.trim();
-  var telephone=document.getElementById("regTelephone").value.trim();
-  var pin=document.getElementById("regPin").value.trim();
-  var res=document.getElementById("regResultat");
-  if(!nom){res.style.color="#ef4444";res.textContent="❌ Nom de l'agent obligatoire.";return;}
-  if(pin.length!==4){res.style.color="#ef4444";res.textContent="❌ PIN de 4 chiffres obligatoire.";return;}
-  var prefixe="PN3C-"+ville+"-"+service+"-";
-  var max=0;
-  agentsReels.forEach(function(ag){
-    if(ag.matricule && ag.matricule.indexOf(prefixe)===0){
-      var n=parseInt(ag.matricule.substring(prefixe.length));
-      if(!isNaN(n)&&n>max) max=n;
-    }
-  });
-  var numero=String(max+1);
-  while(numero.length<3) numero="0"+numero;
-  var matricule=prefixe+numero;
-  var operateur=firebase.auth().currentUser;
-  dbCitoyen.collection("agents").doc(matricule).set({
-    matricule:matricule,nom:nom,codeFonction:service,ville:ville,
-    unite:unite,telephone:telephone,pin:pin,
-    actif:true,statut:"HORS_SERVICE",
-    inscritPar:operateur?operateur.email:"CCO",
-    dateInscription:Date.now()
-  }).then(function(){
-    res.style.color="#22c55e";
-    res.textContent="✅ Agent inscrit : "+nom+" | Matricule : "+matricule+" | PIN : "+pin+" — à remettre à l'agent en main propre.";
-    document.getElementById("regNom").value="";
-    document.getElementById("regUnite").value="";
-    document.getElementById("regTelephone").value="";
-    document.getElementById("regPin").value="";
-  }).catch(function(e){
-    res.style.color="#ef4444";res.textContent="❌ Blocage : "+e.message;
-  });
-}
-function basculerActif(matricule,actif){
-  dbCitoyen.collection("agents").doc(matricule).update({
-    actif:actif,
-    statut:actif?"HORS_SERVICE":"SUSPENDU"
-  }).catch(function(e){alert("Blocage : "+e.message);});
-}
-function afficherRegistre(){
-  var el=document.getElementById("listeRegistre");
-  if(!el) return;
-  var html="<b>👥 AGENTS AU REGISTRE ("+agentsReels.length+")</b><br><br>";
-  agentsReels.slice().sort(function(a,b){return a.matricule<b.matricule?-1:1;}).forEach(function(ag){
-    var actif=ag.actif!==false;
-    html+='<div class="carte">'
-      +(actif?'🟢':'🔴')+' <b>'+(ag.nom||"Sans nom")+'</b><br>'
-      +'🎖️ '+ag.matricule+' | '+(ag.codeFonction||"")+' | '+(ag.ville||"")+'<br>'
-      +(ag.unite?'🏢 '+ag.unite+'<br>':'')
-      +(ag.telephone?'📞 '+ag.telephone+'<br>':'')
-      +'Statut : <b>'+(ag.statut||"HORS_SERVICE")+'</b>'+(actif?'':' | <span style="color:#ef4444;font-weight:bold">SUSPENDU</span>')
-      +(actif
-        ?'<button class="btnRouge" onclick="basculerActif(\''+ag.matricule+'\',false)">⛔ SUSPENDRE L\'ACCÈS</button>'
-        :'<button class="btn2" onclick="basculerActif(\''+ag.matricule+'\',true)">✅ RÉACTIVER L\'ACCÈS</button>')
-      +'</div>';
-  });
-  el.innerHTML=html;
-}
-
-function syncUneAlerte(a){
-  if(!a.cleBase) return;
-  dbCitoyen.collection("alertes").doc(a.cleBase).update({
-    statut:a.statut||"NOUVELLE",
-    agentMatricule:a.agentMatricule||null,
-    envoiAuto:!!a.envoiAuto,
-    etapeAgent:a.etapeAgent||null,
-    prisEnChargePar:a.prisEnChargePar||null,
-    datePriseEnCharge:a.datePriseEnCharge||null,
-    dateAssignation:a.dateAssignation||null,
-    agentReponduDate:a.agentReponduDate||null,
-    agentsEssayés:a.agentsEssayés||[]
-  }).catch(function(e){console.log(e);});
-}
-function ecouterBase(){
-  dbCitoyen.collection("alertes").orderBy("date","desc").limit(100)
-  .onSnapshot(function(snap){
-    var venues=[];
-    snap.forEach(function(docu){
-      var a=docu.data();
-      a.id=docu.id;
-      a.cleBase=docu.id;
-      if(a.lon===undefined && a.lng!==undefined) a.lon=a.lng;
-      venues.push(a);
-    });
-    clesAlertes().forEach(function(k){ localStorage.setItem(k,JSON.stringify(venues)); });
-    afficher(); cerveau();
-  },function(e){ console.log("Écoute Firestore bloquée",e); });
-}
-function clesAlertes(){
-  var cles=["pn3c_alertes"];
-  for(var i=0;i<localStorage.length;i++){
-    var k=localStorage.key(i);
-    if(k && k.toLowerCase().indexOf("alerte")>-1 && cles.indexOf(k)===-1) cles.push(k);
+function reconnaitre(){
+  var m=document.getElementById("matricule").value.trim().toUpperCase();
+  var morceaux=m.split("-");
+  var el=document.getElementById("reconnu");
+  if(morceaux.length===4&&SERVICES[morceaux[2]]){
+    el.textContent=SERVICES[morceaux[2]]+" - "+(VILLES[morceaux[1]]||morceaux[1])+" - Agent n°"+morceaux[3];
+  }else{
+    el.textContent=m?"Format attendu : PN3C-ABJ-POL-001":"";
   }
-  return cles;
 }
-function getAlertes(){
-  var fusion=[], vus={};
-  clesAlertes().forEach(function(k){
-    try{
-      var arr=JSON.parse(localStorage.getItem(k))||[];
-      if(Array.isArray(arr)) arr.forEach(function(a){
-        if(a && typeof a==="object"){
-          var id=String(a.id||JSON.stringify(a));
-          if(!vus[id]){vus[id]=1;fusion.push(a);}
-        }
-      });
-    }catch(e){}
+if(monMatricule){ document.getElementById("matricule").value=monMatricule; reconnaitre(); }
+
+document.getElementById("photoFichier").addEventListener("change",function(e){
+  var f=e.target.files[0];
+  if(!f) return;
+  var lecteur=new FileReader();
+  lecteur.onload=function(){
+    var img=document.getElementById("photoAgent");
+    img.src=lecteur.result; img.style.display="block";
+    localStorage.setItem("pn3c_photo_agent",lecteur.result);
+  };
+  lecteur.readAsDataURL(f);
+});
+var photoSauvee=localStorage.getItem("pn3c_photo_agent");
+if(photoSauvee){
+  var img0=document.getElementById("photoAgent");
+  img0.src=photoSauvee; img0.style.display="block";
+}
+
+function suivrePosition(){
+  navigator.geolocation.watchPosition(function(pos){
+    maPosition={lat:pos.coords.latitude,lon:pos.coords.longitude};
+    if(monMatricule){
+      db.collection("agents").doc(monMatricule).set({
+        lat:maPosition.lat,lon:maPosition.lon,positionDate:Date.now()
+      },{merge:true}).catch(function(e){console.log(e);});
+    }
+    if(mission&&mission.id){
+      db.collection("alertes").doc(mission.id).update({
+        agentLat:maPosition.lat,agentLon:maPosition.lon,
+        agentPositionDate:Date.now()
+      }).catch(function(e){console.log(e);});
+    }
+    majGuidage();
+  },function(e){console.log(e);},{enableHighAccuracy:true});
+}
+
+function prendreService(){
+  monMatricule=document.getElementById("matricule").value.trim().toUpperCase();
+  var pin=document.getElementById("pin").value.trim();
+  var etat=document.getElementById("etatService");
+  var btn=document.getElementById("btnService");
+  function refus(msg){
+    etat.style.color="#ef4444"; etat.textContent=msg;
+    btn.textContent="🟢 PRENDRE MON SERVICE";
+  }
+  if(!monMatricule){alert("Entrez votre matricule, soldat");return;}
+  if(pin.length!==4){refus("❌ PIN de 4 chiffres obligatoire.");return;}
+  var morceaux=monMatricule.split("-");
+  if(morceaux.length!==4||!SERVICES[morceaux[2]]){
+    refus("❌ Matricule non reconnu. Format : PN3C-ABJ-POL-001");return;
+  }
+  etat.style.color="#f5c542";
+  etat.textContent="⏳ Vérification au registre du CCO Général...";
+  btn.textContent="⏳ VÉRIFICATION...";
+  firebase.auth().signInAnonymously().then(function(){
+    return db.collection("agents").doc(monMatricule).get();
+  }).then(function(docu){
+    if(!docu.exists){
+      refus("⛔ Matricule inconnu au registre. Seul le CCO Général peut vous inscrire.");
+      return null;
+    }
+    var ag=docu.data();
+    if(ag.actif===false){
+      refus("⛔ Accès suspendu par le CCO Général. Présentez-vous au commandement.");
+      return null;
+    }
+    if(ag.pin && ag.pin!==pin){
+      refus("⛔ PIN incorrect pour ce matricule.");
+      return null;
+    }
+    var maj={statut:"DISPONIBLE",dernierePriseService:Date.now()};
+    if(!ag.pin) maj.pin=pin;
+    return db.collection("agents").doc(monMatricule).update(maj).then(function(){return ag;});
+  }).then(function(ag){
+    if(!ag) return;
+    localStorage.setItem("pn3c_matricule",monMatricule);
+    etat.style.color="#22c55e";
+    etat.textContent="🟢 En service : "+(ag.nom?ag.nom+" | ":"")+monMatricule
+      +" - "+SERVICES[morceaux[2]]+(ag.unite?" | "+ag.unite:"")+" - en attente de mission";
+    btn.textContent="🟢 EN SERVICE";
+    suivrePosition(); ecouterMissions();
+  }).catch(function(e){
+    refus("❌ Blocage : "+e.message);
   });
-  return fusion;
 }
-function setAlertes(v){
-  clesAlertes().forEach(function(k){ localStorage.setItem(k,JSON.stringify(v)); });
+
+function ecouterMissions(){
+  db.collection("alertes").where("agentMatricule","==",monMatricule)
+  .onSnapshot(function(snap){
+    mission=null;
+    snap.forEach(function(docu){
+      var a=docu.data(); a.id=docu.id;
+      if(a.lon===undefined&&a.lng!==undefined)a.lon=a.lng;
+      if((a.statut||"").toUpperCase().indexOf("TERMIN")===-1){
+        if(!mission||(a.dateAssignation||0)>=(mission.dateAssignation||0)) mission=a;
+      }
+    });
+    afficherMission();
+  },function(e){console.log(e);});
 }
-function prevenir(){ try{new BroadcastChannel("pn3c_canal").postMessage("maj")}catch(e){} }
-function distanceKm(lat1,lon1,lat2,lon2){
-  if(!lat1||!lon1||!lat2||!lon2) return 9999;
-  var R=6371,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
+function afficherMission(){
+  if(!mission){
+    document.getElementById("blocMission").style.display="none";
+    document.getElementById("aucuneMission").textContent="Aucune mission pour le moment. Restez prêt, soldat. 🫡";
+    missionVue=null;
+    return;
+  }
+  document.getElementById("aucuneMission").textContent="";
+  document.getElementById("blocMission").style.display="block";
+  document.getElementById("detailMission").innerHTML=
+    "<b>"+(mission.type||"Alerte")+"</b><br>"
+    +(mission.nom?"👤 "+mission.nom+(mission.telephone?" - 📞 "+mission.telephone:"")+"<br>":"")
+    +"📍 "+(mission.orientation||mission.adresse||mission.lieu||"Position sur la carte")+"<br>"
+    +(mission.description?"📝 "+mission.description:"");
+  if(missionVue!==mission.id){
+    missionVue=mission.id; arriveSignale=false;
+    document.getElementById("btnDepart").style.display="block";
+    document.getElementById("btnDepart").textContent="🚔 JE PARS EN INTERVENTION";
+    document.getElementById("btnArrive").style.display="none";
+    document.getElementById("btnTermine").style.display="none";
+    if(navigator.vibrate) navigator.vibrate([300,150,300,150,600]);
+  }
+  majGuidage();
+}
+function distanceMetres(lat1,lon1,lat2,lon2){
+  var R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
   var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
-function serviceRequis(a){
-  var t=((a.type||"")+" "+(a.service||"")).toUpperCase();
-  if(/INCENDIE|FEU|ACCIDENT|NOYADE|EFFONDREMENT|POMPIER|POM/.test(t)) return "POM";
-  if(/AGRESSION|VOL|BRAQUAGE|VIOLENCE|POLICE|INTRUSION|ENFANT|POL/.test(t)) return "POL";
-  if(/MALAISE|MEDICAL|SANTE|BLESS|AMBULANCE|CARDIAQUE|SAMU|MED|SAM/.test(t)) return "MED";
-  return null;
-}
-function serviceAgent(ag){
-  var t=((ag.codeFonction||"")+" "+(ag.fonction||"")+" "+(ag.service||"")+" "+(ag.matricule||"")).toUpperCase();
-  if(t.indexOf("POM")>-1) return "POM";
-  if(t.indexOf("GEN")>-1) return "GEN";
-  if(t.indexOf("POL")>-1) return "POL";
-  if(t.indexOf("SAN")>-1||t.indexOf("MED")>-1||t.indexOf("SAM")>-1||t.indexOf("AMB")>-1) return "MED";
-  return null;
-}
-function agentsPour(a,agents,elargir){
-  var requis=serviceRequis(a);
-  var equivalents={POL:["POL","GEN"],POM:["POM"],MED:["MED"]};
-  var essayes=a.agentsEssayés||[];
-  var libres=agents.filter(function(ag){
-    return ag.statut==="DISPONIBLE" && ag.actif!==false && essayes.indexOf(ag.matricule)===-1;
-  });
-  if(requis&&!elargir) libres=libres.filter(function(ag){
-    return (equivalents[requis]||[requis]).indexOf(serviceAgent(ag))>-1;
-  });
-  libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
-  return libres;
-}
-var map=L.map("map").setView([5.3599,-4.0083],11);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
-var marqueurs=[];
-function badgeStatut(s){
-  s=(s||"").toUpperCase();
-  if(s.indexOf("COURS")>-1) return '<span class="badge" style="background:#f59e0b;color:#111">EN COURS</span>';
-  if(s.indexOf("TERMIN")>-1||s.indexOf("CLOTUR")>-1) return '<span class="badge" style="background:#22c55e;color:#fff">TERMINÉE</span>';
-  return '<span class="badge" style="background:#ef4444;color:#fff">EN ATTENTE</span>';
-}
-function estTerminee(a){ var s=(a.statut||"").toUpperCase(); return s.indexOf("TERMIN")>-1||s.indexOf("CLOTUR")>-1; }
-function afficher(){
-  var liste=getAlertes(),agents=getAgents();
-  document.getElementById("stTotal").textContent=liste.length;
-  document.getElementById("stAttente").textContent=liste.filter(function(a){return !a.agentMatricule&&!estTerminee(a)}).length;
-  document.getElementById("stCours").textContent=liste.filter(function(a){return (a.statut||"").toUpperCase().indexOf("COURS")>-1}).length;
-  document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"&&ag.actif!==false}).length;
-  marqueurs.forEach(function(m){map.removeLayer(m)});marqueurs=[];
-  var html="", positions=[];
-  liste.slice().reverse().forEach(function(a){
-    if(a.lat&&a.lon) positions.push(a);
-    if(a.lat&&a.lon){var m=L.marker([a.lat,a.lon]).addTo(map).bindPopup("<b>"+(a.type||"Alerte")+"</b>");marqueurs.push(m);}
-    var libres=agentsPour(a,agents,false);
-    var options=libres.map(function(ag){
-      var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
-      return '<option value="'+ag.matricule+'">'+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
-    }).join("");
-    if(!options) options='<option value="">Aucun spécialiste disponible</option>';
-    var requis=serviceRequis(a);
-    html+='<div class="carte"><b>🚨 '+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
-      +(requis?'🎯 Spécialiste requis : <b>'+requis+'</b><br>':'')
-      +(a.nom?'👤 '+a.nom+(a.telephone?' - 📞 '+a.telephone:'')+'<br>':'')
-      +'📍 '+(a.orientation||a.adresse||a.lieu||(a.lat&&a.lon?a.lat.toFixed(5)+", "+a.lon.toFixed(5):"Position non précisée"))+'<br>'
-      +(a.lat&&a.lon?'<div class="miniMap" id="mini-'+a.id+'"></div>':'')
-      +(a.prisEnChargePar?'✅ Prise en charge par le CCO<br>':'')
-      +(a.description?'📝 '+a.description+'<br>':'')
-      +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+(a.agentReponduDate?' <span class="auto">✅ a répondu, en route</span>':'')+'<br>':'⚠️ Aucun agent assigné<br>')
-      +'<select id="sel-'+a.id+'">'+options+'</select>'
-      +'<button onclick="envoyerAgent(\''+a.id+'\')">Envoyer l\'agent choisi</button>'
-      +'<button class="btn2" onclick="prendre(\''+a.id+'\')">Prendre en charge</button>'
-      +'<button class="btn3" onclick="cloturer(\''+a.id+'\')">Clôturer</button></div>';
-  });
-  document.getElementById("liste").innerHTML=html||"<p style='text-align:center'>Aucune alerte pour le moment. Que Dieu veille. 🙏</p>";
-  positions.forEach(function(a){
-    var el=document.getElementById("mini-"+a.id);
-    if(el && !el._leaflet_id){
-      var mini=L.map(el,{zoomControl:false,scrollWheelZoom:false}).setView([a.lat,a.lon],15);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(mini);
-      L.marker([a.lat,a.lon]).addTo(mini).bindPopup("<b>"+(a.type||"Alerte")+"</b> - "+(a.nom||""));
+function majGuidage(){
+  if(!mission||!mission.lat||!mission.lon) return;
+  var el=document.getElementById("mapMission");
+  el.style.display="block";
+  if(!map){
+    map=L.map("mapMission").setView([mission.lat,mission.lon],15);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
+  }
+  if(marqueurAlerte) map.removeLayer(marqueurAlerte);
+  marqueurAlerte=L.marker([mission.lat,mission.lon]).addTo(map).bindPopup("🚨 "+(mission.type||"Alerte"));
+  if(maPosition){
+    if(marqueurMoi) map.removeLayer(marqueurMoi);
+    marqueurMoi=L.circleMarker([maPosition.lat,maPosition.lon],{radius:9,color:"#22c55e",fillColor:"#22c55e",fillOpacity:1}).addTo(map).bindPopup("👮 Vous");
+    if(ligne) map.removeLayer(ligne);
+    ligne=L.polyline([[maPosition.lat,maPosition.lon],[mission.lat,mission.lon]],{color:"#f5c542",weight:4}).addTo(map);
+    map.fitBounds(ligne.getBounds(),{padding:[30,30]});
+    var d=distanceMetres(maPosition.lat,maPosition.lon,mission.lat,mission.lon);
+    document.getElementById("distance").textContent=
+      d>=1000?"🎯 "+(d/1000).toFixed(1)+" km de l'alerte":"🎯 "+Math.round(d)+" m de l'alerte";
+    if(d<=100&&!arriveSignale){
+      arriveSignale=true;
+      document.getElementById("btnArrive").style.display="block";
+      document.getElementById("distance").textContent="📍 VOUS ÊTES ARRIVÉ SUR PLACE";
+      if(navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
     }
+  }
+}
+function jePars(){
+  if(!mission) return;
+  db.collection("alertes").doc(mission.id).update({
+    etapeAgent:"EN_ROUTE",
+    agentReponduDate:Date.now(),
+    agentPositionDate:Date.now(),
+    agentLat:maPosition?maPosition.lat:null,
+    agentLon:maPosition?maPosition.lon:null
   });
+  document.getElementById("btnDepart").textContent="🚔 EN ROUTE... suivez le guidage";
 }
-function envoyerAgent(id){
-  var sel=document.getElementById("sel-"+id);
-  if(!sel||!sel.value){alert("Aucun spécialiste disponible pour cette alerte");return;}
-  var liste=getAlertes();
-  liste.forEach(function(a){
-    if(String(a.id)===String(id)){
-      a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;
-      a.etapeAgent="EN_ROUTE";a.dateAssignation=Date.now();a.agentReponduDate=null;
-      syncUneAlerte(a);
-    }
+function jeSuisArrive(){
+  if(!mission) return;
+  db.collection("alertes").doc(mission.id).update({etapeAgent:"ARRIVE",agentArriveDate:Date.now()});
+  document.getElementById("btnArrive").style.display="none";
+  document.getElementById("btnDepart").style.display="none";
+  document.getElementById("btnTermine").style.display="block";
+}
+function missionTerminee(){
+  if(!mission) return;
+  db.collection("alertes").doc(mission.id).update({
+    etapeAgent:"TERMINEE",statut:"TERMINEE",dateFin:Date.now()
   });
-  majStatutAgent(sel.value,"EN_INTERVENTION");
-  setAlertes(liste);prevenir();afficher();
+  db.collection("agents").doc(monMatricule).update({statut:"DISPONIBLE"});
+  arriveSignale=false;
+  document.getElementById("btnTermine").style.display="none";
+  document.getElementById("btnDepart").style.display="block";
+  document.getElementById("btnDepart").textContent="🚔 JE PARS EN INTERVENTION";
 }
-function prendre(id){
-  var liste=getAlertes();
-  var operateur=firebase.auth().currentUser;
-  liste.forEach(function(a){
-    if(String(a.id)===String(id)){
-      a.statut="EN_COURS";
-      if(!a.etapeAgent||a.etapeAgent==="RECUE") a.etapeAgent="PRISE_EN_CHARGE";
-      a.prisEnChargePar=operateur?operateur.email:"CCO";
-      a.datePriseEnCharge=Date.now();
-      syncUneAlerte(a);
-    }
-  });
-  setAlertes(liste);prevenir();afficher();
-}
-function cloturer(id){
-  var liste=getAlertes(),mat=null;
-  liste.forEach(function(a){
-    if(String(a.id)===String(id)){
-      a.statut="TERMINEE";a.etapeAgent="TERMINEE";mat=a.agentMatricule;
-      syncUneAlerte(a);
-    }
-  });
-  if(mat) majStatutAgent(mat,"DISPONIBLE");
-  setAlertes(liste);prevenir();afficher();
-}
-function toutEffacer(){
-  if(!confirm("Tout effacer et repartir à zéro ?"))return;
-  setAlertes([]);
-  getAgents().forEach(function(ag){ if(ag.actif!==false) majStatutAgent(ag.matricule,"DISPONIBLE"); });
-  prevenir();afficher();
-}
-function getArchive(){try{return JSON.parse(localStorage.getItem("pn3c_archive"))||[]}catch(e){return[]}}
-function getRapports(){try{return JSON.parse(localStorage.getItem("pn3c_rapports"))||[]}catch(e){return[]}}
-function genererRapport(manuel){
-  var liste=getAlertes();
-  var terminees=liste.filter(estTerminee);
-  var archive=getArchive();
-  terminees.forEach(function(a){a.dateArchivage=Date.now();archive.push(a);});
-  localStorage.setItem("pn3c_archive",JSON.stringify(archive));
-  setAlertes(liste.filter(function(a){return !estTerminee(a)}));
-  var parService={POM:0,POL:0,MED:0,AUTRE:0};
-  terminees.forEach(function(a){parService[serviceRequis(a)||"AUTRE"]++;});
-  var rapports=getRapports();
-  rapports.push({date:Date.now(),total:liste.length,terminees:terminees.length,
-    enAttente:liste.filter(function(a){return !a.agentMatricule&&!estTerminee(a)}).length,
-    parService:parService});
-  localStorage.setItem("pn3c_rapports",JSON.stringify(rapports));
-  localStorage.setItem("pn3c_dernier_rapport",String(Date.now()));
-  prevenir();afficher();afficherRapports();
-  if(manuel)alert("Rapport généré. Alertes terminées archivées et écran nettoyé automatiquement.");
-}
-function verifierRapportAuto(){
-  var dernier=parseInt(localStorage.getItem("pn3c_dernier_rapport")||"0");
-  if(!dernier){localStorage.setItem("pn3c_dernier_rapport",String(Date.now()));return;}
-  if(Date.now()-dernier>=8*60*60*1000)genererRapport(false);
-}
-function cumul(depuis){
-  var arch=getArchive().filter(function(a){return (a.dateArchivage||0)>=depuis});
-  var parService={POM:0,POL:0,MED:0,AUTRE:0};
-  arch.forEach(function(a){parService[serviceRequis(a)||"AUTRE"]++;});
-  return {total:arch.length,parService:parService};
-}
-function afficherRapports(){
-  var now=Date.now(),jour=24*60*60*1000;
-  var cj=cumul(now-jour),ch=cumul(now-7*jour),cm=cumul(now-30*jour);
-  var rapports=getRapports().slice().reverse();
-  var html='<div class="carte"><b>📊 CUMULS (alertes terminées archivées)</b><br>'
-    +'Journalier : <b>'+cj.total+'</b> (POM '+cj.parService.POM+' / POL '+cj.parService.POL+' / MED '+cj.parService.MED+')<br>'
-    +'Hebdomadaire : <b>'+ch.total+'</b> (POM '+ch.parService.POM+' / POL '+ch.parService.POL+' / MED '+ch.parService.MED+')<br>'
-    +'Mensuel : <b>'+cm.total+'</b> (POM '+cm.parService.POM+' / POL '+cm.parService.POL+' / MED '+cm.parService.MED+')</div>';
-  rapports.forEach(function(r){
-    html+='<div class="carte">📝 Rapport du '+new Date(r.date).toLocaleString("fr-FR")+'<br>'
-      +'Total : '+r.total+' | Terminées : '+r.terminees+' | En attente : '+r.enAttente+'<br>'
-      +'POM '+r.parService.POM+' / POL '+r.parService.POL+' / MED '+r.parService.MED+'</div>';
-  });
-  document.getElementById("rapports").innerHTML=html;
-}
-function cerveau(){
-  var liste=getAlertes(),agents=getAgents(),changement=false;
-  var maintenant=Date.now();
-  liste.forEach(function(a){
-    if(estTerminee(a)) return;
-    var ageAlerte=a.date?maintenant-new Date(a.date).getTime():0;
-    if(!a.prisEnChargePar){
-      a.prisEnChargePar="CCO AUTOMATIQUE";
-      a.datePriseEnCharge=maintenant;
-      a.statut="EN_COURS";
-      if(!a.etapeAgent) a.etapeAgent="PRISE_EN_CHARGE";
-      syncUneAlerte(a); changement=true;
-    }
-    /* Réassignation seulement après 3 minutes SANS AUCUNE réaction.
-       Le clic JE PARS de l'agent compte comme réaction définitive. */
-    if(a.agentMatricule&&a.etapeAgent==="EN_ROUTE"&&a.dateAssignation){
-      var dernierePosition=a.agentPositionDate?new Date(a.agentPositionDate).getTime():0;
-      var agentReagit=dernierePosition>a.dateAssignation
-        || (a.agentReponduDate && a.agentReponduDate>a.dateAssignation);
-      if(!agentReagit&&maintenant-a.dateAssignation>180000){
-        if(!a.agentsEssayés) a.agentsEssayés=[];
-        a.agentsEssayés.push(a.agentMatricule);
-        majStatutAgent(a.agentMatricule,"DISPONIBLE");
-        a.agentMatricule=null; a.dateAssignation=null; a.agentReponduDate=null;
-        a.etapeAgent="PRISE_EN_CHARGE";
-        syncUneAlerte(a); changement=true;
-      }
-    }
-    if(!a.agentMatricule){
-      var elargir=ageAlerte>120000;
-      var libres=agentsPour(a,agents,elargir);
-      if(libres.length>0){
-        a.agentMatricule=libres[0].matricule;
-        a.envoiAuto=true;a.statut="EN_COURS";a.etapeAgent="EN_ROUTE";
-        a.dateAssignation=maintenant;a.agentReponduDate=null;
-        majStatutAgent(libres[0].matricule,"EN_INTERVENTION");
-        syncUneAlerte(a); changement=true;
-      }
-    }
-  });
-  if(changement){setAlertes(liste);prevenir();afficher();}
-}
-verifierRapportAuto();
-setInterval(verifierRapportAuto,60000);
-cerveau();setInterval(cerveau,3000);
-try{new BroadcastChannel("pn3c_canal").onmessage=function(){afficher();cerveau();};}catch(e){}
-afficher();setInterval(afficher,5000);
 </script>
 </body>
 </html>
