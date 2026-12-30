@@ -13,6 +13,12 @@
 body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff;padding:16px}
 h1{color:#f5c542;text-align:center;font-size:22px}
 .carte{background:#16233c;border-radius:14px;padding:16px;margin-bottom:14px}
+@keyframes clignoter{
+  0%{background:#16233c;border:3px solid #ef4444}
+  50%{background:#7f1d1d;border:3px solid #f5c542}
+  100%{background:#16233c;border:3px solid #ef4444}
+}
+.clignote{animation:clignoter 0.8s infinite}
 input,button{width:100%;padding:14px;margin-top:10px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
 button{background:#f5c542;color:#111;font-weight:bold}
 .btnVert{background:#22c55e;color:#fff}
@@ -61,10 +67,39 @@ firebase.initializeApp({
 var db=firebase.firestore();
 var monMatricule=localStorage.getItem("pn3c_matricule")||"";
 var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=null, ligne=null;
-var arriveSignale=false, missionVue=null;
+var arriveSignale=false, missionVue=null, repondu=false;
 
 var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
+
+/* ===== BIP + VIBRATION EN BOUCLE JUSQU'À LA RÉPONSE ===== */
+var audioCtx=null;
+function debloquerSon(){
+  try{
+    if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==="suspended") audioCtx.resume();
+  }catch(e){}
+}
+function bip(){
+  debloquerSon();
+  if(!audioCtx) return;
+  try{
+    var osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+    osc.type="square"; osc.frequency.value=1046;
+    gain.gain.value=0.2;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime+0.3);
+  }catch(e){}
+}
+document.addEventListener("click",debloquerSon);
+/* Mission reçue et pas encore répondu : bip + vibration toutes les 2 secondes,
+   même téléphone dans la poche */
+setInterval(function(){
+  if(mission && !repondu){
+    bip();
+    if(navigator.vibrate) navigator.vibrate([400,150,400]);
+  }
+},2000);
 
 function reconnaitre(){
   var m=document.getElementById("matricule").value.trim().toUpperCase();
@@ -114,6 +149,7 @@ function suivrePosition(){
 }
 
 function prendreService(){
+  debloquerSon();
   monMatricule=document.getElementById("matricule").value.trim().toUpperCase();
   var pin=document.getElementById("pin").value.trim();
   var etat=document.getElementById("etatService");
@@ -178,14 +214,16 @@ function ecouterMissions(){
   },function(e){console.log(e);});
 }
 function afficherMission(){
+  var bloc=document.getElementById("blocMission");
   if(!mission){
-    document.getElementById("blocMission").style.display="none";
+    bloc.style.display="none";
+    bloc.classList.remove("clignote");
     document.getElementById("aucuneMission").textContent="Aucune mission pour le moment. Restez prêt, soldat. 🫡";
-    missionVue=null;
+    missionVue=null; repondu=false;
     return;
   }
   document.getElementById("aucuneMission").textContent="";
-  document.getElementById("blocMission").style.display="block";
+  bloc.style.display="block";
   document.getElementById("detailMission").innerHTML=
     "<b>"+(mission.type||"Alerte")+"</b><br>"
     +(mission.nom?"👤 "+mission.nom+(mission.telephone?" - 📞 "+mission.telephone:"")+"<br>":"")
@@ -193,12 +231,17 @@ function afficherMission(){
     +(mission.description?"📝 "+mission.description:"");
   if(missionVue!==mission.id){
     missionVue=mission.id; arriveSignale=false;
+    repondu=!!mission.agentReponduDate;
     document.getElementById("btnDepart").style.display="block";
-    document.getElementById("btnDepart").textContent="🚔 JE PARS EN INTERVENTION";
+    document.getElementById("btnDepart").textContent=repondu?"🚔 EN ROUTE... suivez le guidage":"🚔 JE PARS EN INTERVENTION";
     document.getElementById("btnArrive").style.display="none";
     document.getElementById("btnTermine").style.display="none";
-    if(navigator.vibrate) navigator.vibrate([300,150,300,150,600]);
+    bip();
+    if(navigator.vibrate) navigator.vibrate([500,200,500,200,800]);
   }
+  /* CLIGNOTE tant que l'agent n'a pas cliqué JE PARS */
+  if(repondu) bloc.classList.remove("clignote");
+  else bloc.classList.add("clignote");
   majGuidage();
 }
 function distanceMetres(lat1,lon1,lat2,lon2){
@@ -235,6 +278,9 @@ function majGuidage(){
 }
 function jePars(){
   if(!mission) return;
+  repondu=true;
+  document.getElementById("blocMission").classList.remove("clignote");
+  if(navigator.vibrate) navigator.vibrate(0);
   db.collection("alertes").doc(mission.id).update({
     etapeAgent:"EN_ROUTE",
     agentReponduDate:Date.now(),
@@ -257,7 +303,7 @@ function missionTerminee(){
     etapeAgent:"TERMINEE",statut:"TERMINEE",dateFin:Date.now()
   });
   db.collection("agents").doc(monMatricule).update({statut:"DISPONIBLE"});
-  arriveSignale=false;
+  arriveSignale=false; repondu=false;
   document.getElementById("btnTermine").style.display="none";
   document.getElementById("btnDepart").style.display="block";
   document.getElementById("btnDepart").textContent="🚔 JE PARS EN INTERVENTION";
