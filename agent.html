@@ -69,10 +69,9 @@ var monMatricule=localStorage.getItem("pn3c_matricule")||"";
 var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=null, ligne=null;
 var arriveSignale=false, missionVue=null, repondu=false;
 
-var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie"};
+var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
 
-/* ===== BIP + VIBRATION EN BOUCLE JUSQU'À LA RÉPONSE ===== */
 var audioCtx=null;
 function debloquerSon(){
   try{
@@ -92,8 +91,6 @@ function bip(){
   }catch(e){}
 }
 document.addEventListener("click",debloquerSon);
-/* Mission reçue et pas encore répondu : bip + vibration toutes les 2 secondes,
-   même téléphone dans la poche */
 setInterval(function(){
   if(mission && !repondu){
     bip();
@@ -227,6 +224,7 @@ function afficherMission(){
   document.getElementById("detailMission").innerHTML=
     "<b>"+(mission.type||"Alerte")+"</b><br>"
     +(mission.nom?"👤 "+mission.nom+(mission.telephone?" - 📞 "+mission.telephone:"")+"<br>":"")
+    +(mission.destination?"🎯 Destination : "+mission.destination+"<br>":"")
     +"📍 "+(mission.orientation||mission.adresse||mission.lieu||"Position sur la carte")+"<br>"
     +(mission.description?"📝 "+mission.description:"");
   if(missionVue!==mission.id){
@@ -239,7 +237,6 @@ function afficherMission(){
     bip();
     if(navigator.vibrate) navigator.vibrate([500,200,500,200,800]);
   }
-  /* CLIGNOTE tant que l'agent n'a pas cliqué JE PARS */
   if(repondu) bloc.classList.remove("clignote");
   else bloc.classList.add("clignote");
   majGuidage();
