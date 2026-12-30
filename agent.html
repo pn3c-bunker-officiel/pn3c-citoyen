@@ -8,12 +8,14 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff;padding:16px}
 h1{color:#f5c542;text-align:center;font-size:22px}
 .carte{background:#16233c;border-radius:14px;padding:16px;margin-bottom:14px}
 input,button{width:100%;padding:14px;margin-top:10px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
 button{background:#f5c542;color:#111;font-weight:bold}
+.btnVert{background:#22c55e;color:#fff}
 .btnGros{background:#22c55e;color:#fff;font-size:22px;padding:22px;display:none}
 .btnRouge{background:#ef4444;color:#fff}
 #photoAgent{width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto;border:3px solid #f5c542}
@@ -124,10 +126,12 @@ function prendreService(){
   etat.style.color="#f5c542";
   etat.textContent="⏳ Connexion au CCO...";
   document.getElementById("btnService").textContent="⏳ CONNEXION...";
-  db.collection("agents").doc(monMatricule).set({
-    matricule:monMatricule,codeFonction:morceaux[2],ville:morceaux[1],
-    statut:"DISPONIBLE"
-  },{merge:true}).then(function(){
+  firebase.auth().signInAnonymously().then(function(){
+    return db.collection("agents").doc(monMatricule).set({
+      matricule:monMatricule,codeFonction:morceaux[2],ville:morceaux[1],
+      statut:"DISPONIBLE"
+    },{merge:true});
+  }).then(function(){
     etat.style.color="#22c55e";
     etat.textContent="🟢 En service : "+monMatricule+" - "+SERVICES[morceaux[2]]+" - en attente de mission";
     document.getElementById("btnService").textContent="🟢 EN SERVICE";
