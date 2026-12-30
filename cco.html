@@ -19,13 +19,14 @@ header p{margin:4px 0 0;color:#cbd5e1}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
 .stat{background:#16233c;border-radius:12px;padding:14px;text-align:center}
 .stat b{font-size:26px;color:#f5c542;display:block}
-#liste,#rapports{padding:12px}
+#liste,#rapports,#registre{padding:12px}
 .carte{background:#16233c;border-radius:12px;padding:14px;margin-bottom:12px}
 .badge{padding:3px 9px;border-radius:20px;font-size:12px;font-weight:bold}
-select,button{width:100%;padding:12px;margin-top:8px;border-radius:10px;border:none;font-size:15px}
+select,button,input{width:100%;padding:12px;margin-top:8px;border-radius:10px;border:none;font-size:15px;box-sizing:border-box}
 button{background:#f5c542;color:#111;font-weight:bold}
 .btn2{background:#22c55e;color:#fff}
 .btn3{background:#334155;color:#fff}
+.btnRouge{background:#ef4444;color:#fff}
 .btnNet{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
 .auto{color:#22c55e;font-weight:bold}
 .outils{padding:0 12px}
@@ -62,16 +63,46 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
 </div>
 <div class="outils">
+<button class="btnNet" onclick="basculerRegistre()">📋 Registre des agents (CCO Général)</button>
 <button class="btnNet" onclick="afficherRapports()">📊 Rapports 8h / journalier / hebdomadaire / mensuel</button>
 <button class="btnNet" onclick="genererRapport(true)">📝 Générer le rapport maintenant (test)</button>
 <button class="btnNet" onclick="toutEffacer()">🗑️ Tout effacer (repartir à zéro pour les tests)</button>
 <button class="btnNet" onclick="deconnexionCCO()">🔒 Se déconnecter du CCO</button>
 </div>
+
+<div id="registre" style="display:none">
+  <div class="carte">
+    <b>📋 INSCRIRE UN AGENT AU REGISTRE</b>
+    <p style="color:#cbd5e1">Seul le CCO Général inscrit. Le matricule est généré automatiquement.</p>
+    <input id="regNom" placeholder="👤 Nom complet de l'agent">
+    <select id="regService">
+      <option value="POL">👮 Police (POL)</option>
+      <option value="POM">🚒 Sapeurs-Pompiers (POM)</option>
+      <option value="GEN">🪖 Gendarmerie (GEN)</option>
+      <option value="SAN">🏥 Santé (SAN)</option>
+      <option value="MAI">🏛️ Mairie (MAI)</option>
+    </select>
+    <select id="regVille">
+      <option value="ABJ">Abidjan (ABJ)</option>
+      <option value="BKE">Bouaké (BKE)</option>
+      <option value="YAM">Yamoussoukro (YAM)</option>
+      <option value="SPO">San Pedro (SPO)</option>
+      <option value="DAL">Daloa (DAL)</option>
+      <option value="KOR">Korhogo (KOR)</option>
+    </select>
+    <input id="regUnite" placeholder="🏢 Commissariat / unité / caserne / hôpital">
+    <input id="regTelephone" placeholder="📞 Téléphone de l'agent">
+    <input id="regPin" placeholder="🔐 PIN personnel (4 chiffres)" maxlength="4" inputmode="numeric">
+    <button class="btn2" onclick="inscrireAgent()">✅ INSCRIRE ET GÉNÉRER LE MATRICULE</button>
+    <p id="regResultat" style="font-weight:bold"></p>
+  </div>
+  <div id="listeRegistre"></div>
+</div>
+
 <div id="rapports"></div>
 <div id="liste"></div>
 
 <script>
-/* ===== CONNEXION OPÉRATEUR : projet CCO ===== */
 firebase.initializeApp({
   apiKey:"AIzaSyDEToG-QRRLbrGgEa6Jr3Do-JNe8IQ7mX0",
   authDomain:"pn3c-9f813.firebaseapp.com",
@@ -80,7 +111,6 @@ firebase.initializeApp({
   messagingSenderId:"812667405574",
   appId:"1:812667405574:web:6d5acf8217ecf413604a87"
 });
-/* ===== LA MAISON COMMUNE : Firestore du citoyen ===== */
 var appCitoyen=firebase.initializeApp({
   apiKey:"AIzaSyCz39P86umlEaR1R0cscH9QFTjNsWDnDvc",
   authDomain:"pn3c-citoyen.firebaseapp.com",
@@ -107,13 +137,21 @@ firebase.auth().onAuthStateChanged(function(user){
   if(user && !user.isAnonymous){
     document.getElementById("connexion").style.display="none";
     document.getElementById("operateur").textContent="👮 Opérateur connecté : "+user.email;
-    if(!ecouteLancee){ ecouteLancee=true; ecouterBase(); ecouterAgents(); }
+    if(!ecouteLancee){
+      ecouteLancee=true;
+      /* CORRECTION : le CCO se connecte AUSSI à la maison commune,
+         sinon les règles refusent la lecture des agents */
+      appCitoyen.auth().signInAnonymously().then(function(){
+        ecouterBase(); ecouterAgents();
+      }).catch(function(e){
+        document.getElementById("operateur").textContent="❌ Maison commune inaccessible : "+e.message;
+      });
+    }
   }else{
     document.getElementById("connexion").style.display="flex";
   }
 });
 
-/* ===== LES VRAIS AGENTS : lus en direct depuis la maison commune ===== */
 var agentsReels=[];
 function ecouterAgents(){
   dbCitoyen.collection("agents").onSnapshot(function(snap){
@@ -124,8 +162,10 @@ function ecouterAgents(){
       if(ag.lon===undefined && ag.lng!==undefined) ag.lon=ag.lng;
       agentsReels.push(ag);
     });
-    afficher(); cerveau();
-  },function(e){ console.log("Écoute agents bloquée",e); });
+    afficher(); afficherRegistre(); cerveau();
+  },function(e){
+    document.getElementById("operateur").textContent="❌ Lecture agents refusée : "+e.message;
+  });
 }
 function getAgents(){ return agentsReels; }
 function majStatutAgent(matricule,statut){
@@ -134,7 +174,77 @@ function majStatutAgent(matricule,statut){
     .update({statut:statut}).catch(function(e){console.log(e);});
 }
 
-/* Envoyer UNE décision du CCO vers la base, sans écraser les étapes de l'agent */
+/* ===== REGISTRE PROFESSIONNEL : approbation du CCO Général ===== */
+function basculerRegistre(){
+  var el=document.getElementById("registre");
+  el.style.display=el.style.display==="none"?"block":"none";
+  afficherRegistre();
+}
+function inscrireAgent(){
+  var nom=document.getElementById("regNom").value.trim();
+  var service=document.getElementById("regService").value;
+  var ville=document.getElementById("regVille").value;
+  var unite=document.getElementById("regUnite").value.trim();
+  var telephone=document.getElementById("regTelephone").value.trim();
+  var pin=document.getElementById("regPin").value.trim();
+  var res=document.getElementById("regResultat");
+  if(!nom){res.style.color="#ef4444";res.textContent="❌ Nom de l'agent obligatoire.";return;}
+  if(pin.length!==4){res.style.color="#ef4444";res.textContent="❌ PIN de 4 chiffres obligatoire.";return;}
+  var prefixe="PN3C-"+ville+"-"+service+"-";
+  var max=0;
+  agentsReels.forEach(function(ag){
+    if(ag.matricule && ag.matricule.indexOf(prefixe)===0){
+      var n=parseInt(ag.matricule.substring(prefixe.length));
+      if(!isNaN(n)&&n>max) max=n;
+    }
+  });
+  var numero=String(max+1);
+  while(numero.length<3) numero="0"+numero;
+  var matricule=prefixe+numero;
+  var operateur=firebase.auth().currentUser;
+  dbCitoyen.collection("agents").doc(matricule).set({
+    matricule:matricule,nom:nom,codeFonction:service,ville:ville,
+    unite:unite,telephone:telephone,pin:pin,
+    actif:true,statut:"HORS_SERVICE",
+    inscritPar:operateur?operateur.email:"CCO",
+    dateInscription:Date.now()
+  }).then(function(){
+    res.style.color="#22c55e";
+    res.textContent="✅ Agent inscrit : "+nom+" | Matricule : "+matricule+" | PIN : "+pin+" — à remettre à l'agent en main propre.";
+    document.getElementById("regNom").value="";
+    document.getElementById("regUnite").value="";
+    document.getElementById("regTelephone").value="";
+    document.getElementById("regPin").value="";
+  }).catch(function(e){
+    res.style.color="#ef4444";res.textContent="❌ Blocage : "+e.message;
+  });
+}
+function basculerActif(matricule,actif){
+  dbCitoyen.collection("agents").doc(matricule).update({
+    actif:actif,
+    statut:actif?"HORS_SERVICE":"SUSPENDU"
+  }).catch(function(e){alert("Blocage : "+e.message);});
+}
+function afficherRegistre(){
+  var el=document.getElementById("listeRegistre");
+  if(!el) return;
+  var html="<b>👥 AGENTS AU REGISTRE ("+agentsReels.length+")</b><br><br>";
+  agentsReels.slice().sort(function(a,b){return a.matricule<b.matricule?-1:1;}).forEach(function(ag){
+    var actif=ag.actif!==false;
+    html+='<div class="carte">'
+      +(actif?'🟢':'🔴')+' <b>'+(ag.nom||"Sans nom")+'</b><br>'
+      +'🎖️ '+ag.matricule+' | '+(ag.codeFonction||"")+' | '+(ag.ville||"")+'<br>'
+      +(ag.unite?'🏢 '+ag.unite+'<br>':'')
+      +(ag.telephone?'📞 '+ag.telephone+'<br>':'')
+      +'Statut : <b>'+(ag.statut||"HORS_SERVICE")+'</b>'+(actif?'':' | <span style="color:#ef4444;font-weight:bold">SUSPENDU</span>')
+      +(actif
+        ?'<button class="btnRouge" onclick="basculerActif(\''+ag.matricule+'\',false)">⛔ SUSPENDRE L\'ACCÈS</button>'
+        :'<button class="btn2" onclick="basculerActif(\''+ag.matricule+'\',true)">✅ RÉACTIVER L\'ACCÈS</button>')
+      +'</div>';
+  });
+  el.innerHTML=html;
+}
+
 function syncUneAlerte(a){
   if(!a.cleBase) return;
   dbCitoyen.collection("alertes").doc(a.cleBase).update({
@@ -163,8 +273,6 @@ function ecouterBase(){
     afficher(); cerveau();
   },function(e){ console.log("Écoute Firestore bloquée",e); });
 }
-
-/* ===== MÉMOIRE ===== */
 function clesAlertes(){
   var cles=["pn3c_alertes"];
   for(var i=0;i<localStorage.length;i++){
@@ -218,7 +326,7 @@ function agentsPour(a,agents,elargir){
   var equivalents={POL:["POL","GEN"],POM:["POM"],MED:["MED"]};
   var essayes=a.agentsEssayés||[];
   var libres=agents.filter(function(ag){
-    return ag.statut==="DISPONIBLE" && essayes.indexOf(ag.matricule)===-1;
+    return ag.statut==="DISPONIBLE" && ag.actif!==false && essayes.indexOf(ag.matricule)===-1;
   });
   if(requis&&!elargir) libres=libres.filter(function(ag){
     return (equivalents[requis]||[requis]).indexOf(serviceAgent(ag))>-1;
@@ -241,7 +349,7 @@ function afficher(){
   document.getElementById("stTotal").textContent=liste.length;
   document.getElementById("stAttente").textContent=liste.filter(function(a){return !a.agentMatricule&&!estTerminee(a)}).length;
   document.getElementById("stCours").textContent=liste.filter(function(a){return (a.statut||"").toUpperCase().indexOf("COURS")>-1}).length;
-  document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"}).length;
+  document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"&&ag.actif!==false}).length;
   marqueurs.forEach(function(m){map.removeLayer(m)});marqueurs=[];
   var html="", positions=[];
   liste.slice().reverse().forEach(function(a){
@@ -252,6 +360,7 @@ function afficher(){
       var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
       return '<option value="'+ag.matricule+'">'+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
     }).join("");
+    if(!options) options='<option value="">Aucun spécialiste disponible</option>';
     var requis=serviceRequis(a);
     html+='<div class="carte"><b>🚨 '+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
       +(requis?'🎯 Spécialiste requis : <b>'+requis+'</b><br>':'')
@@ -318,10 +427,9 @@ function cloturer(id){
 function toutEffacer(){
   if(!confirm("Tout effacer et repartir à zéro ?"))return;
   setAlertes([]);
-  getAgents().forEach(function(ag){ majStatutAgent(ag.matricule,"DISPONIBLE"); });
+  getAgents().forEach(function(ag){ if(ag.actif!==false) majStatutAgent(ag.matricule,"DISPONIBLE"); });
   prevenir();afficher();
 }
-/* ===== RAPPORTS ===== */
 function getArchive(){try{return JSON.parse(localStorage.getItem("pn3c_archive"))||[]}catch(e){return[]}}
 function getRapports(){try{return JSON.parse(localStorage.getItem("pn3c_rapports"))||[]}catch(e){return[]}}
 function genererRapport(manuel){
@@ -368,16 +476,12 @@ function afficherRapports(){
   });
   document.getElementById("rapports").innerHTML=html;
 }
-/* ===== LE CERVEAU AUTOMATISÉ : aucune alerte ne traîne =====
-   Plus une alerte traîne, plus la vie est en danger. */
 function cerveau(){
   var liste=getAlertes(),agents=getAgents(),changement=false;
   var maintenant=Date.now();
   liste.forEach(function(a){
     if(estTerminee(a)) return;
     var ageAlerte=a.date?maintenant-new Date(a.date).getTime():0;
-
-    /* 1. Prise en charge automatique dès l'arrivée */
     if(!a.prisEnChargePar){
       a.prisEnChargePar="CCO AUTOMATIQUE";
       a.datePriseEnCharge=maintenant;
@@ -385,8 +489,6 @@ function cerveau(){
       if(!a.etapeAgent) a.etapeAgent="PRISE_EN_CHARGE";
       syncUneAlerte(a); changement=true;
     }
-
-    /* 2. Réassignation après 60 secondes sans réaction de l'agent */
     if(a.agentMatricule&&a.etapeAgent==="EN_ROUTE"&&a.dateAssignation){
       var dernierePosition=a.agentPositionDate?new Date(a.agentPositionDate).getTime():0;
       var agentReagit=dernierePosition>a.dateAssignation;
@@ -399,9 +501,6 @@ function cerveau(){
         syncUneAlerte(a); changement=true;
       }
     }
-
-    /* 3. Assignation automatique : spécialiste le plus proche,
-          élargissement à tous après 2 minutes */
     if(!a.agentMatricule){
       var elargir=ageAlerte>120000;
       var libres=agentsPour(a,agents,elargir);
