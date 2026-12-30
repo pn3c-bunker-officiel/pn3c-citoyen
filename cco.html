@@ -62,7 +62,6 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
 </div>
 <div class="outils">
-<button class="btnNet" onclick="enregistrerAgentsTest()">👮 Enregistrer les 3 agents de test (POL / POM / MED)</button>
 <button class="btnNet" onclick="afficherRapports()">📊 Rapports 8h / journalier / hebdomadaire / mensuel</button>
 <button class="btnNet" onclick="genererRapport(true)">📝 Générer le rapport maintenant (test)</button>
 <button class="btnNet" onclick="toutEffacer()">🗑️ Tout effacer (repartir à zéro pour les tests)</button>
@@ -108,40 +107,47 @@ firebase.auth().onAuthStateChanged(function(user){
   if(user && !user.isAnonymous){
     document.getElementById("connexion").style.display="none";
     document.getElementById("operateur").textContent="👮 Opérateur connecté : "+user.email;
-    if(!ecouteLancee){ ecouteLancee=true; ecouterBase(); }
+    if(!ecouteLancee){ ecouteLancee=true; ecouterBase(); ecouterAgents(); }
   }else{
     document.getElementById("connexion").style.display="flex";
   }
 });
 
-/* ===== AGENTS DE TEST : un par service ===== */
-function enregistrerAgentsTest(){
-  var agents=[
-    {matricule:"POL-001",nom:"Agent Police Test",service:"POL",statut:"DISPONIBLE",lat:5.3650,lng:-4.0050,lon:-4.0050},
-    {matricule:"POM-001",nom:"Agent Pompiers Test",service:"POM",statut:"DISPONIBLE",lat:5.3550,lng:-4.0120,lon:-4.0120},
-    {matricule:"MED-001",nom:"Agent SAMU Test",service:"MED",statut:"DISPONIBLE",lat:5.3620,lng:-4.0020,lon:-4.0020}
-  ];
-  localStorage.setItem("pn3c_agents",JSON.stringify(agents));
-  alert("✅ 3 agents de test enregistrés : POL-001, POM-001, MED-001");
-  afficher(); cerveau();
+/* ===== LES VRAIS AGENTS : lus en direct depuis la maison commune ===== */
+var agentsReels=[];
+function ecouterAgents(){
+  dbCitoyen.collection("agents").onSnapshot(function(snap){
+    agentsReels=[];
+    snap.forEach(function(docu){
+      var ag=docu.data();
+      ag.matricule=ag.matricule||docu.id;
+      if(ag.lon===undefined && ag.lng!==undefined) ag.lon=ag.lng;
+      agentsReels.push(ag);
+    });
+    afficher(); cerveau();
+  },function(e){ console.log("Écoute agents bloquée",e); });
+}
+function getAgents(){ return agentsReels; }
+function majStatutAgent(matricule,statut){
+  agentsReels.forEach(function(ag){ if(ag.matricule===matricule) ag.statut=statut; });
+  dbCitoyen.collection("agents").doc(matricule)
+    .update({statut:statut}).catch(function(e){console.log(e);});
 }
 
-/* Renvoyer les décisions du CCO vers la base commune, donc vers le citoyen */
-function syncVersBase(liste){
-  liste.forEach(function(a){
-    if(a.cleBase){
-      dbCitoyen.collection("alertes").doc(a.cleBase).update({
-        statut:a.statut||"NOUVELLE",
-        agentMatricule:a.agentMatricule||null,
-        envoiAuto:!!a.envoiAuto,
-        etapeAgent:a.etapeAgent||null,
-        prisEnChargePar:a.prisEnChargePar||null,
-        datePriseEnCharge:a.datePriseEnCharge||null
-      }).catch(function(e){console.log(e);});
-    }
-  });
+/* Envoyer UNE décision du CCO vers la base, sans écraser les étapes de l'agent */
+function syncUneAlerte(a){
+  if(!a.cleBase) return;
+  dbCitoyen.collection("alertes").doc(a.cleBase).update({
+    statut:a.statut||"NOUVELLE",
+    agentMatricule:a.agentMatricule||null,
+    envoiAuto:!!a.envoiAuto,
+    etapeAgent:a.etapeAgent||null,
+    prisEnChargePar:a.prisEnChargePar||null,
+    datePriseEnCharge:a.datePriseEnCharge||null,
+    dateAssignation:a.dateAssignation||null,
+    agentsEssayés:a.agentsEssayés||[]
+  }).catch(function(e){console.log(e);});
 }
-/* Écouter la maison commune en permanence */
 function ecouterBase(){
   dbCitoyen.collection("alertes").orderBy("date","desc").limit(100)
   .onSnapshot(function(snap){
@@ -156,23 +162,6 @@ function ecouterBase(){
     clesAlertes().forEach(function(k){ localStorage.setItem(k,JSON.stringify(venues)); });
     afficher(); cerveau();
   },function(e){ console.log("Écoute Firestore bloquée",e); });
-}
-/* ===== POSITION DE L'AGENT EN DIRECT ===== */
-var timerPositionAgent=null;
-function demarrerPositionAgent(idAlerte){
-  clearInterval(timerPositionAgent);
-  var envoyerPosition=function(){
-    if(!navigator.geolocation) return;
-    navigator.geolocation.getCurrentPosition(function(p){
-      dbCitoyen.collection("alertes").doc(idAlerte).update({
-        agentLat:p.coords.latitude,
-        agentLng:p.coords.longitude,
-        agentPositionDate:new Date().toISOString()
-      }).catch(function(e){console.log(e);});
-    },function(){},{enableHighAccuracy:true});
-  };
-  envoyerPosition();
-  timerPositionAgent=setInterval(envoyerPosition,10000);
 }
 
 /* ===== MÉMOIRE ===== */
@@ -201,10 +190,7 @@ function getAlertes(){
 }
 function setAlertes(v){
   clesAlertes().forEach(function(k){ localStorage.setItem(k,JSON.stringify(v)); });
-  syncVersBase(v);
 }
-function getAgents(){ try{return JSON.parse(localStorage.getItem("pn3c_agents"))||[]}catch(e){return[]} }
-function setAgents(v){ localStorage.setItem("pn3c_agents",JSON.stringify(v)) }
 function prevenir(){ try{new BroadcastChannel("pn3c_canal").postMessage("maj")}catch(e){} }
 function distanceKm(lat1,lon1,lat2,lon2){
   if(!lat1||!lon1||!lat2||!lon2) return 9999;
@@ -215,21 +201,28 @@ function distanceKm(lat1,lon1,lat2,lon2){
 function serviceRequis(a){
   var t=((a.type||"")+" "+(a.service||"")).toUpperCase();
   if(/INCENDIE|FEU|ACCIDENT|NOYADE|EFFONDREMENT|POMPIER|POM/.test(t)) return "POM";
-  if(/AGRESSION|VOL|BRAQUAGE|VIOLENCE|POLICE|INTRUSION|POL/.test(t)) return "POL";
+  if(/AGRESSION|VOL|BRAQUAGE|VIOLENCE|POLICE|INTRUSION|ENFANT|POL/.test(t)) return "POL";
   if(/MALAISE|MEDICAL|SANTE|BLESS|AMBULANCE|CARDIAQUE|SAMU|MED|SAM/.test(t)) return "MED";
   return null;
 }
 function serviceAgent(ag){
-  var t=((ag.service||"")+" "+(ag.matricule||"")).toUpperCase();
+  var t=((ag.codeFonction||"")+" "+(ag.fonction||"")+" "+(ag.service||"")+" "+(ag.matricule||"")).toUpperCase();
   if(t.indexOf("POM")>-1) return "POM";
+  if(t.indexOf("GEN")>-1) return "GEN";
   if(t.indexOf("POL")>-1) return "POL";
-  if(t.indexOf("MED")>-1||t.indexOf("SAM")>-1||t.indexOf("AMB")>-1) return "MED";
+  if(t.indexOf("SAN")>-1||t.indexOf("MED")>-1||t.indexOf("SAM")>-1||t.indexOf("AMB")>-1) return "MED";
   return null;
 }
-function agentsPour(a,agents){
+function agentsPour(a,agents,elargir){
   var requis=serviceRequis(a);
-  var libres=agents.filter(function(ag){return ag.statut==="DISPONIBLE"});
-  if(requis) libres=libres.filter(function(ag){return serviceAgent(ag)===requis});
+  var equivalents={POL:["POL","GEN"],POM:["POM"],MED:["MED"]};
+  var essayes=a.agentsEssayés||[];
+  var libres=agents.filter(function(ag){
+    return ag.statut==="DISPONIBLE" && essayes.indexOf(ag.matricule)===-1;
+  });
+  if(requis&&!elargir) libres=libres.filter(function(ag){
+    return (equivalents[requis]||[requis]).indexOf(serviceAgent(ag))>-1;
+  });
   libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
   return libres;
 }
@@ -254,7 +247,7 @@ function afficher(){
   liste.slice().reverse().forEach(function(a){
     if(a.lat&&a.lon) positions.push(a);
     if(a.lat&&a.lon){var m=L.marker([a.lat,a.lon]).addTo(map).bindPopup("<b>"+(a.type||"Alerte")+"</b>");marqueurs.push(m);}
-    var libres=agentsPour(a,agents);
+    var libres=agentsPour(a,agents,false);
     var options=libres.map(function(ag){
       var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
       return '<option value="'+ag.matricule+'">'+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
@@ -286,11 +279,16 @@ function afficher(){
 function envoyerAgent(id){
   var sel=document.getElementById("sel-"+id);
   if(!sel||!sel.value){alert("Aucun spécialiste disponible pour cette alerte");return;}
-  var liste=getAlertes(),agents=getAgents();
-  liste.forEach(function(a){if(String(a.id)===String(id)){a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;a.etapeAgent="EN_ROUTE";}});
-  agents.forEach(function(ag){if(ag.matricule===sel.value)ag.statut="EN_INTERVENTION";});
-  setAlertes(liste);setAgents(agents);prevenir();afficher();
-  demarrerPositionAgent(id);
+  var liste=getAlertes();
+  liste.forEach(function(a){
+    if(String(a.id)===String(id)){
+      a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;
+      a.etapeAgent="EN_ROUTE";a.dateAssignation=Date.now();
+      syncUneAlerte(a);
+    }
+  });
+  majStatutAgent(sel.value,"EN_INTERVENTION");
+  setAlertes(liste);prevenir();afficher();
 }
 function prendre(id){
   var liste=getAlertes();
@@ -298,25 +296,30 @@ function prendre(id){
   liste.forEach(function(a){
     if(String(a.id)===String(id)){
       a.statut="EN_COURS";
-      a.etapeAgent="PRISE_EN_CHARGE";
+      if(!a.etapeAgent||a.etapeAgent==="RECUE") a.etapeAgent="PRISE_EN_CHARGE";
       a.prisEnChargePar=operateur?operateur.email:"CCO";
       a.datePriseEnCharge=Date.now();
+      syncUneAlerte(a);
     }
   });
   setAlertes(liste);prevenir();afficher();
 }
 function cloturer(id){
-  var liste=getAlertes(),agents=getAgents(),mat=null;
-  liste.forEach(function(a){if(String(a.id)===String(id)){a.statut="TERMINEE";a.etapeAgent="TERMINEE";mat=a.agentMatricule;}});
-  agents.forEach(function(ag){if(ag.matricule===mat)ag.statut="DISPONIBLE";});
-  setAlertes(liste);setAgents(agents);prevenir();afficher();
-  clearInterval(timerPositionAgent);
+  var liste=getAlertes(),mat=null;
+  liste.forEach(function(a){
+    if(String(a.id)===String(id)){
+      a.statut="TERMINEE";a.etapeAgent="TERMINEE";mat=a.agentMatricule;
+      syncUneAlerte(a);
+    }
+  });
+  if(mat) majStatutAgent(mat,"DISPONIBLE");
+  setAlertes(liste);prevenir();afficher();
 }
 function toutEffacer(){
   if(!confirm("Tout effacer et repartir à zéro ?"))return;
   setAlertes([]);
-  var agents=getAgents();agents.forEach(function(ag){ag.statut="DISPONIBLE"});
-  setAgents(agents);prevenir();afficher();
+  getAgents().forEach(function(ag){ majStatutAgent(ag.matricule,"DISPONIBLE"); });
+  prevenir();afficher();
 }
 /* ===== RAPPORTS ===== */
 function getArchive(){try{return JSON.parse(localStorage.getItem("pn3c_archive"))||[]}catch(e){return[]}}
@@ -365,19 +368,53 @@ function afficherRapports(){
   });
   document.getElementById("rapports").innerHTML=html;
 }
-/* ===== LE CERVEAU ===== */
+/* ===== LE CERVEAU AUTOMATISÉ : aucune alerte ne traîne =====
+   Plus une alerte traîne, plus la vie est en danger. */
 function cerveau(){
   var liste=getAlertes(),agents=getAgents(),changement=false;
+  var maintenant=Date.now();
   liste.forEach(function(a){
-    if(!a.agentMatricule&&!estTerminee(a)){
-      var libres=agentsPour(a,agents);
+    if(estTerminee(a)) return;
+    var ageAlerte=a.date?maintenant-new Date(a.date).getTime():0;
+
+    /* 1. Prise en charge automatique dès l'arrivée */
+    if(!a.prisEnChargePar){
+      a.prisEnChargePar="CCO AUTOMATIQUE";
+      a.datePriseEnCharge=maintenant;
+      a.statut="EN_COURS";
+      if(!a.etapeAgent) a.etapeAgent="PRISE_EN_CHARGE";
+      syncUneAlerte(a); changement=true;
+    }
+
+    /* 2. Réassignation après 60 secondes sans réaction de l'agent */
+    if(a.agentMatricule&&a.etapeAgent==="EN_ROUTE"&&a.dateAssignation){
+      var dernierePosition=a.agentPositionDate?new Date(a.agentPositionDate).getTime():0;
+      var agentReagit=dernierePosition>a.dateAssignation;
+      if(!agentReagit&&maintenant-a.dateAssignation>60000){
+        if(!a.agentsEssayés) a.agentsEssayés=[];
+        a.agentsEssayés.push(a.agentMatricule);
+        majStatutAgent(a.agentMatricule,"DISPONIBLE");
+        a.agentMatricule=null; a.dateAssignation=null;
+        a.etapeAgent="PRISE_EN_CHARGE";
+        syncUneAlerte(a); changement=true;
+      }
+    }
+
+    /* 3. Assignation automatique : spécialiste le plus proche,
+          élargissement à tous après 2 minutes */
+    if(!a.agentMatricule){
+      var elargir=ageAlerte>120000;
+      var libres=agentsPour(a,agents,elargir);
       if(libres.length>0){
-        a.agentMatricule=libres[0].matricule;a.envoiAuto=true;a.statut="EN_COURS";a.etapeAgent="EN_ROUTE";
-        libres[0].statut="EN_INTERVENTION";changement=true;
+        a.agentMatricule=libres[0].matricule;
+        a.envoiAuto=true;a.statut="EN_COURS";a.etapeAgent="EN_ROUTE";
+        a.dateAssignation=maintenant;
+        majStatutAgent(libres[0].matricule,"EN_INTERVENTION");
+        syncUneAlerte(a); changement=true;
       }
     }
   });
-  if(changement){setAlertes(liste);setAgents(agents);prevenir();afficher();}
+  if(changement){setAlertes(liste);prevenir();afficher();}
 }
 verifierRapportAuto();
 setInterval(verifierRapportAuto,60000);
