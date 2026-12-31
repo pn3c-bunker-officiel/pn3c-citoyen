@@ -33,6 +33,7 @@
   .etape .rond{width:34px;height:34px;line-height:34px;border-radius:50%;background:#123E63;margin:0 auto 4px;font-size:17px}
   .etape.faite{opacity:1;color:#FFD700;font-weight:bold}
   .etape.faite .rond{background:#009E60}
+  .plaque{display:inline-block;background:#FFD700;color:#071A2E;font-size:24px;font-weight:bold;padding:8px 22px;border-radius:10px;margin-top:10px;letter-spacing:2px}
   #pn3cAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
   #pn3cAlert.charge{transform:scale(1.15);background:#FF1744}
   #pn3cVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
@@ -210,6 +211,8 @@ function suivreCommande(){
           var ag=d.data();
           document.getElementById("messageSuivi").innerHTML=msg[rang]
             +"<br>👤 <b>"+(ag.nom||"")+"</b> | 🎖️ "+a.agentMatricule
+            +(ag.plaque?"<br><span class='plaque'>🔢 "+ag.plaque+"</span>"
+              +"<br><small style='color:#BFD9EA'>⚠️ Vérifiez cette plaque avant de monter</small>":"")
             +(ag.telephone?"<br>📞 "+ag.telephone:"");
         }
       }).catch(function(e){});
