@@ -77,6 +77,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
     <button class="btnCarte" id="btnVueCarte" onclick="basculerVueCarte()">🗺️ Plan</button>
     <button class="btnCarte" onclick="recentrerCarte()">🎯 Recentrer</button>
     <button class="btnCarte" onclick="zoomObjectif()">🔍 Zoom objectif</button>
+    <button class="btnCarte" id="btnVoix" onclick="basculerVoix()">🔊 Voix</button>
   </div>
   <div id="mapMission"></div>
   <div style="text-align:center;color:#cbd5e1;font-size:13px;margin-top:6px">👆 Zoomez librement, la carte ne bougera plus toute seule</div>
@@ -106,6 +107,8 @@ var arriveSignale=false, missionVue=null, repondu=false;
 var dernierCalculRoute=0, dernierePosRoute=null, routeEnCours=false, derniereRouteTracee="";
 var posAffichee=null, posCible=null;
 var moteurAnimation=null, carteCentree=false, dernierNomClient="";
+var voixActive=localStorage.getItem("pn3c_voix")!=="off";
+var derniereInstructionParlee="", derniereAnnonceRecalcul=0, premiereRoute=true;
 
 var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
@@ -124,6 +127,32 @@ function estCourse(){
   }
   return false;
 }
+
+/* ===== LA VOIX PN3C ===== */
+function majBoutonVoix(){
+  document.getElementById("btnVoix").textContent=voixActive?"🔊 Voix":"🔇 Silence";
+}
+function basculerVoix(){
+  voixActive=!voixActive;
+  localStorage.setItem("pn3c_voix",voixActive?"on":"off");
+  majBoutonVoix();
+  if(!voixActive&&window.speechSynthesis) speechSynthesis.cancel();
+  else parler(estCourse()?"Guidage vocal activé. Bonne route.":"Guidage vocal activé. À vos ordres.",true);
+}
+function parler(texte,prioritaire){
+  if(!voixActive||!window.speechSynthesis||!texte) return;
+  try{
+    if(prioritaire) speechSynthesis.cancel();
+    var phrase=new SpeechSynthesisUtterance(texte);
+    phrase.lang="fr-FR";
+    phrase.rate=estCourse()?0.98:1.05;
+    phrase.pitch=estCourse()?1.05:0.85;
+    var voix=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.indexOf("fr")===0;});
+    if(voix.length) phrase.voice=voix[0];
+    speechSynthesis.speak(phrase);
+  }catch(e){console.log(e);}
+}
+if(window.speechSynthesis) speechSynthesis.getVoices();
 
 var audioCtx=null;
 function debloquerSon(){
@@ -183,6 +212,7 @@ function reconnaitre(){
   }
 }
 if(monMatricule){ document.getElementById("matricule").value=monMatricule; reconnaitre(); }
+majBoutonVoix();
 
 /* ===== PHOTO AU REGISTRE ===== */
 function envoyerPhotoAuRegistre(photo){
@@ -309,6 +339,9 @@ function prendreService(){
       +(estCourse()?" - en attente de course 🎵":" - en attente de mission");
     btn.textContent="🟢 EN SERVICE";
     if(photoSauvee) envoyerPhotoAuRegistre(photoSauvee);
+    parler(estCourse()
+      ?"Bonjour "+(monNom?monNom.split(" ")[0]:"")+". Vous êtes en service. En attente de course."
+      :"Prise de service confirmée. En attente de mission.",true);
     suivrePosition(); ecouterMissions();
   }).catch(function(e){
     refus("❌ Blocage : "+e.message);
@@ -364,6 +397,7 @@ function afficherMission(){
     missionVue=mission.id; arriveSignale=false;
     repondu=!!mission.agentReponduDate;
     dernierCalculRoute=0; dernierePosRoute=null; derniereRouteTracee="";
+    derniereInstructionParlee=""; premiereRoute=true;
     carteCentree=false; dernierNomClient="";
     if(ligne&&map){map.removeLayer(ligne);ligne=null;}
     if(marqueurAlerte&&map){map.removeLayer(marqueurAlerte);marqueurAlerte=null;}
@@ -377,6 +411,11 @@ function afficherMission(){
     document.getElementById("btnTermine").textContent=
       course?"✅ COURSE TERMINÉE":"✅ MISSION TERMINÉE";
     sonMission();
+    setTimeout(function(){
+      parler(course
+        ?"Nouvelle course. Client "+(mission.nom||"")+(mission.destination?". Destination "+mission.destination:"")+"."
+        :"Alerte. "+(mission.type||"Mission")+". Préparez-vous à intervenir.",true);
+    },900);
   }
   bloc.classList.remove("clignote");
   bloc.classList.remove("clignoteDoux");
@@ -482,6 +521,9 @@ function traduireManoeuvre(etape){
   if(m.type==="roundabout"||m.type==="rotary") return "🔄 Rond-point dans "+d+" m"+rue;
   return "⬆️ "+(course?"Continuez tout droit":"Maintenez le cap")+" "+d+" m"+rue;
 }
+function texteVoix(instruction){
+  return instruction.replace(/[^A-Za-zÀ-ÿ0-9 ,.']/g,"").trim();
+}
 function calculerItineraire(){
   if(!mission||!maPosition||routeEnCours) return;
   var maintenant=Date.now();
@@ -499,7 +541,8 @@ function calculerItineraire(){
     if(!data.routes||!data.routes[0]) return;
     var route=data.routes[0];
     var signature=route.geometry.coordinates.length+"_"+Math.round(route.distance);
-    if(signature!==derniereRouteTracee){
+    var routeChangee=signature!==derniereRouteTracee;
+    if(routeChangee){
       derniereRouteTracee=signature;
       var points=route.geometry.coordinates.map(function(c){return [c[1],c[0]];});
       if(ligne) ligne.setLatLngs(points);
@@ -516,7 +559,22 @@ function calculerItineraire(){
       if(etapes[i].maneuver&&etapes[i].maneuver.type!=="depart"){prochaine=etapes[i];break;}
     }
     if(!prochaine&&etapes.length) prochaine=etapes[etapes.length-1];
-    document.getElementById("instruction").textContent=traduireManoeuvre(prochaine);
+    var instruction=traduireManoeuvre(prochaine);
+    document.getElementById("instruction").textContent=instruction;
+    if(repondu&&instruction){
+      var maintenant2=Date.now();
+      if(!premiereRoute&&routeChangee&&maintenant2-derniereAnnonceRecalcul>30000){
+        derniereAnnonceRecalcul=maintenant2;
+        parler(estCourse()
+          ?"Itinéraire recalculé. "+texteVoix(instruction)+"."
+          :"Cap recalculé. Maintenez la progression. "+texteVoix(instruction)+".",true);
+        derniereInstructionParlee=instruction;
+      }else if(instruction!==derniereInstructionParlee){
+        derniereInstructionParlee=instruction;
+        parler(texteVoix(instruction)+".",false);
+      }
+    }
+    premiereRoute=false;
   }).catch(function(e){
     routeEnCours=false;
     console.log("Itinéraire OSRM indisponible",e);
@@ -579,6 +637,9 @@ function majGuidage(){
         estCourse()?"👀 Cherchez votre client, puis confirmez":"🫡 Confirmez votre arrivée";
       if(navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
       if(estCourse()) melodieDouce();
+      parler(estCourse()
+        ?"Votre client est à proximité. Cherchez le client, puis confirmez votre arrivée."
+        :"Vous êtes sur l'objectif. Confirmez votre arrivée.",true);
     }
   }
 }
@@ -597,7 +658,11 @@ function jePars(){
   });
   document.getElementById("btnDepart").textContent=
     estCourse()?"🚕 EN ROUTE VERS LE CLIENT...":"🚔 EN ROUTE... suivez le guidage";
+  parler(estCourse()
+    ?"C'est parti. Guidage vers votre client."
+    :"Intervention acceptée. Guidage vers l'objectif.",true);
   dernierCalculRoute=0;
+  derniereInstructionParlee="";
   calculerItineraire();
 }
 function jeSuisArrive(){
@@ -606,6 +671,9 @@ function jeSuisArrive(){
   document.getElementById("btnArrive").style.display="none";
   document.getElementById("btnDepart").style.display="none";
   document.getElementById("btnTermine").style.display="block";
+  parler(estCourse()
+    ?"Arrivée signalée. Le client est prévenu."
+    :"Arrivée confirmée au CCO.",true);
 }
 function missionTerminee(){
   if(!mission) return;
@@ -615,11 +683,14 @@ function missionTerminee(){
   db.collection("agents").doc(monMatricule).update({statut:"DISPONIBLE"});
   arriveSignale=false; repondu=false;
   if(ligne&&map){map.removeLayer(ligne);ligne=null;}
-  derniereRouteTracee="";
+  derniereRouteTracee=""; derniereInstructionParlee="";
   document.getElementById("btnTermine").style.display="none";
   document.getElementById("btnDepart").style.display="block";
   document.getElementById("btnDepart").textContent=
     estCourse()?"🚕 J'ACCEPTE, JE PARS CHERCHER LE CLIENT":"🚔 JE PARS EN INTERVENTION";
+  parler(estCourse()
+    ?"Course terminée. Vous êtes de nouveau disponible."
+    :"Mission terminée. Retour en disponibilité.",true);
 }
 </script>
 </body>
