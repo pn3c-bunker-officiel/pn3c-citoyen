@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PN3C - CCO Recharges</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<style>
+body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff;padding:16px}
+h1{color:#f5c542;text-align:center;font-size:22px}
+.carte{background:#16233c;border-radius:14px;padding:16px;margin-bottom:14px}
+input,button{width:100%;padding:14px;margin-top:10px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
+button{background:#f5c542;color:#111;font-weight:bold}
+.btnVert{background:#22c55e;color:#fff}
+.btnRouge{background:#ef4444;color:#fff}
+.btnOrange{background:#f97316;color:#fff}
+#modeActuel{font-weight:bold;font-size:18px;text-align:center}
+.demande{background:#0b1220;border-radius:10px;padding:12px;margin-top:10px;line-height:1.6}
+.demandeRemboursement{background:#2a1608;border:2px solid #f97316;border-radius:10px;padding:12px;margin-top:10px;line-height:1.6}
+label{display:block;margin-top:14px;color:#f5c542;font-weight:bold}
+</style>
+</head>
+<body>
+<h1>🛡️ PN3C - CCO RECHARGES 👛</h1>
+
+<div class="carte">
+  <b>🔀 MODE DE PAIEMENT</b>
+  <p id="modeActuel">⏳ Lecture du mode...</p>
+  <button onclick="basculerModeRecharge()">🔀 BASCULER TEST / RÉEL</button>
+  <p style="color:#cbd5e1;font-size:14px;text-align:center">
+    🧪 TEST : recharges automatiques, pour nos essais<br>
+    👮 RÉEL : tu valides chaque recharge après réception de l'argent
+  </p>
+</div>
+
+<div class="carte">
+  <b>📱 NUMÉROS OFFICIELS PN3C</b>
+  <p style="color:#cbd5e1;font-size:14px">
+    Inscris ici tes numéros Wave et Orange Money PN3C.
+    C'est sur ces numéros que les chauffeurs enverront l'argent,
+    et c'est dans ces portefeuilles que l'argent réel arrivera.
+  </p>
+  <label>💙 Numéro Wave PN3C</label>
+  <input id="numeroWave" placeholder="Ex : 07 00 00 00 00" inputmode="tel">
+  <label>🧡 Numéro Orange Money PN3C</label>
+  <input id="numeroOrange" placeholder="Ex : 07 00 00 00 00" inputmode="tel">
+  <button class="btnVert" onclick="enregistrerNumeros()">💾 ENREGISTRER LES NUMÉROS</button>
+  <p id="etatNumeros" style="text-align:center;color:#cbd5e1"></p>
+</div>
+
+<div class="carte">
+  <b>↩️ DEMANDES DE REMBOURSEMENT</b>
+  <div id="listeRemboursements"><p style="color:#cbd5e1">⏳ Chargement...</p></div>
+</div>
+
+<div class="carte">
+  <b>👛 DEMANDES DE RECHARGE EN ATTENTE</b>
+  <div id="listeRecharges"><p style="color:#cbd5e1">⏳ Chargement...</p></div>
+</div>
+
+<div class="carte">
+  <b>📋 DERNIÈRES OPÉRATIONS VALIDÉES</b>
+  <div id="listeValidees"><p style="color:#cbd5e1">⏳ Chargement...</p></div>
+</div>
+
+<script>
+firebase.initializeApp({
+  apiKey:"AIzaSyCz39P86umlEaR1R0cscH9QFTjNsWDnDvc",
+  authDomain:"pn3c-citoyen.firebaseapp.com",
+  projectId:"pn3c-citoyen",
+  storageBucket:"pn3c-citoyen.firebasestorage.app",
+  messagingSenderId:"301175591614",
+  appId:"1:301175591614:web:ac272a64e4cf926aed84ef"
+});
+var db=firebase.firestore();
+var modeRechargeCCO="TEST";
+var soldesAgents={};
+
+firebase.auth().signInAnonymously().then(function(){
+  ecouterConfigPaiementCCO();
+  ecouterSoldes();
+  ecouterRecharges();
+  ecouterRemboursements();
+  ecouterValidees();
+}).catch(function(e){ alert("❌ Connexion bloquée : "+e.message); });
+
+function ecouterConfigPaiementCCO(){
+  db.collection("config").doc("paiement").onSnapshot(function(docu){
+    var conf=docu.exists?docu.data():{};
+    modeRechargeCCO=(conf.modeRecharge==="REEL")?"REEL":"TEST";
+    var el=document.getElementById("modeActuel");
+    if(modeRechargeCCO==="REEL"){
+      el.textContent="👮 Mode RÉEL : tu valides chaque recharge";
+      el.style.color="#22c55e";
+    }else{
+      el.textContent="🧪 Mode TEST : recharges automatiques";
+      el.style.color="#f59e0b";
+    }
+    if(conf.numeroWave&&document.activeElement.id!=="numeroWave")
+      document.getElementById("numeroWave").value=conf.numeroWave;
+    if(conf.numeroOrange&&document.activeElement.id!=="numeroOrange")
+      document.getElementById("numeroOrange").value=conf.numeroOrange;
+  },function(e){console.log(e);});
+}
+function basculerModeRecharge(){
+  var nouveau=(modeRechargeCCO==="REEL")?"TEST":"REEL";
+  if(!confirm(nouveau==="REEL"
+    ?"👮 Passer en mode RÉEL ?\nChaque recharge devra être validée ici après réception de l'argent sur ton Wave ou Orange."
+    :"🧪 Passer en mode TEST ?\nLes recharges deviendront automatiques, sans contrôle.")) return;
+  db.collection("config").doc("paiement").set(
+    {modeRecharge:nouveau,dateChangement:Date.now()},{merge:true})
+  .then(function(){ alert("✅ Mode "+nouveau+" activé pour tous les chauffeurs et livreurs."); })
+  .catch(function(e){ alert("❌ Blocage : "+e.message); });
+}
+function enregistrerNumeros(){
+  var wave=document.getElementById("numeroWave").value.trim();
+  var orange=document.getElementById("numeroOrange").value.trim();
+  if(!wave&&!orange){ alert("📱 Entre au moins un numéro, Wave ou Orange."); return; }
+  db.collection("config").doc("paiement").set(
+    {numeroWave:wave,numeroOrange:orange,dateNumeros:Date.now()},{merge:true})
+  .then(function(){
+    document.getElementById("etatNumeros").innerHTML=
+      "✅ Numéros enregistrés. Les chauffeurs les verront dans leur portefeuille.";
+    alert("✅ Numéros officiels PN3C enregistrés.");
+  })
+  .catch(function(e){ alert("❌ Blocage : "+e.message); });
+}
+function ecouterSoldes(){
+  db.collection("agents").onSnapshot(function(snap){
+    snap.forEach(function(docu){
+      var ag=docu.data();
+      soldesAgents[docu.id]=(ag.soldePortefeuille!==undefined)?ag.soldePortefeuille:0;
+    });
+  },function(e){console.log(e);});
+}
+
+/* ===== RECHARGES ===== */
+function ecouterRecharges(){
+  db.collection("recharges").where("statut","==","EN_ATTENTE")
+  .onSnapshot(function(snap){
+    var demandes=[];
+    snap.forEach(function(docu){
+      var r=docu.data(); r.id=docu.id;
+      demandes.push(r);
+    });
+    demandes.sort(function(x,y){return (y.dateDemande||0)-(x.dateDemande||0);});
+    if(!demandes.length){
+      document.getElementById("listeRecharges").innerHTML=
+        '<p style="color:#cbd5e1">Aucune demande en attente.</p>';
+      return;
+    }
+    document.getElementById("listeRecharges").innerHTML=demandes.map(function(r){
+      return '<div class="demande">'
+        +'👤 <b>'+(r.nom||"")+'</b> | 🎖️ '+r.matricule+'<br>'
+        +'💰 <b style="color:#22c55e;font-size:22px">'+r.montant.toLocaleString("fr-FR")+' F</b>'
+        +' - '+new Date(r.dateDemande).toLocaleString("fr-FR")+'<br>'
+        +'🧾 Référence SMS : <b>'+(r.reference||"")+'</b><br>'
+        +'<small style="color:#f59e0b">⚠️ Vérifie sur ton téléphone que l\'argent est bien arrivé sur ton Wave ou Orange avant de valider</small>'
+        +'<button class="btnVert" onclick="validerRecharge(\''+r.id+'\',\''+r.matricule+'\','+r.montant+')">'
+        +'✅ ARGENT REÇU, VALIDER</button>'
+        +'<button class="btnRouge" onclick="refuserRecharge(\''+r.id+'\')">'
+        +'❌ REFUSER</button>'
+        +'</div>';
+    }).join("");
+    if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  },function(e){console.log(e);});
+}
+function validerRecharge(id,matricule,montant){
+  if(!confirm("👛 Valider la recharge de "+montant.toLocaleString("fr-FR")+" F pour "+matricule+" ?\n"
+    +"Tu confirmes avoir reçu l'argent sur ton Wave ou Orange PN3C.")) return;
+  var ref=db.collection("agents").doc(matricule);
+  db.runTransaction(function(transaction){
+    return transaction.get(ref).then(function(docu){
+      var solde=(docu.exists&&docu.data().soldePortefeuille!==undefined)
+        ?docu.data().soldePortefeuille:0;
+      transaction.update(ref,{soldePortefeuille:solde+montant});
+      transaction.update(db.collection("recharges").doc(id),
+        {statut:"VALIDEE",dateValidation:Date.now()});
+      return solde+montant;
+    });
+  }).then(function(nouveauSolde){
+    alert("✅ Recharge validée.\n🎖️ "+matricule+"\n👛 Nouveau solde du chauffeur : "
+      +nouveauSolde.toLocaleString("fr-FR")+" F");
+  }).catch(function(e){ alert("❌ Blocage : "+e.message); });
+}
+function refuserRecharge(id){
+  if(!confirm("❌ Refuser cette demande de recharge ?")) return;
+  db.collection("recharges").doc(id).update({statut:"REFUSEE",dateValidation:Date.now()});
+}
+
+/* ===== REMBOURSEMENTS =====
+   Le chauffeur réclame, le CCO renvoie l'argent par Wave ou Orange,
+   puis valide : le solde PN3C baisse du même montant.
+   Protection : impossible de rembourser plus que le solde actuel. */
+function ecouterRemboursements(){
+  db.collection("remboursements").where("statut","==","EN_ATTENTE")
+  .onSnapshot(function(snap){
+    var demandes=[];
+    snap.forEach(function(docu){
+      var r=docu.data(); r.id=docu.id;
+      demandes.push(r);
+    });
+    demandes.sort(function(x,y){return (y.dateDemande||0)-(x.dateDemande||0);});
+    if(!demandes.length){
+      document.getElementById("listeRemboursements").innerHTML=
+        '<p style="color:#cbd5e1">Aucune demande de remboursement.</p>';
+      return;
+    }
+    document.getElementById("listeRemboursements").innerHTML=demandes.map(function(r){
+      var solde=soldesAgents[r.matricule];
+      return '<div class="demandeRemboursement">'
+        +'↩️ 👤 <b>'+(r.nom||"")+'</b> | 🎖️ '+r.matricule+'<br>'
+        +'💰 Réclame : <b style="color:#f97316;font-size:22px">'+r.montant.toLocaleString("fr-FR")+' F</b>'
+        +' - '+new Date(r.dateDemande).toLocaleString("fr-FR")+'<br>'
+        +(r.raison?'📝 Raison : '+r.raison+'<br>':'')
+        +(r.numeroRetour?'📱 À renvoyer sur : <b>'+r.numeroRetour+'</b><br>':'')
+        +(solde!==undefined
+          ?'👛 Solde actuel du chauffeur : <b>'+solde.toLocaleString("fr-FR")+' F</b>'
+            +(r.montant>solde
+              ?'<br><small style="color:#ef4444">⛔ Il réclame plus que son solde : remboursement impossible en entier, maximum '
+                +solde.toLocaleString("fr-FR")+' F</small>'
+              :'<br><small style="color:#22c55e">✅ Après remboursement, son solde sera de '
+                +(solde-r.montant).toLocaleString("fr-FR")+' F</small>')
+          :'')
+        +'<br><small style="color:#f59e0b">⚠️ Renvoie d\'abord l\'argent sur son Wave ou Orange, puis valide ici</small>'
+        +'<button class="btnOrange" onclick="validerRemboursement(\''+r.id+'\',\''+r.matricule+'\','+r.montant+')">'
+        +'↩️ ARGENT RENVOYÉ, VALIDER</button>'
+        +'<button class="btnRouge" onclick="refuserRemboursement(\''+r.id+'\')">'
+        +'❌ REFUSER</button>'
+        +'</div>';
+    }).join("");
+    if(navigator.vibrate) navigator.vibrate([300,100,300]);
+  },function(e){console.log(e);});
+}
+function validerRemboursement(id,matricule,montant){
+  var reference=prompt("🧾 Numéro de transaction du renvoi Wave ou Orange ?\n"
+    +"Recopie-le depuis le SMS, il servira de preuve.");
+  if(reference===null) return;
+  reference=reference.trim().toUpperCase().replace(/\s/g,"");
+  if(reference.length<6){
+    alert("❌ Référence trop courte. Renvoie d'abord l'argent, puis recopie le numéro complet du SMS.");
+    return;
+  }
+  if(!confirm("↩️ Valider le remboursement de "+montant.toLocaleString("fr-FR")+" F pour "+matricule+" ?\n"
+    +"Son solde PN3C baissera du même montant.")) return;
+  var ref=db.collection("agents").doc(matricule);
+  db.runTransaction(function(transaction){
+    return transaction.get(ref).then(function(docu){
+      var solde=(docu.exists&&docu.data().soldePortefeuille!==undefined)
+        ?docu.data().soldePortefeuille:0;
+      if(montant>solde){
+        throw new Error("Solde insuffisant : le chauffeur n'a que "
+          +solde.toLocaleString("fr-FR")+" F, impossible de rembourser "
+          +montant.toLocaleString("fr-FR")+" F.");
+      }
+      transaction.update(ref,{soldePortefeuille:solde-montant});
+      transaction.update(db.collection("remboursements").doc(id),
+        {statut:"VALIDEE",referenceRetour:reference,dateValidation:Date.now()});
+      return solde-montant;
+    });
+  }).then(function(nouveauSolde){
+    alert("✅ Remboursement validé.\n🎖️ "+matricule
+      +"\n↩️ Renvoyé : "+montant.toLocaleString("fr-FR")+" F"
+      +"\n👛 Nouveau solde du chauffeur : "+nouveauSolde.toLocaleString("fr-FR")+" F");
+  }).catch(function(e){ alert("⛔ "+e.message); });
+}
+function refuserRemboursement(id){
+  if(!confirm("❌ Refuser cette demande de remboursement ?")) return;
+  db.collection("remboursements").doc(id).update({statut:"REFUSEE",dateValidation:Date.now()});
+}
+
+/* ===== HISTORIQUE ===== */
+function ecouterValidees(){
+  var operations=[];
+  function afficher(){
+    operations.sort(function(x,y){return (y.dateValidation||0)-(x.dateValidation||0);});
+    if(!operations.length){
+      document.getElementById("listeValidees").innerHTML=
+        '<p style="color:#cbd5e1">Aucune opération validée pour le moment.</p>';
+      return;
+    }
+    document.getElementById("listeValidees").innerHTML=operations.slice(0,15).map(function(r){
+      return '<div class="demande">'
+        +(r.typeOperation==="REMBOURSEMENT"
+          ?'↩️ Remboursement'
+          :(r.mode==="REEL"?"👮 Recharge":"🧪 Recharge test"))
+        +' - <b>'+(r.nom||"")+'</b> | 🎖️ '+r.matricule+'<br>'
+        +'💰 <b style="color:'+(r.typeOperation==="REMBOURSEMENT"?"#f97316":"#22c55e")+'">'
+        +(r.typeOperation==="REMBOURSEMENT"?"-":"+")+r.montant.toLocaleString("fr-FR")+' F</b>'
+        +' - '+new Date(r.dateValidation||r.dateDemande).toLocaleString("fr-FR")+'<br>'
+        +'🧾 '+(r.referenceRetour||r.reference||"")
+        +'</div>';
+    }).join("");
+  }
+  db.collection("recharges").onSnapshot(function(snap){
+    operations=operations.filter(function(o){return o.typeOperation!=="RECHARGE";});
+    snap.forEach(function(docu){
+      var r=docu.data(); r.id=docu.id; r.typeOperation="RECHARGE";
+      if(r.statut==="VALIDEE"||r.statut==="VALIDEE_AUTO") operations.push(r);
+    });
+    afficher();
+  },function(e){console.log(e);});
+  db.collection("remboursements").onSnapshot(function(snap){
+    operations=operations.filter(function(o){return o.typeOperation!=="REMBOURSEMENT";});
+    snap.forEach(function(docu){
+      var r=docu.data(); r.id=docu.id; r.typeOperation="REMBOURSEMENT";
+      if(r.statut==="VALIDEE") operations.push(r);
+    });
+    afficher();
+  },function(e){console.log(e);});
+}
+</script>
+</body>
+</html>
