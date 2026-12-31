@@ -39,6 +39,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
 #btnAppeler{display:none;width:100%;padding:18px;margin-top:10px;border-radius:10px;background:#009E60;color:#fff;font-size:20px;font-weight:bold;text-align:center;text-decoration:none;box-sizing:border-box;border:2px solid #f5c542}
 #photoAgent{width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto;border:3px solid #f5c542}
 #etatPhoto{color:#cbd5e1;text-align:center;font-size:14px}
+#etatGPS{text-align:center;color:#cbd5e1;font-size:14px;margin:8px 0 0;font-weight:bold}
 #mapMission{height:360px;border-radius:12px;margin-top:10px;display:none;z-index:0}
 #distance{font-size:26px;font-weight:bold;color:#f5c542;text-align:center;margin-top:10px}
 #instruction{font-size:20px;font-weight:bold;color:#22c55e;text-align:center;margin-top:6px;min-height:26px}
@@ -67,6 +68,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
   <p id="etatPhoto">📸 Choisissez votre photo : le client et le CCO verront votre visage</p>
   <button id="btnService" onclick="prendreService()">🟢 PRENDRE MON SERVICE</button>
   <p id="etatService" style="color:#cbd5e1"></p>
+  <p id="etatGPS">🛰️ GPS : en attente de prise de service</p>
 </div>
 
 <div class="carte" id="blocMission" style="display:none">
@@ -109,6 +111,7 @@ var posAffichee=null, posCible=null;
 var moteurAnimation=null, carteCentree=false, dernierNomClient="";
 var voixActive=localStorage.getItem("pn3c_voix")!=="off";
 var derniereInstructionParlee="", derniereAnnonceRecalcul=0, premiereRoute=true;
+var dernierePositionBrute=null, dernierePositionDate=0;
 
 var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
@@ -263,12 +266,50 @@ if(photoSauvee){
   img0.src=photoSauvee; img0.style.display="block";
 }
 
+/* ===== GPS FILTRÉ : fini la danse ===== */
 function suivrePosition(){
   navigator.geolocation.watchPosition(function(pos){
-    maPosition={lat:pos.coords.latitude,lon:pos.coords.longitude};
+    var lat=pos.coords.latitude, lon=pos.coords.longitude;
+    var precision=pos.coords.accuracy||999;
+    var maintenant=Date.now();
+    var temoin=document.getElementById("etatGPS");
+
+    if(temoin){
+      if(precision<=15) temoin.innerHTML="🛰️ GPS excellent : précision "+Math.round(precision)+" m";
+      else if(precision<=35) temoin.innerHTML="🛰️ GPS correct : précision "+Math.round(precision)+" m";
+      else temoin.innerHTML="⚠️ GPS faible : précision "+Math.round(precision)+" m, sortez à l'air libre si possible";
+      temoin.style.color=precision<=35?"#22c55e":"#f59e0b";
+    }
+
+    if(maPosition&&precision>65) return;
+
+    if(dernierePositionBrute){
+      var saut=distanceMetres(dernierePositionBrute.lat,dernierePositionBrute.lon,lat,lon);
+      var secondes=(maintenant-dernierePositionDate)/1000;
+      if(saut>120&&secondes<4&&precision>20) return;
+    }
+    dernierePositionBrute={lat:lat,lon:lon};
+    dernierePositionDate=maintenant;
+
+    if(!maPosition){
+      maPosition={lat:lat,lon:lon};
+    }else{
+      var deplacement=distanceMetres(maPosition.lat,maPosition.lon,lat,lon);
+      if(deplacement<8&&precision>12){
+        majGuidage();
+        return;
+      }
+      var poids=precision<=15?0.65:(precision<=35?0.4:0.2);
+      maPosition={
+        lat:maPosition.lat+(lat-maPosition.lat)*poids,
+        lon:maPosition.lon+(lon-maPosition.lon)*poids
+      };
+    }
+
     if(monMatricule){
       db.collection("agents").doc(monMatricule).set({
-        lat:maPosition.lat,lon:maPosition.lon,positionDate:Date.now()
+        lat:maPosition.lat,lon:maPosition.lon,
+        precisionGPS:Math.round(precision),positionDate:Date.now()
       },{merge:true}).catch(function(e){console.log(e);});
     }
     if(mission&&mission.id){
@@ -278,7 +319,14 @@ function suivrePosition(){
       }).catch(function(e){console.log(e);});
     }
     majGuidage();
-  },function(e){console.log(e);},{enableHighAccuracy:true});
+  },function(e){
+    var temoin=document.getElementById("etatGPS");
+    if(temoin){
+      temoin.innerHTML="❌ GPS refusé ou coupé : activez la localisation";
+      temoin.style.color="#ef4444";
+    }
+    console.log(e);
+  },{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
 }
 
 function prendreService(){
