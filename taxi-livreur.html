@@ -25,7 +25,7 @@
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
   .btn-ok{background:#009E60;color:white}
   input,textarea{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;margin-top:10px;font-family:Arial,sans-serif}
-  .carte{height:280px;border-radius:12px;margin-top:12px}
+  .carte{height:340px;border-radius:12px;margin-top:12px;z-index:0}
   .retour{display:block;text-align:center;color:#FFD700;margin-top:20px;font-size:16px}
   .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
   .etapes{display:flex;justify-content:space-between;margin:16px 0;text-align:center;font-size:11px}
@@ -34,6 +34,18 @@
   .etape.faite{opacity:1;color:#FFD700;font-weight:bold}
   .etape.faite .rond{background:#009E60}
   .plaque{display:inline-block;background:#FFD700;color:#071A2E;font-size:24px;font-weight:bold;padding:8px 22px;border-radius:10px;margin-top:10px;letter-spacing:2px}
+  .btnCarte{width:auto;padding:10px 18px;border:2px solid #FFD700;border-radius:30px;font-size:15px;font-weight:bold;margin-top:12px;background:#123E63;color:#FFD700;cursor:pointer}
+  .vehicule{text-align:center;pointer-events:auto}
+  .vehicule .plaqueMini{display:inline-block;background:#FFD700;color:#071A2E;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:6px;letter-spacing:1px;border:1px solid #071A2E;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+  .vehicule .icone{font-size:36px;line-height:1.1;text-shadow:0 3px 6px rgba(0,0,0,.6)}
+  .moi{text-align:center}
+  .moi .icone{font-size:32px;text-shadow:0 3px 6px rgba(0,0,0,.6)}
+  .moi .etiquette{display:inline-block;background:#009E60;color:white;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:6px;white-space:nowrap}
+  .ficheChauffeur{text-align:center;font-family:Arial,sans-serif;min-width:190px}
+  .ficheChauffeur img{width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #FFD700}
+  .ficheChauffeur .nom{font-size:18px;font-weight:bold;color:#071A2E;margin-top:6px}
+  .ficheChauffeur .plaqueFiche{display:inline-block;background:#FFD700;color:#071A2E;font-size:20px;font-weight:bold;padding:5px 18px;border-radius:8px;letter-spacing:2px;margin:8px 0}
+  .ficheChauffeur a{display:block;background:#009E60;color:white;text-decoration:none;font-weight:bold;padding:12px;border-radius:10px;margin-top:8px}
   #pn3cAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
   #pn3cAlert.charge{transform:scale(1.15);background:#FF1744}
   #pn3cVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
@@ -77,7 +89,11 @@
   <div id="suivi" style="display:none">
     <div class="etapes" id="etapes"></div>
     <div id="messageSuivi" style="text-align:center;font-size:17px;line-height:1.5"></div>
+    <div style="text-align:center">
+      <button class="btnCarte" id="btnVueCarte" onclick="basculerVueCarte()">🗺️ Voir en plan</button>
+    </div>
     <div id="carteClient" class="carte"></div>
+    <div style="text-align:center;color:#BFD9EA;font-size:13px;margin-top:6px">👆 Appuyez sur le véhicule pour voir la fiche du chauffeur</div>
     <div id="distanceClient" style="text-align:center;font-weight:bold;color:#FFD700;margin-top:10px"></div>
   </div>
 </div>
@@ -132,7 +148,10 @@ firebase.auth().signInAnonymously().catch(function(e){console.log(e);});
 
 let role="TAXI", maLat=null, maLng=null;
 let carteClient=null, marqueurMoi=null, marqueurChauffeur=null, ligneClient=null;
+let coucheSatellite=null, coucheEtiquettes=null, couchePlan=null, vueSatellite=true;
 let commandeId=null, alerteId=null;
+let infosChauffeur=null, matriculeChauffeur=null;
+let posAffichee=null, posCible=null, animationEnCours=false;
 
 function choisirRole(r){
   role=r;
@@ -206,37 +225,120 @@ function suivreCommande(){
     ];
     document.getElementById("messageSuivi").innerHTML=msg[rang];
     if(a.agentMatricule){
+      matriculeChauffeur=a.agentMatricule;
       db.collection("agents").doc(a.agentMatricule).get().then(function(d){
         if(d.exists){
-          var ag=d.data();
+          infosChauffeur=d.data();
+          var ag=infosChauffeur;
           document.getElementById("messageSuivi").innerHTML=msg[rang]
             +"<br>👤 <b>"+(ag.nom||"")+"</b> | 🎖️ "+a.agentMatricule
             +(ag.plaque?"<br><span class='plaque'>🔢 "+ag.plaque+"</span>"
               +"<br><small style='color:#BFD9EA'>⚠️ Vérifiez cette plaque avant de monter</small>":"")
             +(ag.telephone?"<br>📞 "+ag.telephone:"");
+          majIconeVehicule();
         }
       }).catch(function(e){});
     }
     majCarteChauffeur(a);
   });
 }
+function iconeVehicule(){
+  var plaque=infosChauffeur&&infosChauffeur.plaque?infosChauffeur.plaque:"PN3C";
+  var emoji=(role==="TAXI")?"🚕":"🛵";
+  return L.divIcon({
+    className:"",
+    html:'<div class="vehicule"><span class="plaqueMini">'+plaque+'</span><div class="icone">'+emoji+'</div></div>',
+    iconSize:[90,62], iconAnchor:[45,58]
+  });
+}
+function ficheChauffeur(){
+  var ag=infosChauffeur||{};
+  return '<div class="ficheChauffeur">'
+    +(ag.photo?'<img src="'+ag.photo+'">':'<div style="font-size:52px">'+(role==="TAXI"?"🚕":"🛵")+'</div>')
+    +'<div class="nom">'+(ag.nom||"Votre chauffeur PN3C")+'</div>'
+    +'<div>🎖️ '+(matriculeChauffeur||"")+'</div>'
+    +(ag.plaque?'<span class="plaqueFiche">🔢 '+ag.plaque+'</span>':'')
+    +(ag.telephone?'<div>📞 '+ag.telephone+'</div>'
+      +'<a href="tel:'+ag.telephone.replace(/\s/g,"")+'">📞 APPELER LE CHAUFFEUR</a>':'')
+    +'</div>';
+}
+function majIconeVehicule(){
+  if(marqueurChauffeur){
+    marqueurChauffeur.setIcon(iconeVehicule());
+    marqueurChauffeur.setPopupContent(ficheChauffeur());
+  }
+}
+function basculerVueCarte(){
+  if(!carteClient) return;
+  vueSatellite=!vueSatellite;
+  if(vueSatellite){
+    carteClient.removeLayer(couchePlan);
+    coucheSatellite.addTo(carteClient);
+    coucheEtiquettes.addTo(carteClient);
+    document.getElementById("btnVueCarte").textContent="🗺️ Voir en plan";
+  }else{
+    carteClient.removeLayer(coucheSatellite);
+    carteClient.removeLayer(coucheEtiquettes);
+    couchePlan.addTo(carteClient);
+    document.getElementById("btnVueCarte").textContent="🛰️ Voir en satellite";
+  }
+}
+function animerVehicule(){
+  if(animationEnCours||!posAffichee||!posCible||!marqueurChauffeur) return;
+  animationEnCours=true;
+  var depart={lat:posAffichee.lat,lng:posAffichee.lng};
+  var arrivee={lat:posCible.lat,lng:posCible.lng};
+  var debut=Date.now(), duree=2500;
+  function pas(){
+    var t=Math.min(1,(Date.now()-debut)/duree);
+    var lat=depart.lat+(arrivee.lat-depart.lat)*t;
+    var lng=depart.lng+(arrivee.lng-depart.lng)*t;
+    posAffichee={lat:lat,lng:lng};
+    if(marqueurChauffeur) marqueurChauffeur.setLatLng([lat,lng]);
+    if(ligneClient) ligneClient.setLatLngs([[maLat,maLng],[lat,lng]]);
+    if(t<1) requestAnimationFrame(pas);
+    else animationEnCours=false;
+  }
+  requestAnimationFrame(pas);
+}
 function majCarteChauffeur(a){
   if(maLat===null) return;
   if(!carteClient){
-    carteClient=L.map("carteClient").setView([maLat,maLng],14);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(carteClient);
-    marqueurMoi=L.marker([maLat,maLng]).addTo(carteClient).bindPopup("👤 Vous êtes ici");
+    carteClient=L.map("carteClient").setView([maLat,maLng],16);
+    coucheSatellite=L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {attribution:"Esri, Maxar, Earthstar Geographics",maxZoom:19});
+    coucheEtiquettes=L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",
+      {attribution:"OpenStreetMap, CARTO",maxZoom:19});
+    couchePlan=L.tileLayer(
+      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+      {attribution:"OpenStreetMap",maxZoom:19});
+    coucheSatellite.addTo(carteClient);
+    coucheEtiquettes.addTo(carteClient);
+    marqueurMoi=L.marker([maLat,maLng],{icon:L.divIcon({
+      className:"",
+      html:'<div class="moi"><span class="etiquette">👤 VOUS</span><div class="icone">📍</div></div>',
+      iconSize:[80,58],iconAnchor:[40,54]
+    })}).addTo(carteClient).bindPopup("👤 Vous êtes ici");
+    setTimeout(function(){carteClient.invalidateSize();},300);
   }
   if(a.agentLat&&a.agentLon){
-    if(marqueurChauffeur) carteClient.removeLayer(marqueurChauffeur);
-    marqueurChauffeur=L.marker([a.agentLat,a.agentLon]).addTo(carteClient)
-      .bindPopup("🚕 "+(a.agentMatricule||"Votre chauffeur"));
-    if(ligneClient) carteClient.removeLayer(ligneClient);
-    ligneClient=L.polyline([[maLat,maLng],[a.agentLat,a.agentLon]],{color:"#FFD700",weight:5}).addTo(carteClient);
-    carteClient.fitBounds([[maLat,maLng],[a.agentLat,a.agentLon]],{padding:[40,40]});
+    posCible={lat:a.agentLat,lng:a.agentLon};
+    if(!marqueurChauffeur){
+      posAffichee={lat:a.agentLat,lng:a.agentLon};
+      marqueurChauffeur=L.marker([a.agentLat,a.agentLon],{icon:iconeVehicule()})
+        .addTo(carteClient).bindPopup(ficheChauffeur());
+      ligneClient=L.polyline([[maLat,maLng],[a.agentLat,a.agentLon]],
+        {color:"#FFD700",weight:5,dashArray:"8,8"}).addTo(carteClient);
+      carteClient.fitBounds([[maLat,maLng],[a.agentLat,a.agentLon]],{padding:[50,50]});
+    }else{
+      animerVehicule();
+    }
     var d=distanceKm(maLat,maLng,a.agentLat,a.agentLon);
     document.getElementById("distanceClient").innerHTML=
-      "📏 Chauffeur à "+d.toFixed(1)+" km • ⏱️ environ "+Math.max(1,Math.round(d/30*60))+" min";
+      d<0.1?"🎉 <b>Votre chauffeur est tout près, cherchez la plaque !</b>"
+           :"📏 Chauffeur à "+d.toFixed(1)+" km • ⏱️ environ "+Math.max(1,Math.round(d/30*60))+" min";
   }
 }
 function distanceKm(a,b,c,d){
