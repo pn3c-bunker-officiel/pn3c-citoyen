@@ -36,6 +36,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
 .btnNet{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
 .auto{color:#22c55e;font-weight:bold}
 .outils{padding:0 12px}
+.plaque{display:inline-block;background:#f5c542;color:#111;font-size:18px;font-weight:bold;padding:4px 16px;border-radius:8px;letter-spacing:2px;margin-top:4px}
 #connexion{position:fixed;inset:0;background:#0b1220;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
 #connexion .boite{background:#16233c;border:2px solid #f5c542;border-radius:16px;padding:24px;width:100%;max-width:400px;text-align:center}
 #connexion h2{color:#f5c542;margin:0 0 6px}
@@ -100,6 +101,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
     </select>
     <input id="regUnite" placeholder="🏢 Commissariat / unité / caserne / hôpital / station">
     <input id="regTelephone" placeholder="📞 Téléphone de l'agent">
+    <input id="regPlaque" placeholder="🔢 Plaque du véhicule (taxi / livreur), ex : 1234 AB 01" style="text-transform:uppercase">
     <input id="regPin" placeholder="🔐 PIN personnel (4 chiffres)" maxlength="4" inputmode="numeric">
     <button class="btn2" onclick="inscrireAgent()">✅ INSCRIRE ET GÉNÉRER LE MATRICULE</button>
     <p id="regResultat" style="font-weight:bold"></p>
@@ -216,9 +218,15 @@ function inscrireAgent(){
   var ville=document.getElementById("regVille").value;
   var unite=document.getElementById("regUnite").value.trim();
   var telephone=document.getElementById("regTelephone").value.trim();
+  var plaque=document.getElementById("regPlaque").value.trim().toUpperCase();
   var pin=document.getElementById("regPin").value.trim();
   var res=document.getElementById("regResultat");
   if(!nom){res.style.color="#ef4444";res.textContent="❌ Nom de l'agent obligatoire.";return;}
+  if((service==="TAX"||service==="LIV")&&!plaque){
+    res.style.color="#ef4444";
+    res.textContent="❌ Plaque du véhicule obligatoire pour un taxi ou un livreur : le client doit la vérifier avant de monter.";
+    return;
+  }
   if(pin.length!==4){res.style.color="#ef4444";res.textContent="❌ PIN de 4 chiffres obligatoire.";return;}
   var prefixe="PN3C-"+ville+"-"+service+"-";
   var max=0;
@@ -234,20 +242,32 @@ function inscrireAgent(){
   var operateur=firebase.auth().currentUser;
   dbCitoyen.collection("agents").doc(matricule).set({
     matricule:matricule,nom:nom,codeFonction:service,ville:ville,
-    unite:unite,telephone:telephone,pin:pin,
+    unite:unite,telephone:telephone,plaque:plaque,pin:pin,
     actif:true,statut:"HORS_SERVICE",
     inscritPar:operateur?operateur.email:"CCO",
     dateInscription:Date.now()
   }).then(function(){
     res.style.color="#22c55e";
-    res.textContent="✅ Agent inscrit : "+nom+" | Matricule : "+matricule+" | PIN : "+pin+" — à remettre à l'agent en main propre.";
+    res.textContent="✅ Agent inscrit : "+nom+" | Matricule : "+matricule
+      +(plaque?" | Plaque : "+plaque:"")
+      +" | PIN : "+pin+" — à remettre à l'agent en main propre.";
     document.getElementById("regNom").value="";
     document.getElementById("regUnite").value="";
     document.getElementById("regTelephone").value="";
+    document.getElementById("regPlaque").value="";
     document.getElementById("regPin").value="";
   }).catch(function(e){
     res.style.color="#ef4444";res.textContent="❌ Blocage : "+e.message;
   });
+}
+function modifierPlaque(matricule,plaqueActuelle){
+  var nouvelle=prompt("🔢 Plaque du véhicule de "+matricule+" :",plaqueActuelle||"");
+  if(nouvelle===null) return;
+  nouvelle=nouvelle.trim().toUpperCase();
+  if(!nouvelle){alert("❌ Plaque vide, rien n'a été changé.");return;}
+  dbCitoyen.collection("agents").doc(matricule).update({plaque:nouvelle})
+  .then(function(){alert("✅ Plaque enregistrée : "+matricule+" = "+nouvelle);})
+  .catch(function(e){alert("Blocage : "+e.message);});
 }
 function basculerActif(matricule,actif){
   dbCitoyen.collection("agents").doc(matricule).update({
@@ -261,12 +281,16 @@ function afficherRegistre(){
   var html="<b>👥 AGENTS AU REGISTRE ("+agentsReels.length+")</b><br><br>";
   agentsReels.slice().sort(function(a,b){return a.matricule<b.matricule?-1:1;}).forEach(function(ag){
     var actif=ag.actif!==false;
+    var vehicule=(ag.codeFonction==="TAX"||ag.codeFonction==="LIV");
     html+='<div class="carte">'
       +(actif?'🟢':'🔴')+' <b>'+(ag.nom||"Sans nom")+'</b><br>'
       +'🎖️ '+ag.matricule+' | '+(ag.codeFonction||"")+' | '+(ag.ville||"")+'<br>'
       +(ag.unite?'🏢 '+ag.unite+'<br>':'')
       +(ag.telephone?'📞 '+ag.telephone+'<br>':'')
+      +(ag.plaque?'<span class="plaque">🔢 '+ag.plaque+'</span><br>'
+        :(vehicule?'<span style="color:#ef4444;font-weight:bold">⚠️ PLAQUE MANQUANTE</span><br>':''))
       +'Statut : <b>'+(ag.statut||"HORS_SERVICE")+'</b>'+(actif?'':' | <span style="color:#ef4444;font-weight:bold">SUSPENDU</span>')
+      +(vehicule?'<button class="btnNet" onclick="modifierPlaque(\''+ag.matricule+'\',\''+(ag.plaque||"")+'\')">🔢 '+(ag.plaque?'MODIFIER':'AJOUTER')+' LA PLAQUE</button>':'')
       +(actif
         ?'<button class="btnRouge" onclick="basculerActif(\''+ag.matricule+'\',false)">⛔ SUSPENDRE L\'ACCÈS</button>'
         :'<button class="btn2" onclick="basculerActif(\''+ag.matricule+'\',true)">✅ RÉACTIVER L\'ACCÈS</button>')
@@ -396,15 +420,19 @@ function afficher(){
     if(specialistes.length>0){
       options=specialistes.map(function(ag){
         var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
-        return '<option value="'+ag.matricule+'">✅ '+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
+        return '<option value="'+ag.matricule+'">✅ '+(ag.nom||ag.matricule)+' - '+ag.matricule+(ag.plaque?' - 🔢 '+ag.plaque:'')+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
       }).join("");
     }else{
       var autres=agentsPour(a,agents,true);
       options='<option value="">⏳ Aucun '+(requis||"spécialiste")+' disponible, en attente...</option>'
         +autres.map(function(ag){
           var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
-          return '<option value="'+ag.matricule+'">⚠️ hors spécialité : '+(ag.nom||ag.matricule)+' - '+ag.matricule+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
+          return '<option value="'+ag.matricule+'">⚠️ hors spécialité : '+(ag.nom||ag.matricule)+' - '+ag.matricule+(ag.plaque?' - 🔢 '+ag.plaque:'')+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
         }).join("");
+    }
+    var agentAssigne=null;
+    if(a.agentMatricule){
+      agents.forEach(function(ag){ if(ag.matricule===a.agentMatricule) agentAssigne=ag; });
     }
     var enAttenteAgent=!a.agentMatricule&&!estTerminee(a);
     html+='<div class="carte'+(enAttenteAgent?' clignote':'')+'"><b>🚨 '+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
@@ -416,7 +444,9 @@ function afficher(){
       +(a.lat&&a.lon?'<div class="miniMap" id="mini-'+a.id+'"></div>':'')
       +(a.prisEnChargePar?'✅ Prise en charge par le CCO<br>':'')
       +(a.description?'📝 '+a.description+'<br>':'')
-      +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+(a.agentReponduDate?' <span class="auto">✅ a répondu, en route</span>':'')+'<br>':'⚠️ Aucun agent assigné<br>')
+      +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(agentAssigne&&agentAssigne.nom?' - '+agentAssigne.nom:'')+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+(a.agentReponduDate?' <span class="auto">✅ a répondu, en route</span>':'')+'<br>'
+        +(agentAssigne&&agentAssigne.plaque?'<span class="plaque">🔢 '+agentAssigne.plaque+'</span><br>':'')
+        :'⚠️ Aucun agent assigné<br>')
       +'<select id="sel-'+a.id+'">'+options+'</select>'
       +'<button onclick="envoyerAgent(\''+a.id+'\')">Envoyer l\'agent choisi</button>'
       +'<button class="btn2" onclick="prendre(\''+a.id+'\')">Prendre en charge</button>'
