@@ -23,12 +23,17 @@ h1{color:#f5c542;text-align:center;font-size:22px}
   50%{background:#14532d;border:3px solid #f5c542}
   100%{background:#16233c;border:3px solid #22c55e}
 }
+@keyframes clignoterBouton{
+  0%{background:#22c55e;transform:scale(1)}
+  50%{background:#16a34a;transform:scale(1.04)}
+  100%{background:#22c55e;transform:scale(1)}
+}
 .clignote{animation:clignoter 0.8s infinite}
 .clignoteDoux{animation:clignoterDoux 1.4s infinite}
 input,button{width:100%;padding:14px;margin-top:10px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
 button{background:#f5c542;color:#111;font-weight:bold}
 .btnVert{background:#22c55e;color:#fff}
-.btnGros{background:#22c55e;color:#fff;font-size:22px;padding:22px;display:none}
+.btnGros{background:#22c55e;color:#fff;font-size:22px;padding:22px;display:none;border:3px solid #f5c542;animation:clignoterBouton 1s infinite}
 .btnRouge{background:#ef4444;color:#fff}
 .btnCarte{width:auto;padding:10px 18px;border:2px solid #f5c542;border-radius:30px;font-size:15px;background:#1e293b;color:#f5c542}
 #btnAppeler{display:none;width:100%;padding:18px;margin-top:10px;border-radius:10px;background:#009E60;color:#fff;font-size:20px;font-weight:bold;text-align:center;text-decoration:none;box-sizing:border-box;border:2px solid #f5c542}
@@ -95,7 +100,8 @@ var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=nu
 var coucheSatellite=null, coucheEtiquettes=null, couchePlan=null, vueSatellite=true;
 var arriveSignale=false, missionVue=null, repondu=false;
 var dernierCalculRoute=0, dernierePosRoute=null, routeEnCours=false;
-var posAffichee=null, posCible=null, animationEnCours=false;
+var posAffichee=null, posCible=null;
+var moteurAnimation=null, carteCentree=false, dernierNomClient="";
 
 var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
@@ -312,8 +318,9 @@ function afficherMission(){
     missionVue=mission.id; arriveSignale=false;
     repondu=!!mission.agentReponduDate;
     dernierCalculRoute=0; dernierePosRoute=null;
-    posAffichee=null; posCible=null;
+    carteCentree=false; dernierNomClient="";
     if(ligne&&map){map.removeLayer(ligne);ligne=null;}
+    if(marqueurAlerte&&map){map.removeLayer(marqueurAlerte);marqueurAlerte=null;}
     document.getElementById("instruction").textContent="";
     document.getElementById("btnDepart").style.display="block";
     document.getElementById("btnDepart").textContent=
@@ -386,22 +393,17 @@ function basculerVueCarte(){
     document.getElementById("btnVueCarte").textContent="🛰️ Voir en satellite";
   }
 }
-function animerMoi(){
-  if(animationEnCours||!posAffichee||!posCible||!marqueurMoi) return;
-  animationEnCours=true;
-  var depart={lat:posAffichee.lat,lon:posAffichee.lon};
-  var arrivee={lat:posCible.lat,lon:posCible.lon};
-  var debut=Date.now(), duree=2000;
-  function pas(){
-    var t=Math.min(1,(Date.now()-debut)/duree);
-    var lat=depart.lat+(arrivee.lat-depart.lat)*t;
-    var lon=depart.lon+(arrivee.lon-depart.lon)*t;
-    posAffichee={lat:lat,lon:lon};
-    if(marqueurMoi) marqueurMoi.setLatLng([lat,lon]);
-    if(t<1) requestAnimationFrame(pas);
-    else animationEnCours=false;
-  }
-  requestAnimationFrame(pas);
+function demarrerMoteurAnimation(){
+  if(moteurAnimation) return;
+  moteurAnimation=setInterval(function(){
+    if(!marqueurMoi||!posAffichee||!posCible) return;
+    var dLat=posCible.lat-posAffichee.lat;
+    var dLon=posCible.lon-posAffichee.lon;
+    if(Math.abs(dLat)<0.000001&&Math.abs(dLon)<0.000001) return;
+    posAffichee.lat+=dLat*0.18;
+    posAffichee.lon+=dLon*0.18;
+    marqueurMoi.setLatLng([posAffichee.lat,posAffichee.lon]);
+  },60);
 }
 function traduireManoeuvre(etape){
   if(!etape||!etape.maneuver) return "";
@@ -440,7 +442,6 @@ function calculerItineraire(){
     var points=route.geometry.coordinates.map(function(c){return [c[1],c[0]];});
     if(ligne) map.removeLayer(ligne);
     ligne=L.polyline(points,{color:"#22c55e",weight:6}).addTo(map);
-    map.fitBounds(ligne.getBounds(),{padding:[40,40]});
     var km=(route.distance/1000).toFixed(1);
     var min=Math.max(1,Math.round(route.duration/60));
     document.getElementById("distance").textContent=
@@ -477,20 +478,29 @@ function majGuidage(){
     coucheEtiquettes.addTo(map);
     setTimeout(function(){map.invalidateSize();},300);
   }
-  if(marqueurAlerte) map.removeLayer(marqueurAlerte);
-  marqueurAlerte=L.marker([mission.lat,mission.lon],{icon:iconeClient()})
-    .addTo(map).bindPopup(ficheClient());
+  if(!marqueurAlerte){
+    marqueurAlerte=L.marker([mission.lat,mission.lon],{icon:iconeClient()})
+      .addTo(map).bindPopup(ficheClient());
+    dernierNomClient=mission.nom||"";
+  }else{
+    marqueurAlerte.setLatLng([mission.lat,mission.lon]);
+    if(dernierNomClient!==(mission.nom||"")){
+      dernierNomClient=mission.nom||"";
+      marqueurAlerte.setIcon(iconeClient());
+      marqueurAlerte.setPopupContent(ficheClient());
+    }
+  }
   if(maPosition){
     posCible={lat:maPosition.lat,lon:maPosition.lon};
     if(!marqueurMoi){
       posAffichee={lat:maPosition.lat,lon:maPosition.lon};
       marqueurMoi=L.marker([maPosition.lat,maPosition.lon],{icon:iconeMoi()})
         .addTo(map).bindPopup(ficheMoi());
-    }else{
-      marqueurMoi.setIcon(iconeMoi());
-      marqueurMoi.setPopupContent(ficheMoi());
-      if(!posAffichee) posAffichee={lat:maPosition.lat,lon:maPosition.lon};
-      animerMoi();
+      demarrerMoteurAnimation();
+    }
+    if(!carteCentree){
+      carteCentree=true;
+      map.fitBounds([[maPosition.lat,maPosition.lon],[mission.lat,mission.lon]],{padding:[50,50]});
     }
     calculerItineraire();
     var d=distanceMetres(maPosition.lat,maPosition.lon,mission.lat,mission.lon);
