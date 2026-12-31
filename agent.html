@@ -13,33 +13,28 @@
 body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff;padding:16px}
 h1{color:#f5c542;text-align:center;font-size:22px}
 .carte{background:#16233c;border-radius:14px;padding:16px;margin-bottom:14px}
-@keyframes clignoter{
-  0%{background:#16233c;border:3px solid #ef4444}
-  50%{background:#7f1d1d;border:3px solid #f5c542}
-  100%{background:#16233c;border:3px solid #ef4444}
-}
-@keyframes clignoterDoux{
-  0%{background:#16233c;border:3px solid #22c55e}
-  50%{background:#14532d;border:3px solid #f5c542}
-  100%{background:#16233c;border:3px solid #22c55e}
-}
-@keyframes clignoterBouton{
-  0%{background:#22c55e;transform:scale(1)}
-  50%{background:#16a34a;transform:scale(1.04)}
-  100%{background:#22c55e;transform:scale(1)}
-}
+@keyframes clignoter{0%{background:#16233c;border:3px solid #ef4444}50%{background:#7f1d1d;border:3px solid #f5c542}100%{background:#16233c;border:3px solid #ef4444}}
+@keyframes clignoterDoux{0%{background:#16233c;border:3px solid #22c55e}50%{background:#14532d;border:3px solid #f5c542}100%{background:#16233c;border:3px solid #22c55e}}
+@keyframes clignoterBouton{0%{background:#22c55e;transform:scale(1)}50%{background:#16a34a;transform:scale(1.04)}100%{background:#22c55e;transform:scale(1)}}
 .clignote{animation:clignoter 0.8s infinite}
 .clignoteDoux{animation:clignoterDoux 1.4s infinite}
 input,button{width:100%;padding:14px;margin-top:10px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
 button{background:#f5c542;color:#111;font-weight:bold}
-.btnVert{background:#22c55e;color:#fff}
 .btnGros{background:#22c55e;color:#fff;font-size:22px;padding:22px;display:none;border:3px solid #f5c542;animation:clignoterBouton 1s infinite}
 .btnRouge{background:#ef4444;color:#fff}
+.btnVert{background:#009E60;color:#fff}
 .btnCarte{width:auto;padding:10px 14px;border:2px solid #f5c542;border-radius:30px;font-size:14px;background:#1e293b;color:#f5c542;margin:8px 3px 0}
 #btnAppeler{display:none;width:100%;padding:18px;margin-top:10px;border-radius:10px;background:#009E60;color:#fff;font-size:20px;font-weight:bold;text-align:center;text-decoration:none;box-sizing:border-box;border:2px solid #f5c542}
 #photoAgent{width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto;border:3px solid #f5c542}
 #etatPhoto{color:#cbd5e1;text-align:center;font-size:14px}
 #etatGPS{text-align:center;color:#cbd5e1;font-size:14px;margin:8px 0 0;font-weight:bold}
+#compteur{display:none;background:rgba(245,197,66,.14);border:2px solid #f5c542;border-radius:16px;padding:14px;margin-top:12px;text-align:center;line-height:1.6}
+#compteur .gros{font-size:34px;font-weight:bold;color:#f5c542}
+#soldeGros{font-size:40px;font-weight:bold;color:#22c55e;text-align:center}
+.totaux{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;text-align:center}
+.totaux div{background:#0b1220;border-radius:10px;padding:10px 4px}
+.totaux b{color:#f5c542;font-size:17px;display:block}
+.ligneCourse{background:#0b1220;border-radius:10px;padding:10px;margin-top:8px;line-height:1.5;font-size:14px}
 #mapMission{height:360px;border-radius:12px;margin-top:10px;display:none;z-index:0}
 #distance{font-size:26px;font-weight:bold;color:#f5c542;text-align:center;margin-top:10px}
 #instruction{font-size:20px;font-weight:bold;color:#22c55e;text-align:center;margin-top:6px;min-height:26px}
@@ -71,6 +66,24 @@ button{background:#f5c542;color:#111;font-weight:bold}
   <p id="etatGPS">🛰️ GPS : en attente de prise de service</p>
 </div>
 
+<div class="carte" id="blocGains" style="display:none">
+  <b>👛 MON PORTEFEUILLE PN3C</b>
+  <div id="soldeGros">0 F</div>
+  <p id="etatSolde" style="text-align:center;color:#cbd5e1;margin:4px 0"></p>
+  <div class="totaux">
+    <div><b id="gainJour">0 F</b>Aujourd'hui</div>
+    <div><b id="gainSemaine">0 F</b>7 jours</div>
+    <div><b id="gainMois">0 F</b>30 jours</div>
+  </div>
+  <button class="btnVert" onclick="demanderRecharge()">💳 RECHARGER MON PORTEFEUILLE</button>
+  <p style="color:#cbd5e1;font-size:14px;text-align:center">
+    Envoyez le montant par Wave ou Orange Money sur le numéro officiel PN3C communiqué par le CCO,
+    puis appuyez sur ce bouton : le CCO valide et votre solde monte.
+  </p>
+  <b>📋 MES DERNIÈRES COURSES</b>
+  <div id="listeCourses"><p style="color:#cbd5e1">Aucune course terminée pour le moment.</p></div>
+</div>
+
 <div class="carte" id="blocMission" style="display:none">
   <b id="titreMission">🚨 MISSION EN COURS</b>
   <p id="detailMission"></p>
@@ -85,8 +98,10 @@ button{background:#f5c542;color:#111;font-weight:bold}
   <div style="text-align:center;color:#cbd5e1;font-size:13px;margin-top:6px">👆 Zoomez librement, la carte ne bougera plus toute seule</div>
   <p id="distance"></p>
   <p id="instruction"></p>
+  <div id="compteur"></div>
   <button id="btnDepart" onclick="jePars()">🚔 JE PARS EN INTERVENTION</button>
   <button id="btnArrive" class="btnGros" onclick="jeSuisArrive()">📍 JE SUIS ARRIVÉ</button>
+  <button id="btnCommencer" class="btnGros" onclick="commencerCourse()">🚕 CLIENT À BORD, COMMENCER</button>
   <button id="btnTermine" class="btnRouge" style="display:none" onclick="missionTerminee()">✅ MISSION TERMINÉE</button>
 </div>
 <p id="aucuneMission" style="text-align:center;color:#cbd5e1"></p>
@@ -102,7 +117,7 @@ firebase.initializeApp({
 });
 var db=firebase.firestore();
 var monMatricule=localStorage.getItem("pn3c_matricule")||"";
-var maPlaque="", monNom="", enService=false;
+var maPlaque="", monNom="", enService=false, monSolde=null;
 var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=null, ligne=null;
 var coucheSatellite=null, coucheEtiquettes=null, couchePlan=null, vueSatellite=true;
 var arriveSignale=false, missionVue=null, repondu=false;
@@ -112,15 +127,13 @@ var moteurAnimation=null, carteCentree=false, dernierNomClient="";
 var voixActive=localStorage.getItem("pn3c_voix")!=="off";
 var derniereInstructionParlee="", derniereAnnonceRecalcul=0, premiereRoute=true;
 var dernierePositionBrute=null, dernierePositionDate=0;
+var courseCommencee=false, minutesBouchon=0, dernierTickCompteur=0, dernierePosCompteur=null;
 
 var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
 var ICONES={POL:"🚓",POM:"🚒",GEN:"🪖",SAN:"🚑",MAI:"🏛️",TAX:"🚕",LIV:"🛵"};
 
-function monService(){
-  var m=monMatricule.split("-");
-  return m.length===4?m[2]:"";
-}
+function monService(){ var m=monMatricule.split("-"); return m.length===4?m[2]:""; }
 function estCourse(){
   var s=monService();
   if(s==="TAX"||s==="LIV") return true;
@@ -130,11 +143,140 @@ function estCourse(){
   }
   return false;
 }
-
-/* ===== LA VOIX PN3C ===== */
-function majBoutonVoix(){
-  document.getElementById("btnVoix").textContent=voixActive?"🔊 Voix":"🔇 Silence";
+function cible(){
+  if(courseCommencee&&mission&&mission.destLat&&mission.destLon)
+    return {lat:mission.destLat,lon:mission.destLon};
+  return mission?{lat:mission.lat,lon:mission.lon}:null;
 }
+function arrondir50(n){ return Math.round(n/50)*50; }
+function prixActuel(){
+  if(!mission||!mission.prixEstime) return 0;
+  var supplement=Math.min(minutesBouchon*40,(mission.prixPlafond||mission.prixEstime*1.6)-mission.prixEstime);
+  return arrondir50(mission.prixEstime+Math.max(0,supplement));
+}
+function majCompteur(){
+  var boite=document.getElementById("compteur");
+  if(!courseCommencee||!mission||!mission.prixEstime){ boite.style.display="none"; return; }
+  var prix=prixActuel();
+  boite.style.display="block";
+  boite.innerHTML="⏱️ <b>Compteur PN3C</b><br>"
+    +"Prix estimé : "+mission.prixEstime.toLocaleString("fr-FR")+" F"
+    +(minutesBouchon>=1?"<br>🐌 Embouteillage : "+Math.floor(minutesBouchon)+" min, +"
+      +Math.round(Math.min(minutesBouchon*40,(mission.prixPlafond||0)-mission.prixEstime)).toLocaleString("fr-FR")+" F":"")
+    +"<div class='gros'>"+prix.toLocaleString("fr-FR")+" F</div>"
+    +"🔐 Votre gain : <b>"+Math.round(prix*0.90).toLocaleString("fr-FR")+" F</b> (confidentiel)";
+}
+setInterval(function(){
+  if(!courseCommencee||!maPosition) return;
+  var maintenant=Date.now();
+  if(dernierePosCompteur&&dernierTickCompteur){
+    var secondes=(maintenant-dernierTickCompteur)/1000;
+    var metres=distanceMetres(dernierePosCompteur.lat,dernierePosCompteur.lon,maPosition.lat,maPosition.lon);
+    var vitesseKmh=secondes>0?(metres/secondes)*3.6:0;
+    if(vitesseKmh<10) minutesBouchon+=secondes/60;
+  }
+  dernierePosCompteur={lat:maPosition.lat,lon:maPosition.lon};
+  dernierTickCompteur=maintenant;
+  majCompteur();
+},10000);
+
+/* ===== PORTEFEUILLE ET GAINS ===== */
+function majSoldeAffiche(){
+  var el=document.getElementById("soldeGros");
+  var etat=document.getElementById("etatSolde");
+  if(monSolde===null){ el.textContent="..."; return; }
+  el.textContent=monSolde.toLocaleString("fr-FR")+" F";
+  if(monSolde<=0){
+    el.style.color="#ef4444";
+    etat.innerHTML="⛔ Solde épuisé : rechargez pour recevoir des courses";
+  }else if(monSolde<1000){
+    el.style.color="#f59e0b";
+    etat.innerHTML="⚠️ Solde faible : pensez à recharger";
+  }else{
+    el.style.color="#22c55e";
+    etat.innerHTML="✅ Solde en règle, bonnes courses";
+  }
+}
+function ecouterPortefeuille(){
+  if(!estCourse()) return;
+  document.getElementById("blocGains").style.display="block";
+  db.collection("agents").doc(monMatricule).onSnapshot(function(docu){
+    if(!docu.exists) return;
+    var ag=docu.data();
+    monSolde=(ag.soldePortefeuille!==undefined)?ag.soldePortefeuille:0;
+    majSoldeAffiche();
+  });
+  db.collection("alertes").where("agentMatricule","==",monMatricule)
+  .onSnapshot(function(snap){
+    var courses=[];
+    snap.forEach(function(docu){
+      var a=docu.data(); a.id=docu.id;
+      if((a.statut||"").toUpperCase().indexOf("TERMIN")>-1&&(a.prixFinal||a.prixEstime))
+        courses.push(a);
+    });
+    courses.sort(function(x,y){return (y.dateFin||0)-(x.dateFin||0);});
+    var maintenant=Date.now(), jour=24*60*60*1000;
+    var debutJour=new Date(); debutJour.setHours(0,0,0,0);
+    var gJour=0,gSemaine=0,gMois=0;
+    courses.forEach(function(a){
+      var gain=a.gainFinal||Math.round((a.prixFinal||a.prixEstime)*0.90);
+      var quand=a.dateFin||a.dateCreation||0;
+      if(quand>=debutJour.getTime()) gJour+=gain;
+      if(quand>=maintenant-7*jour) gSemaine+=gain;
+      if(quand>=maintenant-30*jour) gMois+=gain;
+    });
+    document.getElementById("gainJour").textContent=gJour.toLocaleString("fr-FR")+" F";
+    document.getElementById("gainSemaine").textContent=gSemaine.toLocaleString("fr-FR")+" F";
+    document.getElementById("gainMois").textContent=gMois.toLocaleString("fr-FR")+" F";
+    var html=courses.slice(0,15).map(function(a){
+      var prix=a.prixFinal||a.prixEstime;
+      var gain=a.gainFinal||Math.round(prix*0.90);
+      var debit=prix-gain;
+      return '<div class="ligneCourse">'
+        +(a.type||"Course")+' - '+new Date(a.dateFin||a.dateCreation||Date.now()).toLocaleString("fr-FR")+'<br>'
+        +(a.destination?'🎯 '+a.destination+'<br>':'')
+        +'💰 Prix : <b>'+prix.toLocaleString("fr-FR")+' F</b>'
+        +(a.minutesBouchon>=1?' (🐌 '+a.minutesBouchon+' min de bouchon)':'')
+        +'<br>🔐 Votre gain : <b style="color:#22c55e">'+gain.toLocaleString("fr-FR")+' F</b>'
+        +' | Débit PN3C : '+debit.toLocaleString("fr-FR")+' F'
+        +'</div>';
+    }).join("");
+    document.getElementById("listeCourses").innerHTML=
+      html||'<p style="color:#cbd5e1">Aucune course terminée pour le moment.</p>';
+  },function(e){console.log(e);});
+}
+function demanderRecharge(){
+  var montant=prompt("💳 Montant de la recharge en francs CFA ?\nEx : 5000");
+  if(montant===null) return;
+  montant=parseInt(montant.replace(/\s/g,""));
+  if(!montant||montant<500){ alert("❌ Montant minimum : 500 F."); return; }
+  db.collection("recharges").add({
+    matricule:monMatricule,
+    nom:monNom,
+    montant:montant,
+    statut:"EN_ATTENTE",
+    dateDemande:Date.now()
+  }).then(function(){
+    alert("✅ Demande de recharge de "+montant.toLocaleString("fr-FR")+" F envoyée au CCO.\n"
+      +"Envoyez l'argent par Wave ou Orange Money sur le numéro officiel PN3C, "
+      +"le CCO valide et votre solde monte.");
+    parler("Demande de recharge envoyée au CCO.",true);
+  }).catch(function(e){ alert("❌ Blocage : "+e.message); });
+}
+function debiterPortefeuille(prixFinal){
+  var debit=Math.round(prixFinal*0.10);
+  var ref=db.collection("agents").doc(monMatricule);
+  return db.runTransaction(function(transaction){
+    return transaction.get(ref).then(function(docu){
+      var solde=(docu.exists&&docu.data().soldePortefeuille!==undefined)
+        ?docu.data().soldePortefeuille:0;
+      transaction.update(ref,{soldePortefeuille:solde-debit});
+      return solde-debit;
+    });
+  });
+}
+
+function majBoutonVoix(){ document.getElementById("btnVoix").textContent=voixActive?"🔊 Voix":"🔇 Silence"; }
 function basculerVoix(){
   voixActive=!voixActive;
   localStorage.setItem("pn3c_voix",voixActive?"on":"off");
@@ -165,19 +307,16 @@ function debloquerSon(){
   }catch(e){}
 }
 function bip(){
-  debloquerSon();
-  if(!audioCtx) return;
+  debloquerSon(); if(!audioCtx) return;
   try{
     var osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
-    osc.type="square"; osc.frequency.value=1046;
-    gain.gain.value=0.2;
+    osc.type="square"; osc.frequency.value=1046; gain.gain.value=0.2;
     osc.connect(gain); gain.connect(audioCtx.destination);
     osc.start(); osc.stop(audioCtx.currentTime+0.3);
   }catch(e){}
 }
 function melodieDouce(){
-  debloquerSon();
-  if(!audioCtx) return;
+  debloquerSon(); if(!audioCtx) return;
   try{
     [659,880,1046].forEach(function(freq,i){
       var osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
@@ -191,33 +330,23 @@ function melodieDouce(){
   }catch(e){}
 }
 function sonMission(){
-  if(estCourse()){
-    melodieDouce();
-    if(navigator.vibrate) navigator.vibrate([200,100,200]);
-  }else{
-    bip();
-    if(navigator.vibrate) navigator.vibrate([400,150,400]);
-  }
+  if(estCourse()){ melodieDouce(); if(navigator.vibrate) navigator.vibrate([200,100,200]); }
+  else{ bip(); if(navigator.vibrate) navigator.vibrate([400,150,400]); }
 }
 document.addEventListener("click",debloquerSon);
-setInterval(function(){
-  if(mission && !repondu) sonMission();
-},3000);
+setInterval(function(){ if(mission&&!repondu) sonMission(); },3000);
 
 function reconnaitre(){
   var m=document.getElementById("matricule").value.trim().toUpperCase();
   var morceaux=m.split("-");
   var el=document.getElementById("reconnu");
-  if(morceaux.length===4&&SERVICES[morceaux[2]]){
+  if(morceaux.length===4&&SERVICES[morceaux[2]])
     el.textContent=SERVICES[morceaux[2]]+" - "+(VILLES[morceaux[1]]||morceaux[1])+" - Agent n°"+morceaux[3];
-  }else{
-    el.textContent=m?"Format attendu : PN3C-ABJ-POL-001":"";
-  }
+  else el.textContent=m?"Format attendu : PN3C-ABJ-POL-001":"";
 }
 if(monMatricule){ document.getElementById("matricule").value=monMatricule; reconnaitre(); }
 majBoutonVoix();
 
-/* ===== PHOTO AU REGISTRE ===== */
 function envoyerPhotoAuRegistre(photo){
   var etat=document.getElementById("etatPhoto");
   if(!photo) return;
@@ -227,29 +356,20 @@ function envoyerPhotoAuRegistre(photo){
   }
   etat.textContent="⏳ Envoi de la photo au registre...";
   db.collection("agents").doc(monMatricule).update({photo:photo})
-  .then(function(){
-    etat.style.color="#22c55e";
-    etat.textContent="✅ Photo au registre : le client et le CCO voient votre visage";
-  })
-  .catch(function(e){
-    etat.style.color="#ef4444";
-    etat.textContent="❌ Photo bloquée : "+e.message;
-  });
+  .then(function(){ etat.style.color="#22c55e"; etat.textContent="✅ Photo au registre : le client et le CCO voient votre visage"; })
+  .catch(function(e){ etat.style.color="#ef4444"; etat.textContent="❌ Photo bloquée : "+e.message; });
 }
 document.getElementById("photoFichier").addEventListener("change",function(e){
-  var f=e.target.files[0];
-  if(!f) return;
+  var f=e.target.files[0]; if(!f) return;
   var lecteur=new FileReader();
   lecteur.onload=function(){
     var image=new Image();
     image.onload=function(){
-      var taille=300;
-      var canvas=document.createElement("canvas");
+      var taille=300, canvas=document.createElement("canvas");
       canvas.width=taille; canvas.height=taille;
       var ctx=canvas.getContext("2d");
       var cote=Math.min(image.width,image.height);
-      var sx=(image.width-cote)/2, sy=(image.height-cote)/2;
-      ctx.drawImage(image,sx,sy,cote,cote,0,0,taille,taille);
+      ctx.drawImage(image,(image.width-cote)/2,(image.height-cote)/2,cote,cote,0,0,taille,taille);
       var photo=canvas.toDataURL("image/jpeg",0.72);
       var img=document.getElementById("photoAgent");
       img.src=photo; img.style.display="block";
@@ -266,23 +386,19 @@ if(photoSauvee){
   img0.src=photoSauvee; img0.style.display="block";
 }
 
-/* ===== GPS FILTRÉ : fini la danse ===== */
 function suivrePosition(){
   navigator.geolocation.watchPosition(function(pos){
     var lat=pos.coords.latitude, lon=pos.coords.longitude;
     var precision=pos.coords.accuracy||999;
     var maintenant=Date.now();
     var temoin=document.getElementById("etatGPS");
-
     if(temoin){
       if(precision<=15) temoin.innerHTML="🛰️ GPS excellent : précision "+Math.round(precision)+" m";
       else if(precision<=35) temoin.innerHTML="🛰️ GPS correct : précision "+Math.round(precision)+" m";
       else temoin.innerHTML="⚠️ GPS faible : précision "+Math.round(precision)+" m, sortez à l'air libre si possible";
       temoin.style.color=precision<=35?"#22c55e":"#f59e0b";
     }
-
     if(maPosition&&precision>65) return;
-
     if(dernierePositionBrute){
       var saut=distanceMetres(dernierePositionBrute.lat,dernierePositionBrute.lon,lat,lon);
       var secondes=(maintenant-dernierePositionDate)/1000;
@@ -290,22 +406,14 @@ function suivrePosition(){
     }
     dernierePositionBrute={lat:lat,lon:lon};
     dernierePositionDate=maintenant;
-
-    if(!maPosition){
-      maPosition={lat:lat,lon:lon};
-    }else{
+    if(!maPosition){ maPosition={lat:lat,lon:lon}; }
+    else{
       var deplacement=distanceMetres(maPosition.lat,maPosition.lon,lat,lon);
-      if(deplacement<8&&precision>12){
-        majGuidage();
-        return;
-      }
+      if(deplacement<8&&precision>12){ majGuidage(); return; }
       var poids=precision<=15?0.65:(precision<=35?0.4:0.2);
-      maPosition={
-        lat:maPosition.lat+(lat-maPosition.lat)*poids,
-        lon:maPosition.lon+(lon-maPosition.lon)*poids
-      };
+      maPosition={lat:maPosition.lat+(lat-maPosition.lat)*poids,
+                  lon:maPosition.lon+(lon-maPosition.lon)*poids};
     }
-
     if(monMatricule){
       db.collection("agents").doc(monMatricule).set({
         lat:maPosition.lat,lon:maPosition.lon,
@@ -314,17 +422,13 @@ function suivrePosition(){
     }
     if(mission&&mission.id){
       db.collection("alertes").doc(mission.id).update({
-        agentLat:maPosition.lat,agentLon:maPosition.lon,
-        agentPositionDate:Date.now()
+        agentLat:maPosition.lat,agentLon:maPosition.lon,agentPositionDate:Date.now()
       }).catch(function(e){console.log(e);});
     }
     majGuidage();
   },function(e){
     var temoin=document.getElementById("etatGPS");
-    if(temoin){
-      temoin.innerHTML="❌ GPS refusé ou coupé : activez la localisation";
-      temoin.style.color="#ef4444";
-    }
+    if(temoin){ temoin.innerHTML="❌ GPS refusé ou coupé : activez la localisation"; temoin.style.color="#ef4444"; }
     console.log(e);
   },{enableHighAccuracy:true,maximumAge:2000,timeout:15000});
 }
@@ -335,37 +439,22 @@ function prendreService(){
   var pin=document.getElementById("pin").value.trim();
   var etat=document.getElementById("etatService");
   var btn=document.getElementById("btnService");
-  function refus(msg){
-    etat.style.color="#ef4444"; etat.textContent=msg;
-    btn.textContent="🟢 PRENDRE MON SERVICE";
-  }
+  function refus(msg){ etat.style.color="#ef4444"; etat.textContent=msg; btn.textContent="🟢 PRENDRE MON SERVICE"; }
   if(!monMatricule){alert("Entrez votre matricule, soldat");return;}
   if(pin.length!==4){refus("❌ PIN de 4 chiffres obligatoire.");return;}
   var morceaux=monMatricule.split("-");
-  if(morceaux.length!==4||!SERVICES[morceaux[2]]){
-    refus("❌ Matricule non reconnu. Format : PN3C-ABJ-POL-001");return;
-  }
+  if(morceaux.length!==4||!SERVICES[morceaux[2]]){ refus("❌ Matricule non reconnu. Format : PN3C-ABJ-POL-001");return; }
   etat.style.color="#f5c542";
   etat.textContent="⏳ Vérification au registre du CCO Général...";
   btn.textContent="⏳ VÉRIFICATION...";
   firebase.auth().signInAnonymously().then(function(){
     return db.collection("agents").doc(monMatricule).get();
   }).then(function(docu){
-    if(!docu.exists){
-      refus("⛔ Matricule inconnu au registre. Seul le CCO Général peut vous inscrire.");
-      return null;
-    }
+    if(!docu.exists){ refus("⛔ Matricule inconnu au registre. Seul le CCO Général peut vous inscrire."); return null; }
     var ag=docu.data();
-    if(ag.actif===false){
-      refus("⛔ Accès suspendu par le CCO Général. Présentez-vous au commandement.");
-      return null;
-    }
-    if(ag.pin && ag.pin!==pin){
-      refus("⛔ PIN incorrect pour ce matricule.");
-      return null;
-    }
-    maPlaque=ag.plaque||"";
-    monNom=ag.nom||"";
+    if(ag.actif===false){ refus("⛔ Accès suspendu par le CCO Général. Présentez-vous au commandement."); return null; }
+    if(ag.pin&&ag.pin!==pin){ refus("⛔ PIN incorrect pour ce matricule."); return null; }
+    maPlaque=ag.plaque||""; monNom=ag.nom||"";
     if(ag.photo&&!photoSauvee){
       photoSauvee=ag.photo;
       localStorage.setItem("pn3c_photo_agent",ag.photo);
@@ -376,6 +465,10 @@ function prendreService(){
     var maj={statut:"DISPONIBLE",dernierePriseService:Date.now()};
     if(!ag.pin) maj.pin=pin;
     if(photoSauvee) maj.photo=photoSauvee;
+    if((morceaux[2]==="TAX"||morceaux[2]==="LIV")&&ag.soldePortefeuille===undefined){
+      maj.soldePortefeuille=1000;
+      maj.creditBienvenue=true;
+    }
     return db.collection("agents").doc(monMatricule).update(maj).then(function(){return ag;});
   }).then(function(ag){
     if(!ag) return;
@@ -390,10 +483,8 @@ function prendreService(){
     parler(estCourse()
       ?"Bonjour "+(monNom?monNom.split(" ")[0]:"")+". Vous êtes en service. En attente de course."
       :"Prise de service confirmée. En attente de mission.",true);
-    suivrePosition(); ecouterMissions();
-  }).catch(function(e){
-    refus("❌ Blocage : "+e.message);
-  });
+    suivrePosition(); ecouterMissions(); ecouterPortefeuille();
+  }).catch(function(e){ refus("❌ Blocage : "+e.message); });
 }
 
 function ecouterMissions(){
@@ -414,23 +505,29 @@ function afficherMission(){
   var bloc=document.getElementById("blocMission");
   if(!mission){
     bloc.style.display="none";
-    bloc.classList.remove("clignote");
-    bloc.classList.remove("clignoteDoux");
+    bloc.classList.remove("clignote"); bloc.classList.remove("clignoteDoux");
     document.getElementById("aucuneMission").textContent=
-      estCourse()?"Aucune course pour le moment. Restez prêt, le client arrive. 🚕"
-                 :"Aucune mission pour le moment. Restez prêt, soldat. 🫡";
-    missionVue=null; repondu=false;
+      estCourse()?(monSolde!==null&&monSolde<=0
+        ?"⛔ Solde épuisé : rechargez votre portefeuille pour recevoir des courses."
+        :"Aucune course pour le moment. Restez prêt, le client arrive. 🚕")
+      :"Aucune mission pour le moment. Restez prêt, soldat. 🫡";
+    missionVue=null; repondu=false; courseCommencee=false; majCompteur();
     return;
   }
   var course=estCourse();
   document.getElementById("aucuneMission").textContent="";
   if(bloc.style.display!=="block") bloc.style.display="block";
   document.getElementById("titreMission").textContent=
-    course?"🎵 NOUVELLE COURSE PN3C":"🚨 MISSION EN COURS";
+    course?(courseCommencee?"🚕 COURSE EN COURS":"🎵 NOUVELLE COURSE PN3C"):"🚨 MISSION EN COURS";
   document.getElementById("detailMission").innerHTML=
     "<b>"+(mission.type||"Alerte")+"</b><br>"
     +(mission.nom?"👤 "+mission.nom+(mission.telephone?" - 📞 "+mission.telephone:"")+"<br>":"")
     +(mission.destination?"🎯 Destination : "+mission.destination+"<br>":"")
+    +(mission.descriptionColis?"📦 Colis : "+mission.descriptionColis+"<br>":"")
+    +(mission.destinataireNom||mission.destinataireTel
+      ?"👤 Destinataire : "+(mission.destinataireNom||"")+" "+(mission.destinataireTel||"")+"<br>":"")
+    +(mission.prixEstime?"💰 Prix estimé : <b>"+mission.prixEstime.toLocaleString("fr-FR")+" F</b>"
+      +" | 🔐 Votre gain : <b>"+Math.round(mission.prixEstime*0.90).toLocaleString("fr-FR")+" F</b><br>":"")
     +"📍 "+(mission.orientation||mission.adresse||mission.lieu||"Position sur la carte")+"<br>"
     +(mission.description?"📝 "+mission.description:"");
   var btnAppeler=document.getElementById("btnAppeler");
@@ -438,35 +535,38 @@ function afficherMission(){
     btnAppeler.href="tel:"+mission.telephone.replace(/\s/g,"");
     btnAppeler.textContent=course?"📞 APPELER LE CLIENT":"📞 APPELER LE CITOYEN";
     btnAppeler.style.display="block";
-  }else{
-    btnAppeler.style.display="none";
-  }
+  }else btnAppeler.style.display="none";
   if(missionVue!==mission.id){
     missionVue=mission.id; arriveSignale=false;
     repondu=!!mission.agentReponduDate;
+    courseCommencee=mission.etapeAgent==="EN_COURSE_CLIENT";
+    minutesBouchon=mission.minutesBouchon||0;
     dernierCalculRoute=0; dernierePosRoute=null; derniereRouteTracee="";
     derniereInstructionParlee=""; premiereRoute=true;
     carteCentree=false; dernierNomClient="";
     if(ligne&&map){map.removeLayer(ligne);ligne=null;}
     if(marqueurAlerte&&map){map.removeLayer(marqueurAlerte);marqueurAlerte=null;}
     document.getElementById("instruction").textContent="";
-    document.getElementById("btnDepart").style.display="block";
+    document.getElementById("btnDepart").style.display=courseCommencee?"none":"block";
     document.getElementById("btnDepart").textContent=
       repondu?(course?"🚕 EN ROUTE VERS LE CLIENT...":"🚔 EN ROUTE... suivez le guidage")
              :(course?"🚕 J'ACCEPTE, JE PARS CHERCHER LE CLIENT":"🚔 JE PARS EN INTERVENTION");
     document.getElementById("btnArrive").style.display="none";
-    document.getElementById("btnTermine").style.display="none";
-    document.getElementById("btnTermine").textContent=
-      course?"✅ COURSE TERMINÉE":"✅ MISSION TERMINÉE";
-    sonMission();
-    setTimeout(function(){
-      parler(course
-        ?"Nouvelle course. Client "+(mission.nom||"")+(mission.destination?". Destination "+mission.destination:"")+"."
-        :"Alerte. "+(mission.type||"Mission")+". Préparez-vous à intervenir.",true);
-    },900);
+    document.getElementById("btnCommencer").style.display="none";
+    document.getElementById("btnTermine").style.display=courseCommencee?"block":"none";
+    document.getElementById("btnTermine").textContent=course?"✅ COURSE TERMINÉE":"✅ MISSION TERMINÉE";
+    majCompteur();
+    if(!courseCommencee){
+      sonMission();
+      setTimeout(function(){
+        parler(course
+          ?"Nouvelle course. Client "+(mission.nom||"")
+            +(mission.prixEstime?". Prix estimé "+mission.prixEstime+" francs. Votre gain "+Math.round(mission.prixEstime*0.90)+" francs.":"")
+          :"Alerte. "+(mission.type||"Mission")+". Préparez-vous à intervenir.",true);
+      },900);
+    }
   }
-  bloc.classList.remove("clignote");
-  bloc.classList.remove("clignoteDoux");
+  bloc.classList.remove("clignote"); bloc.classList.remove("clignoteDoux");
   if(!repondu) bloc.classList.add(course?"clignoteDoux":"clignote");
   majGuidage();
 }
@@ -476,88 +576,70 @@ function distanceMetres(lat1,lon1,lat2,lon2){
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
 function iconeMoi(){
-  var etiquette=maPlaque||monMatricule;
-  return L.divIcon({
-    className:"",
-    html:'<div class="vehicule"><span class="plaqueMini">'+etiquette+'</span><div class="icone">'
+  return L.divIcon({className:"",
+    html:'<div class="vehicule"><span class="plaqueMini">'+(maPlaque||monMatricule)+'</span><div class="icone">'
       +(ICONES[monService()]||"🛡️")+'</div></div>',
-    iconSize:[110,62], iconAnchor:[55,58]
-  });
+    iconSize:[110,62],iconAnchor:[55,58]});
 }
 function iconeClient(){
-  var nom=mission&&mission.nom?mission.nom.split(" ")[0].toUpperCase():"CLIENT";
-  return L.divIcon({
-    className:"",
-    html:'<div class="clientMarqueur"><span class="etiquette">👤 '+nom+'</span><div class="icone">📍</div></div>',
-    iconSize:[110,58], iconAnchor:[55,54]
-  });
+  var etiquette=courseCommencee?"🎯 DESTINATION"
+    :"👤 "+(mission&&mission.nom?mission.nom.split(" ")[0].toUpperCase():"CLIENT");
+  return L.divIcon({className:"",
+    html:'<div class="clientMarqueur"><span class="etiquette">'+etiquette+'</span><div class="icone">📍</div></div>',
+    iconSize:[140,58],iconAnchor:[70,54]});
 }
 function ficheClient(){
   if(!mission) return "";
-  return '<div class="ficheClient">'
-    +'<div style="font-size:44px">👤</div>'
-    +'<div class="nom">'+(mission.nom||"Citoyen PN3C")+'</div>'
+  return '<div class="ficheClient"><div style="font-size:44px">'+(courseCommencee?"🎯":"👤")+'</div>'
+    +'<div class="nom">'+(courseCommencee?(mission.destination||"Destination"):(mission.nom||"Citoyen PN3C"))+'</div>'
     +'<div>'+(mission.type||"")+'</div>'
-    +(mission.destination?'<div>🎯 '+mission.destination+'</div>':'')
-    +(mission.telephone?'<div>📞 '+mission.telephone+'</div>'
-      +'<a href="tel:'+mission.telephone.replace(/\s/g,"")+'">📞 APPELER</a>':'')
+    +(mission.destination&&!courseCommencee?'<div>🎯 '+mission.destination+'</div>':'')
+    +(mission.telephone?'<div>📞 '+mission.telephone+'</div><a href="tel:'+mission.telephone.replace(/\s/g,"")+'">📞 APPELER</a>':'')
     +'</div>';
 }
 function ficheMoi(){
   return '<div class="ficheClient">'
     +(photoSauvee?'<img src="'+photoSauvee+'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #f5c542">'
       :'<div style="font-size:44px">'+(ICONES[monService()]||"🛡️")+'</div>')
-    +'<div class="nom">'+(monNom||"Agent PN3C")+'</div>'
-    +'<div>🎖️ '+monMatricule+'</div>'
-    +(maPlaque?'<div><b>🔢 '+maPlaque+'</b></div>':'')
-    +'</div>';
+    +'<div class="nom">'+(monNom||"Agent PN3C")+'</div><div>🎖️ '+monMatricule+'</div>'
+    +(maPlaque?'<div><b>🔢 '+maPlaque+'</b></div>':'')+'</div>';
 }
 function basculerVueCarte(){
   if(!map) return;
   vueSatellite=!vueSatellite;
   if(vueSatellite){
-    map.removeLayer(couchePlan);
-    coucheSatellite.addTo(map);
-    coucheEtiquettes.addTo(map);
+    map.removeLayer(couchePlan); coucheSatellite.addTo(map); coucheEtiquettes.addTo(map);
     document.getElementById("btnVueCarte").textContent="🗺️ Plan";
   }else{
-    map.removeLayer(coucheSatellite);
-    map.removeLayer(coucheEtiquettes);
-    couchePlan.addTo(map);
+    map.removeLayer(coucheSatellite); map.removeLayer(coucheEtiquettes); couchePlan.addTo(map);
     document.getElementById("btnVueCarte").textContent="🛰️ Satellite";
   }
 }
 function recentrerCarte(){
-  if(!map||!mission) return;
-  if(maPosition){
-    map.fitBounds([[maPosition.lat,maPosition.lon],[mission.lat,mission.lon]],{padding:[50,50]});
-  }else{
-    map.setView([mission.lat,mission.lon],16);
-  }
+  var c=cible(); if(!map||!c) return;
+  if(maPosition) map.fitBounds([[maPosition.lat,maPosition.lon],[c.lat,c.lon]],{padding:[50,50]});
+  else map.setView([c.lat,c.lon],16);
 }
 function zoomObjectif(){
-  if(!map||!mission) return;
-  map.setView([mission.lat,mission.lon],19);
+  var c=cible(); if(!map||!c) return;
+  map.setView([c.lat,c.lon],19);
 }
 function demarrerMoteurAnimation(){
   if(moteurAnimation) return;
   moteurAnimation=setInterval(function(){
     if(!marqueurMoi||!posAffichee||!posCible) return;
-    var dLat=posCible.lat-posAffichee.lat;
-    var dLon=posCible.lon-posAffichee.lon;
+    var dLat=posCible.lat-posAffichee.lat, dLon=posCible.lon-posAffichee.lon;
     if(Math.abs(dLat)<0.000001&&Math.abs(dLon)<0.000001) return;
-    posAffichee.lat+=dLat*0.18;
-    posAffichee.lon+=dLon*0.18;
+    posAffichee.lat+=dLat*0.18; posAffichee.lon+=dLon*0.18;
     marqueurMoi.setLatLng([posAffichee.lat,posAffichee.lon]);
   },60);
 }
 function traduireManoeuvre(etape){
   if(!etape||!etape.maneuver) return "";
-  var m=etape.maneuver;
-  var d=Math.round(etape.distance||0);
-  var rue=etape.name?(" sur "+etape.name):"";
-  var course=estCourse();
-  if(m.type==="arrive") return course?"🏁 Vous arrivez chez le client":"🏁 Vous êtes sur l'objectif";
+  var m=etape.maneuver, d=Math.round(etape.distance||0);
+  var rue=etape.name?(" sur "+etape.name):"", course=estCourse();
+  if(m.type==="arrive") return courseCommencee?"🏁 Vous arrivez à destination"
+    :(course?"🏁 Vous arrivez chez le client":"🏁 Vous êtes sur l'objectif");
   if(m.type==="depart") return (course?"🧭 Partez":"🧭 Cap initial")+rue;
   if(m.modifier==="left") return "⬅️ "+(course?"Tournez à gauche":"Virez à gauche")+" dans "+d+" m"+rue;
   if(m.modifier==="right") return "➡️ "+(course?"Tournez à droite":"Virez à droite")+" dans "+d+" m"+rue;
@@ -569,38 +651,38 @@ function traduireManoeuvre(etape){
   if(m.type==="roundabout"||m.type==="rotary") return "🔄 Rond-point dans "+d+" m"+rue;
   return "⬆️ "+(course?"Continuez tout droit":"Maintenez le cap")+" "+d+" m"+rue;
 }
-function texteVoix(instruction){
-  return instruction.replace(/[^A-Za-zÀ-ÿ0-9 ,.']/g,"").trim();
-}
+function texteVoix(instruction){ return instruction.replace(/[^A-Za-zÀ-ÿ0-9 ,.']/g,"").trim(); }
 function calculerItineraire(){
-  if(!mission||!maPosition||routeEnCours) return;
+  var c=cible();
+  if(!mission||!maPosition||!c||routeEnCours) return;
   var maintenant=Date.now();
-  var bouge=dernierePosRoute
-    ?distanceMetres(maPosition.lat,maPosition.lon,dernierePosRoute.lat,dernierePosRoute.lon):9999;
-  if(maintenant-dernierCalculRoute<15000 && bouge<80) return;
+  var bouge=dernierePosRoute?distanceMetres(maPosition.lat,maPosition.lon,dernierePosRoute.lat,dernierePosRoute.lon):9999;
+  if(maintenant-dernierCalculRoute<15000&&bouge<80) return;
   dernierCalculRoute=maintenant;
   dernierePosRoute={lat:maPosition.lat,lon:maPosition.lon};
   routeEnCours=true;
   var url="https://router.project-osrm.org/route/v1/driving/"
-    +maPosition.lon+","+maPosition.lat+";"+mission.lon+","+mission.lat
-    +"?overview=full&geometries=geojson&steps=true";
+    +maPosition.lon+","+maPosition.lat+";"+c.lon+","+c.lat
+    +"?overview=full&geometries=geojson&steps=true&alternatives=2";
   fetch(url).then(function(r){return r.json();}).then(function(data){
     routeEnCours=false;
     if(!data.routes||!data.routes[0]) return;
     var route=data.routes[0];
-    var signature=route.geometry.coordinates.length+"_"+Math.round(route.distance);
+    data.routes.forEach(function(r){ if(r.distance<route.distance) route=r; });
+    var signature=route.geometry.coordinates.length+"_"+Math.round(route.distance)+"_"+(courseCommencee?"D":"C");
     var routeChangee=signature!==derniereRouteTracee;
     if(routeChangee){
       derniereRouteTracee=signature;
-      var points=route.geometry.coordinates.map(function(c){return [c[1],c[0]];});
+      var points=route.geometry.coordinates.map(function(p){return [p[1],p[0]];});
       if(ligne) ligne.setLatLngs(points);
       else ligne=L.polyline(points,{color:"#22c55e",weight:6}).addTo(map);
     }
     var km=(route.distance/1000).toFixed(1);
     var min=Math.max(1,Math.round(route.duration/60));
-    document.getElementById("distance").textContent=
-      estCourse()?"🚕 Client à "+km+" km par la route • ⏱️ "+min+" min"
-                 :"🎯 Objectif à "+km+" km par la route • ⏱️ "+min+" min";
+    document.getElementById("distance").textContent=courseCommencee
+      ?"🎯 Destination à "+km+" km • ⏱️ "+min+" min"
+      :(estCourse()?"🚕 Client à "+km+" km par la route • ⏱️ "+min+" min"
+                   :"🎯 Objectif à "+km+" km par la route • ⏱️ "+min+" min");
     var etapes=route.legs&&route.legs[0]?route.legs[0].steps:[];
     var prochaine=null;
     for(var i=0;i<etapes.length;i++){
@@ -613,9 +695,8 @@ function calculerItineraire(){
       var maintenant2=Date.now();
       if(!premiereRoute&&routeChangee&&maintenant2-derniereAnnonceRecalcul>30000){
         derniereAnnonceRecalcul=maintenant2;
-        parler(estCourse()
-          ?"Itinéraire recalculé. "+texteVoix(instruction)+"."
-          :"Cap recalculé. Maintenez la progression. "+texteVoix(instruction)+".",true);
+        parler(estCourse()?"Itinéraire recalculé. "+texteVoix(instruction)+"."
+                          :"Cap recalculé. Maintenez la progression. "+texteVoix(instruction)+".",true);
         derniereInstructionParlee=instruction;
       }else if(instruction!==derniereInstructionParlee){
         derniereInstructionParlee=instruction;
@@ -623,41 +704,34 @@ function calculerItineraire(){
       }
     }
     premiereRoute=false;
-  }).catch(function(e){
-    routeEnCours=false;
-    console.log("Itinéraire OSRM indisponible",e);
-  });
+  }).catch(function(e){ routeEnCours=false; console.log("Itinéraire OSRM indisponible",e); });
 }
 function majGuidage(){
-  if(!mission||!mission.lat||!mission.lon) return;
+  var c=cible();
+  if(!mission||!c||!c.lat||!c.lon) return;
   var el=document.getElementById("mapMission");
   if(el.style.display!=="block") el.style.display="block";
   if(!map){
-    map=L.map("mapMission").setView([mission.lat,mission.lon],16);
-    coucheSatellite=L.tileLayer(
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+    map=L.map("mapMission").setView([c.lat,c.lon],16);
+    coucheSatellite=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
       {attribution:"Esri, Maxar, Earthstar Geographics",maxZoom:19});
-    coucheEtiquettes=L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",
+    coucheEtiquettes=L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",
       {attribution:"OpenStreetMap, CARTO",maxZoom:19});
-    couchePlan=L.tileLayer(
-      "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+    couchePlan=L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
       {attribution:"OpenStreetMap",maxZoom:19});
-    coucheSatellite.addTo(map);
-    coucheEtiquettes.addTo(map);
+    coucheSatellite.addTo(map); coucheEtiquettes.addTo(map);
     setTimeout(function(){map.invalidateSize();},300);
   }
   if(!marqueurAlerte){
-    marqueurAlerte=L.marker([mission.lat,mission.lon],{icon:iconeClient()})
-      .addTo(map).bindPopup(ficheClient());
-    dernierNomClient=mission.nom||"";
+    marqueurAlerte=L.marker([c.lat,c.lon],{icon:iconeClient()}).addTo(map).bindPopup(ficheClient());
+    dernierNomClient=(mission.nom||"")+(courseCommencee?"_D":"_C");
   }else{
     var posActuelle=marqueurAlerte.getLatLng();
-    if(Math.abs(posActuelle.lat-mission.lat)>0.00001||Math.abs(posActuelle.lng-mission.lon)>0.00001){
-      marqueurAlerte.setLatLng([mission.lat,mission.lon]);
-    }
-    if(dernierNomClient!==(mission.nom||"")){
-      dernierNomClient=mission.nom||"";
+    if(Math.abs(posActuelle.lat-c.lat)>0.00001||Math.abs(posActuelle.lng-c.lon)>0.00001)
+      marqueurAlerte.setLatLng([c.lat,c.lon]);
+    var cle=(mission.nom||"")+(courseCommencee?"_D":"_C");
+    if(dernierNomClient!==cle){
+      dernierNomClient=cle;
       marqueurAlerte.setIcon(iconeClient());
       if(!marqueurAlerte.isPopupOpen()) marqueurAlerte.setPopupContent(ficheClient());
     }
@@ -666,28 +740,33 @@ function majGuidage(){
     posCible={lat:maPosition.lat,lon:maPosition.lon};
     if(!marqueurMoi){
       posAffichee={lat:maPosition.lat,lon:maPosition.lon};
-      marqueurMoi=L.marker([maPosition.lat,maPosition.lon],{icon:iconeMoi()})
-        .addTo(map).bindPopup(ficheMoi());
+      marqueurMoi=L.marker([maPosition.lat,maPosition.lon],{icon:iconeMoi()}).addTo(map).bindPopup(ficheMoi());
       demarrerMoteurAnimation();
     }
     if(!carteCentree){
       carteCentree=true;
-      map.fitBounds([[maPosition.lat,maPosition.lon],[mission.lat,mission.lon]],{padding:[50,50]});
+      map.fitBounds([[maPosition.lat,maPosition.lon],[c.lat,c.lon]],{padding:[50,50]});
     }
     calculerItineraire();
-    var d=distanceMetres(maPosition.lat,maPosition.lon,mission.lat,mission.lon);
+    var d=distanceMetres(maPosition.lat,maPosition.lon,c.lat,c.lon);
     if(d<=100&&!arriveSignale){
       arriveSignale=true;
-      document.getElementById("btnArrive").style.display="block";
-      document.getElementById("distance").textContent=
-        estCourse()?"📍 LE CLIENT EST À MOINS DE 100 M":"📍 VOUS ÊTES SUR L'OBJECTIF";
-      document.getElementById("instruction").textContent=
-        estCourse()?"👀 Cherchez votre client, puis confirmez":"🫡 Confirmez votre arrivée";
+      if(courseCommencee){
+        document.getElementById("distance").textContent="🏁 VOUS ARRIVEZ À DESTINATION";
+        document.getElementById("instruction").textContent="✅ Terminez la course pour afficher le prix final";
+        parler("Vous arrivez à destination. Terminez la course pour le prix final.",true);
+      }else{
+        document.getElementById("btnArrive").style.display="block";
+        document.getElementById("distance").textContent=
+          estCourse()?"📍 LE CLIENT EST À MOINS DE 100 M":"📍 VOUS ÊTES SUR L'OBJECTIF";
+        document.getElementById("instruction").textContent=
+          estCourse()?"👀 Cherchez votre client, puis confirmez":"🫡 Confirmez votre arrivée";
+        parler(estCourse()
+          ?"Votre client est à proximité. Cherchez le client, puis confirmez votre arrivée."
+          :"Vous êtes sur l'objectif. Confirmez votre arrivée.",true);
+      }
       if(navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
       if(estCourse()) melodieDouce();
-      parler(estCourse()
-        ?"Votre client est à proximité. Cherchez le client, puis confirmez votre arrivée."
-        :"Vous êtes sur l'objectif. Confirmez votre arrivée.",true);
     }
   }
 }
@@ -698,19 +777,14 @@ function jePars(){
   document.getElementById("blocMission").classList.remove("clignoteDoux");
   if(navigator.vibrate) navigator.vibrate(0);
   db.collection("alertes").doc(mission.id).update({
-    etapeAgent:"EN_ROUTE",
-    agentReponduDate:Date.now(),
-    agentPositionDate:Date.now(),
-    agentLat:maPosition?maPosition.lat:null,
-    agentLon:maPosition?maPosition.lon:null
+    etapeAgent:"EN_ROUTE",agentReponduDate:Date.now(),agentPositionDate:Date.now(),
+    agentLat:maPosition?maPosition.lat:null,agentLon:maPosition?maPosition.lon:null
   });
   document.getElementById("btnDepart").textContent=
     estCourse()?"🚕 EN ROUTE VERS LE CLIENT...":"🚔 EN ROUTE... suivez le guidage";
-  parler(estCourse()
-    ?"C'est parti. Guidage vers votre client."
-    :"Intervention acceptée. Guidage vers l'objectif.",true);
-  dernierCalculRoute=0;
-  derniereInstructionParlee="";
+  parler(estCourse()?"C'est parti. Guidage vers votre client."
+                    :"Intervention acceptée. Guidage vers l'objectif.",true);
+  dernierCalculRoute=0; derniereInstructionParlee="";
   calculerItineraire();
 }
 function jeSuisArrive(){
@@ -718,27 +792,79 @@ function jeSuisArrive(){
   db.collection("alertes").doc(mission.id).update({etapeAgent:"ARRIVE",agentArriveDate:Date.now()});
   document.getElementById("btnArrive").style.display="none";
   document.getElementById("btnDepart").style.display="none";
+  if(estCourse()&&mission.destLat){
+    var btn=document.getElementById("btnCommencer");
+    btn.textContent=monService()==="LIV"?"📦 COLIS RÉCUPÉRÉ, COMMENCER":"🚕 CLIENT À BORD, COMMENCER";
+    btn.style.display="block";
+    parler(monService()==="LIV"
+      ?"Arrivée signalée. Récupérez le colis, puis commencez la livraison."
+      :"Arrivée signalée. Le client est prévenu. Quand il est à bord, commencez la course.",true);
+  }else{
+    document.getElementById("btnTermine").style.display="block";
+    parler(estCourse()?"Arrivée signalée. Le client est prévenu."
+                      :"Arrivée confirmée au CCO.",true);
+  }
+}
+function commencerCourse(){
+  if(!mission) return;
+  courseCommencee=true;
+  minutesBouchon=0;
+  dernierTickCompteur=Date.now();
+  dernierePosCompteur=maPosition?{lat:maPosition.lat,lon:maPosition.lon}:null;
+  arriveSignale=false; carteCentree=false; premiereRoute=true;
+  dernierCalculRoute=0; derniereRouteTracee=""; derniereInstructionParlee="";
+  if(ligne&&map){map.removeLayer(ligne);ligne=null;}
+  document.getElementById("btnCommencer").style.display="none";
   document.getElementById("btnTermine").style.display="block";
-  parler(estCourse()
-    ?"Arrivée signalée. Le client est prévenu."
-    :"Arrivée confirmée au CCO.",true);
+  document.getElementById("titreMission").textContent="🚕 COURSE EN COURS";
+  db.collection("alertes").doc(mission.id).update({
+    etapeAgent:"EN_COURSE_CLIENT",dateDebutCourse:Date.now()
+  });
+  majCompteur();
+  parler("Course commencée. Guidage vers "+(mission.destination||"la destination")
+    +". Prix estimé "+(mission.prixEstime||0)+" francs.",true);
+  majGuidage();
 }
 function missionTerminee(){
   if(!mission) return;
+  var prixFinal=courseCommencee?prixActuel():(mission.prixEstime||0);
+  var etaitCourse=courseCommencee;
   db.collection("alertes").doc(mission.id).update({
-    etapeAgent:"TERMINEE",statut:"TERMINEE",dateFin:Date.now()
+    etapeAgent:"TERMINEE",statut:"TERMINEE",dateFin:Date.now(),
+    prixFinal:prixFinal,
+    minutesBouchon:Math.round(minutesBouchon),
+    gainFinal:Math.round(prixFinal*0.90)
   });
   db.collection("agents").doc(monMatricule).update({statut:"DISPONIBLE"});
-  arriveSignale=false; repondu=false;
+  if(etaitCourse&&prixFinal){
+    debiterPortefeuille(prixFinal).then(function(nouveauSolde){
+      alert("🏁 COURSE TERMINÉE\n💰 Prix final : "+prixFinal.toLocaleString("fr-FR")+" F"
+        +(minutesBouchon>=1?"\n🐌 Embouteillage : "+Math.floor(minutesBouchon)+" min":"")
+        +"\n🔐 Votre gain : "+Math.round(prixFinal*0.90).toLocaleString("fr-FR")+" F"
+        +"\n👛 Débit PN3C : "+Math.round(prixFinal*0.10).toLocaleString("fr-FR")+" F"
+        +"\n👛 Nouveau solde : "+nouveauSolde.toLocaleString("fr-FR")+" F");
+      parler("Course terminée. Prix final "+prixFinal+" francs. Votre gain "
+        +Math.round(prixFinal*0.90)+" francs. Solde du portefeuille "
+        +nouveauSolde+" francs."
+        +(nouveauSolde<1000?" Pensez à recharger.":" Merci, et bonne route."),true);
+    }).catch(function(e){
+      alert("🏁 COURSE TERMINÉE\n💰 Prix final : "+prixFinal.toLocaleString("fr-FR")+" F"
+        +"\n🔐 Votre gain : "+Math.round(prixFinal*0.90).toLocaleString("fr-FR")+" F"
+        +"\n⚠️ Débit du portefeuille à vérifier : "+e.message);
+    });
+  }else{
+    parler(estCourse()?"Course terminée. Vous êtes de nouveau disponible."
+                      :"Mission terminée. Retour en disponibilité.",true);
+  }
+  arriveSignale=false; repondu=false; courseCommencee=false; minutesBouchon=0;
+  majCompteur();
   if(ligne&&map){map.removeLayer(ligne);ligne=null;}
   derniereRouteTracee=""; derniereInstructionParlee="";
   document.getElementById("btnTermine").style.display="none";
+  document.getElementById("btnCommencer").style.display="none";
   document.getElementById("btnDepart").style.display="block";
   document.getElementById("btnDepart").textContent=
     estCourse()?"🚕 J'ACCEPTE, JE PARS CHERCHER LE CLIENT":"🚔 JE PARS EN INTERVENTION";
-  parler(estCourse()
-    ?"Course terminée. Vous êtes de nouveau disponible."
-    :"Mission terminée. Retour en disponibilité.",true);
 }
 </script>
 </body>
