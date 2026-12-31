@@ -14,7 +14,7 @@ body{margin:0;font-family:Arial,sans-serif;background:#0b1220;color:#fff}
 header{padding:16px;text-align:center;background:#101a2e}
 header h1{margin:0;color:#f5c542;font-size:22px}
 header p{margin:4px 0 0;color:#cbd5e1}
-#map{height:320px}
+#map{height:380px;z-index:0}
 .miniMap{height:180px;border-radius:10px;margin-top:8px;z-index:0}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
 .stat{background:#16233c;border-radius:12px;padding:14px;text-align:center}
@@ -34,9 +34,23 @@ button{background:#f5c542;color:#111;font-weight:bold}
 .btn3{background:#334155;color:#fff}
 .btnRouge{background:#ef4444;color:#fff}
 .btnNet{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
+.btnCarte{width:auto;padding:10px 18px;border:2px solid #f5c542;border-radius:30px;font-size:15px;background:#1e293b;color:#f5c542;margin:10px}
 .auto{color:#22c55e;font-weight:bold}
 .outils{padding:0 12px}
 .plaque{display:inline-block;background:#f5c542;color:#111;font-size:18px;font-weight:bold;padding:4px 16px;border-radius:8px;letter-spacing:2px;margin-top:4px}
+.vehicule{text-align:center}
+.vehicule .plaqueMini{display:inline-block;background:#f5c542;color:#111;font-size:10px;font-weight:bold;padding:2px 7px;border-radius:6px;letter-spacing:1px;border:1px solid #111;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.vehicule .plaqueMini.dispo{background:#22c55e;color:#fff}
+.vehicule .plaqueMini.occupe{background:#f59e0b;color:#111}
+.vehicule .icone{font-size:30px;line-height:1.1;text-shadow:0 3px 6px rgba(0,0,0,.6)}
+.alerteMarqueur{text-align:center}
+.alerteMarqueur .etiquette{display:inline-block;background:#ef4444;color:#fff;font-size:10px;font-weight:bold;padding:2px 7px;border-radius:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.alerteMarqueur .icone{font-size:28px;line-height:1.1;text-shadow:0 3px 6px rgba(0,0,0,.6)}
+.ficheAgent{text-align:center;font-family:Arial,sans-serif;min-width:200px}
+.ficheAgent img{width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #f5c542}
+.ficheAgent .nom{font-size:18px;font-weight:bold;color:#111;margin-top:6px}
+.ficheAgent .plaqueFiche{display:inline-block;background:#f5c542;color:#111;font-size:19px;font-weight:bold;padding:5px 16px;border-radius:8px;letter-spacing:2px;margin:8px 0}
+.ficheAgent a{display:block;background:#009E60;color:#fff;text-decoration:none;font-weight:bold;padding:12px;border-radius:10px;margin-top:8px}
 #connexion{position:fixed;inset:0;background:#0b1220;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
 #connexion .boite{background:#16233c;border:2px solid #f5c542;border-radius:16px;padding:24px;width:100%;max-width:400px;text-align:center}
 #connexion h2{color:#f5c542;margin:0 0 6px}
@@ -62,6 +76,10 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <p>CCO Abidjan - Centre de Commandement</p>
 <p id="operateur"></p>
 </header>
+<div style="text-align:center;background:#101a2e">
+  <button class="btnCarte" id="btnVueCarte" onclick="basculerVueCarte()">🗺️ Voir en plan</button>
+  <span style="color:#cbd5e1;font-size:13px">👆 Appuyez sur un véhicule ou une alerte</span>
+</div>
 <div id="map"></div>
 <div class="stats">
 <div class="stat"><b id="stTotal">0</b>Alertes</div>
@@ -118,8 +136,8 @@ firebase.initializeApp({
   authDomain:"pn3c-9f813.firebaseapp.com",
   projectId:"pn3c-9f813",
   storageBucket:"pn3c-9f813.firebasestorage.app",
-  messagingSenderId:"812667405574",
-  appId:"1:812667405574:web:6d5acf8217ecf413604a87"
+  messagingSenderId:"301175591614",
+  appId:"1:301175591614:web:ac272a64e4cf926aed84ef"
 });
 var appCitoyen=firebase.initializeApp({
   apiKey:"AIzaSyCz39P86umlEaR1R0cscH9QFTjNsWDnDvc",
@@ -130,6 +148,7 @@ var appCitoyen=firebase.initializeApp({
   appId:"1:301175591614:web:ac272a64e4cf926aed84ef"
 },"citoyen");
 var dbCitoyen=appCitoyen.firestore();
+var ICONES={POL:"🚓",POM:"🚒",GEN:"🪖",SAN:"🚑",MAI:"🏛️",TAX:"🚕",LIV:"🛵",MED:"🚑"};
 
 var audioCtx=null;
 function debloquerSon(){
@@ -149,11 +168,34 @@ function bip(){
     osc.start(); osc.stop(audioCtx.currentTime+0.25);
   }catch(e){}
 }
+function melodieDouce(){
+  debloquerSon();
+  if(!audioCtx) return;
+  try{
+    [659,880].forEach(function(freq,i){
+      var osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+      osc.type="sine"; osc.frequency.value=freq;
+      var debut=audioCtx.currentTime+i*0.22;
+      gain.gain.setValueAtTime(0.12,debut);
+      gain.gain.exponentialRampToValueAtTime(0.001,debut+0.35);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(debut); osc.stop(debut+0.4);
+    });
+  }catch(e){}
+}
+function estCommande(a){
+  var s=serviceRequis(a);
+  return s==="TAX"||s==="LIV";
+}
 document.addEventListener("click",debloquerSon);
 setInterval(function(){
+  if(!audioCtx) return;
   var enAttente=getAlertes().filter(function(a){return !a.agentMatricule&&!estTerminee(a);});
-  if(enAttente.length>0 && audioCtx) bip();
-},2000);
+  var dangers=enAttente.filter(function(a){return !estCommande(a);});
+  var commandes=enAttente.filter(estCommande);
+  if(dangers.length>0) bip();
+  else if(commandes.length>0) melodieDouce();
+},4000);
 
 var ecouteLancee=false;
 function connexionCCO(){
@@ -393,9 +435,120 @@ function agentsPour(a,agents,elargir){
   libres.sort(function(x,y){return distanceKm(a.lat,a.lon,x.lat,x.lon)-distanceKm(a.lat,a.lon,y.lat,y.lon)});
   return libres;
 }
-var map=L.map("map").setView([5.3599,-4.0083],11);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
-var marqueurs=[];
+
+/* ===== CARTE DE COMMANDEMENT SATELLITE ===== */
+var map=L.map("map").setView([5.3599,-4.0083],12);
+var coucheSatellite=L.tileLayer(
+  "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+  {attribution:"Esri, Maxar, Earthstar Geographics",maxZoom:19});
+var coucheEtiquettes=L.tileLayer(
+  "https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",
+  {attribution:"OpenStreetMap, CARTO",maxZoom:19});
+var couchePlan=L.tileLayer(
+  "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",
+  {attribution:"OpenStreetMap",maxZoom:19});
+coucheSatellite.addTo(map);
+coucheEtiquettes.addTo(map);
+var vueSatellite=true;
+function basculerVueCarte(){
+  vueSatellite=!vueSatellite;
+  if(vueSatellite){
+    map.removeLayer(couchePlan);
+    coucheSatellite.addTo(map);
+    coucheEtiquettes.addTo(map);
+    document.getElementById("btnVueCarte").textContent="🗺️ Voir en plan";
+  }else{
+    map.removeLayer(coucheSatellite);
+    map.removeLayer(coucheEtiquettes);
+    couchePlan.addTo(map);
+    document.getElementById("btnVueCarte").textContent="🛰️ Voir en satellite";
+  }
+}
+var marqueursAgents={}, marqueursAlertes={};
+function iconeAgent(ag){
+  var etiquette=ag.plaque||ag.matricule;
+  var classe=ag.statut==="DISPONIBLE"?"dispo":"occupe";
+  return L.divIcon({
+    className:"",
+    html:'<div class="vehicule"><span class="plaqueMini '+classe+'">'+etiquette+'</span><div class="icone">'
+      +(ICONES[serviceAgent(ag)]||"🛡️")+'</div></div>',
+    iconSize:[110,56], iconAnchor:[55,52]
+  });
+}
+function ficheAgent(ag){
+  return '<div class="ficheAgent">'
+    +(ag.photo?'<img src="'+ag.photo+'">':'<div style="font-size:46px">'+(ICONES[serviceAgent(ag)]||"🛡️")+'</div>')
+    +'<div class="nom">'+(ag.nom||"Agent PN3C")+'</div>'
+    +'<div>🎖️ '+ag.matricule+'</div>'
+    +(ag.plaque?'<span class="plaqueFiche">🔢 '+ag.plaque+'</span>':'')
+    +'<div>Statut : <b>'+(ag.statut||"HORS_SERVICE")+'</b></div>'
+    +(ag.unite?'<div>🏢 '+ag.unite+'</div>':'')
+    +(ag.telephone?'<div>📞 '+ag.telephone+'</div>'
+      +'<a href="tel:'+ag.telephone.replace(/\s/g,"")+'">📞 APPELER L\'AGENT</a>':'')
+    +'</div>';
+}
+function iconeAlerte(a){
+  var etiquette=(a.type||"ALERTE").replace(/[^A-Za-zÀ-ÿ ]/g,"").trim().split(" ").slice(0,2).join(" ").toUpperCase()||"ALERTE";
+  return L.divIcon({
+    className:"",
+    html:'<div class="alerteMarqueur"><span class="etiquette">🚨 '+etiquette+'</span><div class="icone">📍</div></div>',
+    iconSize:[130,54], iconAnchor:[65,50]
+  });
+}
+function ficheAlerte(a){
+  return '<div class="ficheAgent">'
+    +'<div style="font-size:40px">🚨</div>'
+    +'<div class="nom">'+(a.type||"Alerte")+'</div>'
+    +(a.nom?'<div>👤 '+a.nom+'</div>':'')
+    +(a.destination?'<div>🎯 '+a.destination+'</div>':'')
+    +(a.agentMatricule?'<div>👮 '+a.agentMatricule+'</div>':'<div>⚠️ Aucun agent assigné</div>')
+    +(a.telephone?'<div>📞 '+a.telephone+'</div>'
+      +'<a href="tel:'+a.telephone.replace(/\s/g,"")+'">📞 APPELER</a>':'')
+    +'</div>';
+}
+function majCarteCommandement(liste,agents){
+  var vusAgents={};
+  agents.forEach(function(ag){
+    if(!ag.lat||!ag.lon) return;
+    if(ag.statut==="HORS_SERVICE"||ag.statut==="SUSPENDU"||ag.actif===false) return;
+    vusAgents[ag.matricule]=1;
+    if(!marqueursAgents[ag.matricule]){
+      marqueursAgents[ag.matricule]=L.marker([ag.lat,ag.lon],{icon:iconeAgent(ag)})
+        .addTo(map).bindPopup(ficheAgent(ag));
+    }else{
+      marqueursAgents[ag.matricule].setLatLng([ag.lat,ag.lon]);
+      marqueursAgents[ag.matricule].setIcon(iconeAgent(ag));
+      if(!marqueursAgents[ag.matricule].isPopupOpen())
+        marqueursAgents[ag.matricule].setPopupContent(ficheAgent(ag));
+    }
+  });
+  Object.keys(marqueursAgents).forEach(function(mat){
+    if(!vusAgents[mat]){
+      map.removeLayer(marqueursAgents[mat]);
+      delete marqueursAgents[mat];
+    }
+  });
+  var vuesAlertes={};
+  liste.forEach(function(a){
+    if(!a.lat||!a.lon||estTerminee(a)) return;
+    vuesAlertes[a.id]=1;
+    if(!marqueursAlertes[a.id]){
+      marqueursAlertes[a.id]=L.marker([a.lat,a.lon],{icon:iconeAlerte(a)})
+        .addTo(map).bindPopup(ficheAlerte(a));
+    }else{
+      marqueursAlertes[a.id].setLatLng([a.lat,a.lon]);
+      if(!marqueursAlertes[a.id].isPopupOpen())
+        marqueursAlertes[a.id].setPopupContent(ficheAlerte(a));
+    }
+  });
+  Object.keys(marqueursAlertes).forEach(function(id){
+    if(!vuesAlertes[id]){
+      map.removeLayer(marqueursAlertes[id]);
+      delete marqueursAlertes[id];
+    }
+  });
+}
+
 function badgeStatut(s){
   s=(s||"").toUpperCase();
   if(s.indexOf("COURS")>-1) return '<span class="badge" style="background:#f59e0b;color:#111">EN COURS</span>';
@@ -409,11 +562,10 @@ function afficher(){
   document.getElementById("stAttente").textContent=liste.filter(function(a){return !a.agentMatricule&&!estTerminee(a)}).length;
   document.getElementById("stCours").textContent=liste.filter(function(a){return (a.statut||"").toUpperCase().indexOf("COURS")>-1}).length;
   document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"&&ag.actif!==false}).length;
-  marqueurs.forEach(function(m){map.removeLayer(m)});marqueurs=[];
+  majCarteCommandement(liste,agents);
   var html="", positions=[];
   liste.slice().reverse().forEach(function(a){
     if(a.lat&&a.lon) positions.push(a);
-    if(a.lat&&a.lon){var m=L.marker([a.lat,a.lon]).addTo(map).bindPopup("<b>"+(a.type||"Alerte")+"</b>");marqueurs.push(m);}
     var requis=serviceRequis(a);
     var specialistes=agentsPour(a,agents,false);
     var options="";
@@ -456,9 +608,12 @@ function afficher(){
   positions.forEach(function(a){
     var el=document.getElementById("mini-"+a.id);
     if(el && !el._leaflet_id){
-      var mini=L.map(el,{zoomControl:false,scrollWheelZoom:false}).setView([a.lat,a.lon],15);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(mini);
-      L.marker([a.lat,a.lon]).addTo(mini).bindPopup("<b>"+(a.type||"Alerte")+"</b> - "+(a.nom||""));
+      var mini=L.map(el,{zoomControl:false,scrollWheelZoom:false}).setView([a.lat,a.lon],16);
+      L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {attribution:"Esri",maxZoom:19}).addTo(mini);
+      L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",
+        {maxZoom:19}).addTo(mini);
+      L.marker([a.lat,a.lon],{icon:iconeAlerte(a)}).addTo(mini).bindPopup(ficheAlerte(a));
     }
   });
 }
