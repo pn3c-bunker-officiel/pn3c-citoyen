@@ -24,7 +24,7 @@
   .ecran h3{color:#FFD700;margin-top:0}
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
   .btn-ok{background:#009E60;color:white}
-  input,textarea{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;margin-top:10px;font-family:Arial,sans-serif}
+  input,textarea,select{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;margin-top:10px;font-family:Arial,sans-serif}
   .carte{height:340px;border-radius:12px;margin-top:12px;z-index:0}
   .retour{display:block;text-align:center;color:#FFD700;margin-top:20px;font-size:16px}
   .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
@@ -35,6 +35,11 @@
   .etape.faite .rond{background:#009E60}
   .plaque{display:inline-block;background:#FFD700;color:#071A2E;font-size:24px;font-weight:bold;padding:8px 22px;border-radius:10px;margin-top:10px;letter-spacing:2px}
   .btnCarte{width:auto;padding:10px 18px;border:2px solid #FFD700;border-radius:30px;font-size:15px;font-weight:bold;margin-top:12px;background:#123E63;color:#FFD700;cursor:pointer}
+  #suggestions{background:white;color:#071A2E;border-radius:10px;margin-top:6px;overflow:hidden;display:none}
+  #suggestions div{padding:13px;border-bottom:1px solid #E5E7EB;cursor:pointer;font-size:15px}
+  #suggestions div:active{background:#FFF7CC}
+  #prixBoite{display:none;background:rgba(255,215,0,.14);border:2px solid #FFD700;border-radius:16px;padding:16px;margin-top:14px;text-align:center;line-height:1.6}
+  #prixBoite .grosPrix{font-size:36px;font-weight:bold;color:#FFD700}
   .vehicule{text-align:center;pointer-events:auto}
   .vehicule .plaqueMini{display:inline-block;background:#FFD700;color:#071A2E;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:6px;letter-spacing:1px;border:1px solid #071A2E;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
   .vehicule .icone{font-size:36px;line-height:1.1;text-shadow:0 3px 6px rgba(0,0,0,.6)}
@@ -81,9 +86,17 @@
   <div id="formulaire">
     <input id="nomClient" placeholder="👤 Votre nom">
     <input id="telClient" placeholder="📞 Votre téléphone" inputmode="tel">
-    <input id="destinationClient" placeholder="🎯 Destination, ex : Plateau, Gare Sud">
+    <input id="destinationClient" placeholder="🎯 Où allez-vous ? Ex : Marcory, Zone 4" autocomplete="off">
+    <div id="suggestions"></div>
+    <select id="tailleColis" style="display:none" onchange="calculerPrix()">
+      <option value="0">📦 Petit colis ou document</option>
+      <option value="200">📦 Colis moyen (+200 F)</option>
+      <option value="500">📦 Grand colis (+500 F)</option>
+      <option value="200">🥚 Fragile (+200 F)</option>
+    </select>
     <textarea id="detailClient" rows="2" placeholder="📝 Précision, ex : je suis devant la pharmacie / colis fragile"></textarea>
     <div id="etatPosition" style="margin-top:10px;color:#BFD9EA">📍 Recherche de votre position GPS...</div>
+    <div id="prixBoite"></div>
     <button class="btn btn-ok" id="btnCommander" onclick="commander()">🚕 COMMANDER</button>
   </div>
   <div id="suivi" style="display:none">
@@ -147,11 +160,35 @@ var db=firebase.firestore();
 firebase.auth().signInAnonymously().catch(function(e){console.log(e);});
 
 let role="TAXI", maLat=null, maLng=null;
+let destLat=null, destLng=null, destNom="";
+let estimation=null, timerRecherche=null;
 let carteClient=null, marqueurMoi=null, marqueurChauffeur=null, ligneClient=null;
 let coucheSatellite=null, coucheEtiquettes=null, couchePlan=null, vueSatellite=true;
 let commandeId=null, alerteId=null;
 let infosChauffeur=null, matriculeChauffeur=null;
 let posAffichee=null, posCible=null, animationEnCours=false;
+
+/* ===== GRILLES TARIFAIRES WIN-WIN-WIN-WIN ===== */
+function arrondir50(n){ return Math.round(n/50)*50; }
+function heureDePointe(){
+  var d=new Date(), h=d.getHours(), jour=d.getDay();
+  return jour>=1&&jour<=5&&((h>=7&&h<9)||(h>=17&&h<20));
+}
+function prixTaxi(km){
+  return Math.max(1000,arrondir50(500+300*km));
+}
+function prixLivreur(km){
+  var prix=300;
+  prix+=Math.min(km,5)*140;
+  if(km>5) prix+=Math.min(km-5,7)*80;
+  if(km>12) prix+=(km-12)*55;
+  if(heureDePointe()) prix*=1.15;
+  prix+=parseInt(document.getElementById("tailleColis").value||"0");
+  return Math.max(800,arrondir50(prix));
+}
+function calculerPrixPour(km){
+  return role==="TAXI"?prixTaxi(km):prixLivreur(km);
+}
 
 function choisirRole(r){
   role=r;
@@ -159,8 +196,12 @@ function choisirRole(r){
     (r==="TAXI" ? "🚕 Commander un taxi PN3C" : "🛵 Commander un livreur PN3C");
   document.getElementById("btnCommander").textContent =
     (r==="TAXI" ? "🚕 COMMANDER MON TAXI" : "🛵 COMMANDER MON LIVREUR");
+  document.getElementById("tailleColis").style.display=(r==="LIVREUR")?"block":"none";
+  document.getElementById("destinationClient").placeholder=
+    (r==="TAXI"?"🎯 Où allez-vous ? Ex : Marcory, Zone 4":"🎯 Où livrer ? Ex : Cocody, Angré");
   document.getElementById("ecran-commande").style.display="block";
   prendrePosition();
+  calculerPrix();
 }
 function prendrePosition(){
   if(!navigator.geolocation){
@@ -168,14 +209,95 @@ function prendrePosition(){
     return;
   }
   navigator.geolocation.watchPosition(p=>{
+    var premier=maLat===null;
     maLat=p.coords.latitude; maLng=p.coords.longitude;
     document.getElementById("etatPosition").innerHTML=
       "📍 Position trouvée : "+maLat.toFixed(5)+", "+maLng.toFixed(5);
     if(marqueurMoi) marqueurMoi.setLatLng([maLat,maLng]);
+    if(premier) calculerPrix();
   },()=>{
     document.getElementById("etatPosition").textContent="❌ Autorisez la position GPS pour commander.";
   },{enableHighAccuracy:true});
 }
+
+/* ===== RECHERCHE DE DESTINATION ===== */
+document.getElementById("destinationClient").addEventListener("input",function(){
+  var texte=this.value.trim();
+  destLat=null; destLng=null; estimation=null;
+  document.getElementById("prixBoite").style.display="none";
+  clearTimeout(timerRecherche);
+  var boite=document.getElementById("suggestions");
+  if(texte.length<3){ boite.style.display="none"; return; }
+  timerRecherche=setTimeout(function(){
+    var url="https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=ci"
+      +"&viewbox=-4.15,5.55,-3.85,5.15&bounded=0&q="+encodeURIComponent(texte+", Abidjan");
+    fetch(url).then(function(r){return r.json();}).then(function(lieux){
+      if(!lieux.length){
+        boite.innerHTML="<div>❌ Lieu introuvable, précisez le quartier</div>";
+        boite.style.display="block";
+        return;
+      }
+      boite.innerHTML="";
+      lieux.forEach(function(lieu){
+        var div=document.createElement("div");
+        div.textContent="📍 "+lieu.display_name;
+        div.onclick=function(){
+          destLat=parseFloat(lieu.lat);
+          destLng=parseFloat(lieu.lon);
+          destNom=lieu.display_name;
+          document.getElementById("destinationClient").value=lieu.display_name;
+          boite.style.display="none";
+          calculerPrix();
+        };
+        boite.appendChild(div);
+      });
+      boite.style.display="block";
+    }).catch(function(e){console.log(e);});
+  },500);
+});
+
+/* ===== ITINÉRAIRES COMPARÉS, LE MOINS CHER GAGNE ===== */
+function calculerPrix(){
+  var boite=document.getElementById("prixBoite");
+  if(maLat===null||destLat===null) return;
+  boite.style.display="block";
+  boite.innerHTML="🧭 Recherche du chemin le moins cher...";
+  var url="https://router.project-osrm.org/route/v1/driving/"
+    +maLng+","+maLat+";"+destLng+","+destLat
+    +"?overview=false&alternatives=3";
+  fetch(url).then(function(r){return r.json();}).then(function(data){
+    if(!data.routes||!data.routes.length){
+      boite.innerHTML="❌ Itinéraire introuvable vers cette destination.";
+      estimation=null;
+      return;
+    }
+    var meilleur=null;
+    data.routes.forEach(function(route){
+      var km=route.distance/1000;
+      var prix=calculerPrixPour(km);
+      if(!meilleur||prix<meilleur.prix||(prix===meilleur.prix&&route.duration<meilleur.duree)){
+        meilleur={km:km,duree:route.duration/60,prix:prix};
+      }
+    });
+    estimation=meilleur;
+    var gain=Math.round(meilleur.prix*0.90);
+    var plafond=arrondir50(meilleur.prix*1.60);
+    boite.innerHTML=
+      "🛣️ "+meilleur.km.toFixed(1)+" km par la route • ⏱️ environ "+Math.max(1,Math.round(meilleur.duree))+" min"
+      +(data.routes.length>1?"<br>🧭 "+data.routes.length+" chemins comparés, le moins cher choisi":"")
+      +(role==="LIVREUR"&&heureDePointe()?"<br>🕐 Heure de pointe : +15 % seulement":"")
+      +"<div class='grosPrix'>"+meilleur.prix.toLocaleString("fr-FR")+" F</div>"
+      +(role==="TAXI"
+        ?"🐌 En cas de gros embouteillage : 40 F/min, jamais plus de <b>"+plafond.toLocaleString("fr-FR")+" F</b><br>"
+        :"")
+      +"👑 "+(role==="TAXI"?"Le chauffeur":"Le livreur")+" garde <b>"+gain.toLocaleString("fr-FR")+" F</b> sur cette course";
+  }).catch(function(e){
+    boite.innerHTML="❌ Calcul impossible, vérifiez la connexion.";
+    estimation=null;
+    console.log(e);
+  });
+}
+
 function commander(){
   var nom=document.getElementById("nomClient").value.trim();
   var tel=document.getElementById("telClient").value.trim();
@@ -183,13 +305,25 @@ function commander(){
   var detail=document.getElementById("detailClient").value.trim();
   if(!nom||!tel){ alert("👤 Nom et téléphone obligatoires, le chauffeur doit pouvoir vous joindre."); return; }
   if(maLat===null){ alert("📍 Position GPS pas encore trouvée, patientez quelques secondes."); return; }
+  if(destLat===null||!estimation){
+    alert("🎯 Choisissez votre destination dans la liste proposée, pour voir le prix avant de commander.");
+    return;
+  }
   var type=(role==="TAXI")?"🚕 COURSE TAXI":"🛵 LIVRAISON";
   db.collection("alertes").add({
     type:type,
     service:(role==="TAXI")?"TAX":"LIV",
     nom:nom, telephone:tel,
     destination:destination,
-    description:(destination?"Destination : "+destination+". ":"")+detail,
+    destLat:destLat, destLon:destLng,
+    distanceKm:Math.round(estimation.km*10)/10,
+    dureeMin:Math.round(estimation.duree),
+    prixEstime:estimation.prix,
+    prixPlafond:arrondir50(estimation.prix*1.60),
+    gainChauffeur:Math.round(estimation.prix*0.90),
+    description:"Destination : "+destination
+      +" | "+estimation.km.toFixed(1)+" km | Prix estimé : "+estimation.prix+" F"
+      +(detail?". "+detail:""),
     orientation:detail||"",
     lat:maLat, lon:maLng, lng:maLng,
     statut:"NOUVELLE", etapeAgent:"RECUE",
@@ -215,13 +349,14 @@ function suivreCommande(){
     var etapes=[["✅","Reçue"],["🛡️","CCO"],["🚕","Chauffeur"],["🛣️","En route"],["📍","Arrivé"],["🟢","Terminé"]];
     document.getElementById("etapes").innerHTML=etapes.map((e,i)=>
       '<div class="etape'+(i<=rang?" faite":"")+'"><div class="rond">'+e[0]+'</div>'+e[1]+'</div>').join("");
+    var prixTexte=a.prixEstime?"<br>💰 Prix estimé : <b>"+a.prixEstime.toLocaleString("fr-FR")+" F</b>":"";
     var msg=[
-      "✅ <b>Commande reçue par le CCO.</b><br>Recherche du "+(role==="TAXI"?"taxi":"livreur")+" PN3C le plus proche...",
-      "🛡️ <b>Prise en charge par le CCO.</b><br>On vous attribue un chauffeur vérifié au registre.",
-      "🚕 <b>Chauffeur assigné : "+(a.agentMatricule||"")+"</b><br>Il a reçu votre position, il se prépare.",
-      "🛣️ <b>Votre chauffeur est en route !</b><br>"+(a.agentMatricule||"")+" arrive vers vous.",
-      "📍 <b>Votre chauffeur est arrivé.</b><br>Signalez-vous, il est là. 🙏",
-      "🟢 <b>Course terminée.</b><br>PN3C, protégés, respectés, connectés. 🇨🇮"
+      "✅ <b>Commande reçue par le CCO.</b><br>Recherche du "+(role==="TAXI"?"taxi":"livreur")+" PN3C le plus proche..."+prixTexte,
+      "🛡️ <b>Prise en charge par le CCO.</b><br>On vous attribue un chauffeur vérifié au registre."+prixTexte,
+      "🚕 <b>Chauffeur assigné : "+(a.agentMatricule||"")+"</b><br>Il a reçu votre position, il se prépare."+prixTexte,
+      "🛣️ <b>Votre chauffeur est en route !</b><br>"+(a.agentMatricule||"")+" arrive vers vous."+prixTexte,
+      "📍 <b>Votre chauffeur est arrivé.</b><br>Signalez-vous, il est là. 🙏"+prixTexte,
+      "🟢 <b>Course terminée.</b><br>PN3C, protégés, respectés, connectés. 🇨🇮"+prixTexte
     ];
     document.getElementById("messageSuivi").innerHTML=msg[rang];
     if(a.agentMatricule){
