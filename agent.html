@@ -35,10 +35,11 @@ button{background:#f5c542;color:#111;font-weight:bold}
 .btnVert{background:#22c55e;color:#fff}
 .btnGros{background:#22c55e;color:#fff;font-size:22px;padding:22px;display:none;border:3px solid #f5c542;animation:clignoterBouton 1s infinite}
 .btnRouge{background:#ef4444;color:#fff}
-.btnCarte{width:auto;padding:10px 18px;border:2px solid #f5c542;border-radius:30px;font-size:15px;background:#1e293b;color:#f5c542}
+.btnCarte{width:auto;padding:10px 14px;border:2px solid #f5c542;border-radius:30px;font-size:14px;background:#1e293b;color:#f5c542;margin:8px 3px 0}
 #btnAppeler{display:none;width:100%;padding:18px;margin-top:10px;border-radius:10px;background:#009E60;color:#fff;font-size:20px;font-weight:bold;text-align:center;text-decoration:none;box-sizing:border-box;border:2px solid #f5c542}
 #photoAgent{width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto;border:3px solid #f5c542}
-#mapMission{height:340px;border-radius:12px;margin-top:10px;display:none;z-index:0}
+#etatPhoto{color:#cbd5e1;text-align:center;font-size:14px}
+#mapMission{height:360px;border-radius:12px;margin-top:10px;display:none;z-index:0}
 #distance{font-size:26px;font-weight:bold;color:#f5c542;text-align:center;margin-top:10px}
 #instruction{font-size:20px;font-weight:bold;color:#22c55e;text-align:center;margin-top:6px;min-height:26px}
 #reconnu{color:#22c55e;font-weight:bold;text-align:center}
@@ -63,6 +64,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
   <p id="reconnu"></p>
   <img id="photoAgent">
   <input id="photoFichier" type="file" accept="image/*">
+  <p id="etatPhoto">📸 Choisissez votre photo : le client et le CCO verront votre visage</p>
   <button id="btnService" onclick="prendreService()">🟢 PRENDRE MON SERVICE</button>
   <p id="etatService" style="color:#cbd5e1"></p>
 </div>
@@ -72,10 +74,12 @@ button{background:#f5c542;color:#111;font-weight:bold}
   <p id="detailMission"></p>
   <a id="btnAppeler" href="#">📞 APPELER LE CLIENT</a>
   <div style="text-align:center">
-    <button class="btnCarte" id="btnVueCarte" onclick="basculerVueCarte()">🗺️ Voir en plan</button>
+    <button class="btnCarte" id="btnVueCarte" onclick="basculerVueCarte()">🗺️ Plan</button>
+    <button class="btnCarte" onclick="recentrerCarte()">🎯 Recentrer</button>
+    <button class="btnCarte" onclick="zoomObjectif()">🔍 Zoom objectif</button>
   </div>
   <div id="mapMission"></div>
-  <div style="text-align:center;color:#cbd5e1;font-size:13px;margin-top:6px">👆 Appuyez sur le client ou sur votre véhicule pour les informations</div>
+  <div style="text-align:center;color:#cbd5e1;font-size:13px;margin-top:6px">👆 Zoomez librement, la carte ne bougera plus toute seule</div>
   <p id="distance"></p>
   <p id="instruction"></p>
   <button id="btnDepart" onclick="jePars()">🚔 JE PARS EN INTERVENTION</button>
@@ -95,11 +99,11 @@ firebase.initializeApp({
 });
 var db=firebase.firestore();
 var monMatricule=localStorage.getItem("pn3c_matricule")||"";
-var maPlaque="", monNom="";
+var maPlaque="", monNom="", enService=false;
 var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=null, ligne=null;
 var coucheSatellite=null, coucheEtiquettes=null, couchePlan=null, vueSatellite=true;
 var arriveSignale=false, missionVue=null, repondu=false;
-var dernierCalculRoute=0, dernierePosRoute=null, routeEnCours=false;
+var dernierCalculRoute=0, dernierePosRoute=null, routeEnCours=false, derniereRouteTracee="";
 var posAffichee=null, posCible=null;
 var moteurAnimation=null, carteCentree=false, dernierNomClient="";
 
@@ -180,14 +184,46 @@ function reconnaitre(){
 }
 if(monMatricule){ document.getElementById("matricule").value=monMatricule; reconnaitre(); }
 
+/* ===== PHOTO AU REGISTRE ===== */
+function envoyerPhotoAuRegistre(photo){
+  var etat=document.getElementById("etatPhoto");
+  if(!photo) return;
+  if(!enService||!monMatricule){
+    etat.textContent="📸 Photo gardée, elle partira au registre à la prise de service";
+    return;
+  }
+  etat.textContent="⏳ Envoi de la photo au registre...";
+  db.collection("agents").doc(monMatricule).update({photo:photo})
+  .then(function(){
+    etat.style.color="#22c55e";
+    etat.textContent="✅ Photo au registre : le client et le CCO voient votre visage";
+  })
+  .catch(function(e){
+    etat.style.color="#ef4444";
+    etat.textContent="❌ Photo bloquée : "+e.message;
+  });
+}
 document.getElementById("photoFichier").addEventListener("change",function(e){
   var f=e.target.files[0];
   if(!f) return;
   var lecteur=new FileReader();
   lecteur.onload=function(){
-    var img=document.getElementById("photoAgent");
-    img.src=lecteur.result; img.style.display="block";
-    localStorage.setItem("pn3c_photo_agent",lecteur.result);
+    var image=new Image();
+    image.onload=function(){
+      var taille=300;
+      var canvas=document.createElement("canvas");
+      canvas.width=taille; canvas.height=taille;
+      var ctx=canvas.getContext("2d");
+      var cote=Math.min(image.width,image.height);
+      var sx=(image.width-cote)/2, sy=(image.height-cote)/2;
+      ctx.drawImage(image,sx,sy,cote,cote,0,0,taille,taille);
+      var photo=canvas.toDataURL("image/jpeg",0.72);
+      var img=document.getElementById("photoAgent");
+      img.src=photo; img.style.display="block";
+      localStorage.setItem("pn3c_photo_agent",photo);
+      envoyerPhotoAuRegistre(photo);
+    };
+    image.src=lecteur.result;
   };
   lecteur.readAsDataURL(f);
 });
@@ -252,17 +288,27 @@ function prendreService(){
     }
     maPlaque=ag.plaque||"";
     monNom=ag.nom||"";
+    if(ag.photo&&!photoSauvee){
+      photoSauvee=ag.photo;
+      localStorage.setItem("pn3c_photo_agent",ag.photo);
+      var img=document.getElementById("photoAgent");
+      img.src=ag.photo; img.style.display="block";
+      document.getElementById("etatPhoto").textContent="✅ Photo déjà au registre";
+    }
     var maj={statut:"DISPONIBLE",dernierePriseService:Date.now()};
     if(!ag.pin) maj.pin=pin;
+    if(photoSauvee) maj.photo=photoSauvee;
     return db.collection("agents").doc(monMatricule).update(maj).then(function(){return ag;});
   }).then(function(ag){
     if(!ag) return;
+    enService=true;
     localStorage.setItem("pn3c_matricule",monMatricule);
     etat.style.color="#22c55e";
     etat.textContent="🟢 En service : "+(ag.nom?ag.nom+" | ":"")+monMatricule
       +" - "+SERVICES[morceaux[2]]+(ag.plaque?" | 🔢 "+ag.plaque:"")+(ag.unite?" | "+ag.unite:"")
       +(estCourse()?" - en attente de course 🎵":" - en attente de mission");
     btn.textContent="🟢 EN SERVICE";
+    if(photoSauvee) envoyerPhotoAuRegistre(photoSauvee);
     suivrePosition(); ecouterMissions();
   }).catch(function(e){
     refus("❌ Blocage : "+e.message);
@@ -297,7 +343,7 @@ function afficherMission(){
   }
   var course=estCourse();
   document.getElementById("aucuneMission").textContent="";
-  bloc.style.display="block";
+  if(bloc.style.display!=="block") bloc.style.display="block";
   document.getElementById("titreMission").textContent=
     course?"🎵 NOUVELLE COURSE PN3C":"🚨 MISSION EN COURS";
   document.getElementById("detailMission").innerHTML=
@@ -317,7 +363,7 @@ function afficherMission(){
   if(missionVue!==mission.id){
     missionVue=mission.id; arriveSignale=false;
     repondu=!!mission.agentReponduDate;
-    dernierCalculRoute=0; dernierePosRoute=null;
+    dernierCalculRoute=0; dernierePosRoute=null; derniereRouteTracee="";
     carteCentree=false; dernierNomClient="";
     if(ligne&&map){map.removeLayer(ligne);ligne=null;}
     if(marqueurAlerte&&map){map.removeLayer(marqueurAlerte);marqueurAlerte=null;}
@@ -372,7 +418,8 @@ function ficheClient(){
 }
 function ficheMoi(){
   return '<div class="ficheClient">'
-    +'<div style="font-size:44px">'+(ICONES[monService()]||"🛡️")+'</div>'
+    +(photoSauvee?'<img src="'+photoSauvee+'" style="width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid #f5c542">'
+      :'<div style="font-size:44px">'+(ICONES[monService()]||"🛡️")+'</div>')
     +'<div class="nom">'+(monNom||"Agent PN3C")+'</div>'
     +'<div>🎖️ '+monMatricule+'</div>'
     +(maPlaque?'<div><b>🔢 '+maPlaque+'</b></div>':'')
@@ -385,13 +432,25 @@ function basculerVueCarte(){
     map.removeLayer(couchePlan);
     coucheSatellite.addTo(map);
     coucheEtiquettes.addTo(map);
-    document.getElementById("btnVueCarte").textContent="🗺️ Voir en plan";
+    document.getElementById("btnVueCarte").textContent="🗺️ Plan";
   }else{
     map.removeLayer(coucheSatellite);
     map.removeLayer(coucheEtiquettes);
     couchePlan.addTo(map);
-    document.getElementById("btnVueCarte").textContent="🛰️ Voir en satellite";
+    document.getElementById("btnVueCarte").textContent="🛰️ Satellite";
   }
+}
+function recentrerCarte(){
+  if(!map||!mission) return;
+  if(maPosition){
+    map.fitBounds([[maPosition.lat,maPosition.lon],[mission.lat,mission.lon]],{padding:[50,50]});
+  }else{
+    map.setView([mission.lat,mission.lon],16);
+  }
+}
+function zoomObjectif(){
+  if(!map||!mission) return;
+  map.setView([mission.lat,mission.lon],19);
 }
 function demarrerMoteurAnimation(){
   if(moteurAnimation) return;
@@ -428,7 +487,7 @@ function calculerItineraire(){
   var maintenant=Date.now();
   var bouge=dernierePosRoute
     ?distanceMetres(maPosition.lat,maPosition.lon,dernierePosRoute.lat,dernierePosRoute.lon):9999;
-  if(maintenant-dernierCalculRoute<12000 && bouge<60) return;
+  if(maintenant-dernierCalculRoute<15000 && bouge<80) return;
   dernierCalculRoute=maintenant;
   dernierePosRoute={lat:maPosition.lat,lon:maPosition.lon};
   routeEnCours=true;
@@ -439,9 +498,13 @@ function calculerItineraire(){
     routeEnCours=false;
     if(!data.routes||!data.routes[0]) return;
     var route=data.routes[0];
-    var points=route.geometry.coordinates.map(function(c){return [c[1],c[0]];});
-    if(ligne) map.removeLayer(ligne);
-    ligne=L.polyline(points,{color:"#22c55e",weight:6}).addTo(map);
+    var signature=route.geometry.coordinates.length+"_"+Math.round(route.distance);
+    if(signature!==derniereRouteTracee){
+      derniereRouteTracee=signature;
+      var points=route.geometry.coordinates.map(function(c){return [c[1],c[0]];});
+      if(ligne) ligne.setLatLngs(points);
+      else ligne=L.polyline(points,{color:"#22c55e",weight:6}).addTo(map);
+    }
     var km=(route.distance/1000).toFixed(1);
     var min=Math.max(1,Math.round(route.duration/60));
     document.getElementById("distance").textContent=
@@ -462,7 +525,7 @@ function calculerItineraire(){
 function majGuidage(){
   if(!mission||!mission.lat||!mission.lon) return;
   var el=document.getElementById("mapMission");
-  el.style.display="block";
+  if(el.style.display!=="block") el.style.display="block";
   if(!map){
     map=L.map("mapMission").setView([mission.lat,mission.lon],16);
     coucheSatellite=L.tileLayer(
@@ -483,11 +546,14 @@ function majGuidage(){
       .addTo(map).bindPopup(ficheClient());
     dernierNomClient=mission.nom||"";
   }else{
-    marqueurAlerte.setLatLng([mission.lat,mission.lon]);
+    var posActuelle=marqueurAlerte.getLatLng();
+    if(Math.abs(posActuelle.lat-mission.lat)>0.00001||Math.abs(posActuelle.lng-mission.lon)>0.00001){
+      marqueurAlerte.setLatLng([mission.lat,mission.lon]);
+    }
     if(dernierNomClient!==(mission.nom||"")){
       dernierNomClient=mission.nom||"";
       marqueurAlerte.setIcon(iconeClient());
-      marqueurAlerte.setPopupContent(ficheClient());
+      if(!marqueurAlerte.isPopupOpen()) marqueurAlerte.setPopupContent(ficheClient());
     }
   }
   if(maPosition){
@@ -549,6 +615,7 @@ function missionTerminee(){
   db.collection("agents").doc(monMatricule).update({statut:"DISPONIBLE"});
   arriveSignale=false; repondu=false;
   if(ligne&&map){map.removeLayer(ligne);ligne=null;}
+  derniereRouteTracee="";
   document.getElementById("btnTermine").style.display="none";
   document.getElementById("btnDepart").style.display="block";
   document.getElementById("btnDepart").textContent=
