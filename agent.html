@@ -23,6 +23,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
 .btnGros{background:#22c55e;color:#fff;font-size:22px;padding:22px;display:none;border:3px solid #f5c542;animation:clignoterBouton 1s infinite}
 .btnRouge{background:#ef4444;color:#fff}
 .btnVert{background:#009E60;color:#fff}
+.btnOrange{background:#f97316;color:#fff}
 .btnCarte{width:auto;padding:10px 14px;border:2px solid #f5c542;border-radius:30px;font-size:14px;background:#1e293b;color:#f5c542;margin:8px 3px 0}
 #btnAppeler{display:none;width:100%;padding:18px;margin-top:10px;border-radius:10px;background:#009E60;color:#fff;font-size:20px;font-weight:bold;text-align:center;text-decoration:none;box-sizing:border-box;border:2px solid #f5c542}
 #photoAgent{width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto;border:3px solid #f5c542}
@@ -31,6 +32,9 @@ button{background:#f5c542;color:#111;font-weight:bold}
 #compteur{display:none;background:rgba(245,197,66,.14);border:2px solid #f5c542;border-radius:16px;padding:14px;margin-top:12px;text-align:center;line-height:1.6}
 #compteur .gros{font-size:34px;font-weight:bold;color:#f5c542}
 #soldeGros{font-size:40px;font-weight:bold;color:#22c55e;text-align:center}
+#modePaiement{text-align:center;font-weight:bold;margin:6px 0}
+#numerosOfficiels{display:none;background:#0b1220;border:2px solid #f5c542;border-radius:12px;padding:12px;margin-top:12px;text-align:center;line-height:1.8}
+#numerosOfficiels b{font-size:20px;color:#f5c542;letter-spacing:1px}
 .totaux{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:12px;text-align:center}
 .totaux div{background:#0b1220;border-radius:10px;padding:10px 4px}
 .totaux b{color:#f5c542;font-size:17px;display:block}
@@ -70,15 +74,19 @@ button{background:#f5c542;color:#111;font-weight:bold}
   <b>👛 MON PORTEFEUILLE PN3C</b>
   <div id="soldeGros">0 F</div>
   <p id="etatSolde" style="text-align:center;color:#cbd5e1;margin:4px 0"></p>
+  <p id="modePaiement">🧪 Mode TEST : recharge automatique</p>
+  <div id="numerosOfficiels"></div>
   <div class="totaux">
     <div><b id="gainJour">0 F</b>Aujourd'hui</div>
     <div><b id="gainSemaine">0 F</b>7 jours</div>
     <div><b id="gainMois">0 F</b>30 jours</div>
   </div>
   <button class="btnVert" onclick="demanderRecharge()">💳 RECHARGER MON PORTEFEUILLE</button>
+  <p id="instructionsRecharge" style="color:#cbd5e1;font-size:14px;text-align:center"></p>
+  <button class="btnOrange" onclick="demanderRemboursement()">↩️ DEMANDER UN REMBOURSEMENT</button>
   <p style="color:#cbd5e1;font-size:14px;text-align:center">
-    Envoyez le montant par Wave ou Orange Money sur le numéro officiel PN3C communiqué par le CCO,
-    puis appuyez sur ce bouton : le CCO valide et votre solde monte.
+    Erreur de recharge ? Réclamez la différence ici.
+    Le CCO vous renvoie l'argent et votre solde baisse du même montant.
   </p>
   <b>📋 MES DERNIÈRES COURSES</b>
   <div id="listeCourses"><p style="color:#cbd5e1">Aucune course terminée pour le moment.</p></div>
@@ -118,6 +126,7 @@ firebase.initializeApp({
 var db=firebase.firestore();
 var monMatricule=localStorage.getItem("pn3c_matricule")||"";
 var maPlaque="", monNom="", enService=false, monSolde=null;
+var modeRecharge="TEST", numeroWavePN3C="", numeroOrangePN3C="";
 var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=null, ligne=null;
 var coucheSatellite=null, coucheEtiquettes=null, couchePlan=null, vueSatellite=true;
 var arriveSignale=false, missionVue=null, repondu=false;
@@ -180,7 +189,43 @@ setInterval(function(){
   majCompteur();
 },10000);
 
-/* ===== PORTEFEUILLE ET GAINS ===== */
+/* ===== PORTEFEUILLE DEUX MODES, NUMÉROS OFFICIELS, REMBOURSEMENT ===== */
+function majModeAffiche(){
+  var el=document.getElementById("modePaiement");
+  var instructions=document.getElementById("instructionsRecharge");
+  var numeros=document.getElementById("numerosOfficiels");
+  if(numeroWavePN3C||numeroOrangePN3C){
+    numeros.style.display="block";
+    numeros.innerHTML="📱 <b style='font-size:15px;color:#fff'>Envoyez votre recharge sur :</b><br>"
+      +(numeroWavePN3C?"💙 Wave PN3C<br><b>"+numeroWavePN3C+"</b><br>":"")
+      +(numeroOrangePN3C?"🧡 Orange Money PN3C<br><b>"+numeroOrangePN3C+"</b>":"");
+  }else{
+    numeros.style.display="none";
+  }
+  if(modeRecharge==="REEL"){
+    el.textContent="👮 Mode RÉEL : validation par le CCO";
+    el.style.color="#22c55e";
+    instructions.innerHTML=
+      "1️⃣ Envoyez le montant sur le numéro officiel PN3C ci-dessus<br>"
+      +"2️⃣ Appuyez sur le bouton et entrez le montant et le numéro de transaction du SMS<br>"
+      +"3️⃣ Le CCO vérifie la réception et valide, votre solde monte";
+  }else{
+    el.textContent="🧪 Mode TEST : recharge automatique";
+    el.style.color="#f59e0b";
+    instructions.innerHTML=
+      "Mode test PN3C : entrez un montant et une référence de transaction,<br>"
+      +"votre solde monte immédiatement, sans attendre le CCO.";
+  }
+}
+function ecouterConfigPaiement(){
+  db.collection("config").doc("paiement").onSnapshot(function(docu){
+    var conf=docu.exists?docu.data():{};
+    modeRecharge=(conf.modeRecharge==="REEL")?"REEL":"TEST";
+    numeroWavePN3C=conf.numeroWave||"";
+    numeroOrangePN3C=conf.numeroOrange||"";
+    majModeAffiche();
+  },function(e){ majModeAffiche(); console.log(e); });
+}
 function majSoldeAffiche(){
   var el=document.getElementById("soldeGros");
   var etat=document.getElementById("etatSolde");
@@ -200,6 +245,7 @@ function majSoldeAffiche(){
 function ecouterPortefeuille(){
   if(!estCourse()) return;
   document.getElementById("blocGains").style.display="block";
+  ecouterConfigPaiement();
   db.collection("agents").doc(monMatricule).onSnapshot(function(docu){
     if(!docu.exists) return;
     var ag=docu.data();
@@ -246,21 +292,127 @@ function ecouterPortefeuille(){
   },function(e){console.log(e);});
 }
 function demanderRecharge(){
-  var montant=prompt("💳 Montant de la recharge en francs CFA ?\nEx : 5000");
-  if(montant===null) return;
-  montant=parseInt(montant.replace(/\s/g,""));
-  if(!montant||montant<500){ alert("❌ Montant minimum : 500 F."); return; }
-  db.collection("recharges").add({
+  var saisie=prompt(modeRecharge==="REEL"
+    ?"💳 Montant envoyé par Wave ou Orange Money ?\nEx : 5000"
+    :"🧪 TEST - Montant de la recharge ?\nEx : 5000");
+  if(saisie===null) return;
+  var montant=parseInt(saisie.replace(/[^0-9]/g,""));
+  if(!montant||montant<100){
+    alert("❌ Entrez un montant d'au moins 100 F.\nEx : 5000");
+    return;
+  }
+  var reference=prompt("🧾 Numéro de transaction du SMS Wave ou Orange Money ?\n"
+    +"Recopiez-le exactement comme dans le SMS.");
+  if(reference===null) return;
+  reference=reference.trim().toUpperCase().replace(/\s/g,"");
+  if(reference.length<6){
+    alert("❌ Référence trop courte. Recopiez le numéro de transaction complet du SMS.");
+    return;
+  }
+  db.collection("recharges").where("reference","==",reference).get()
+  .then(function(snap){
+    if(!snap.empty){
+      alert("⛔ Cette transaction a déjà été utilisée pour une recharge.\n"
+        +"Chaque SMS ne sert qu'une seule fois.");
+      return null;
+    }
+    if(modeRecharge==="REEL"){
+      return db.collection("recharges").add({
+        matricule:monMatricule,
+        nom:monNom,
+        montant:montant,
+        reference:reference,
+        statut:"EN_ATTENTE",
+        mode:"REEL",
+        dateDemande:Date.now()
+      }).then(function(){ return "ATTENTE"; });
+    }
+    var refAgent=db.collection("agents").doc(monMatricule);
+    var refRecharge=db.collection("recharges").doc();
+    return db.runTransaction(function(transaction){
+      return transaction.get(refAgent).then(function(docu){
+        var solde=(docu.exists&&docu.data().soldePortefeuille!==undefined)
+          ?docu.data().soldePortefeuille:0;
+        transaction.update(refAgent,{soldePortefeuille:solde+montant});
+        transaction.set(refRecharge,{
+          matricule:monMatricule,
+          nom:monNom,
+          montant:montant,
+          reference:reference,
+          statut:"VALIDEE_AUTO",
+          mode:"TEST",
+          dateDemande:Date.now(),
+          dateValidation:Date.now()
+        });
+        return solde+montant;
+      });
+    });
+  }).then(function(resultat){
+    if(resultat===null||resultat===undefined) return;
+    if(resultat==="ATTENTE"){
+      alert("✅ Demande de recharge de "+montant.toLocaleString("fr-FR")+" F envoyée au CCO.\n"
+        +"Dès que le CCO confirme la réception de l'argent, votre solde monte automatiquement.");
+      parler("Demande de recharge envoyée au CCO. En attente de validation.",true);
+      return;
+    }
+    alert("✅ Recharge validée automatiquement !\n"
+      +"💳 +"+montant.toLocaleString("fr-FR")+" F\n"
+      +"👛 Nouveau solde : "+resultat.toLocaleString("fr-FR")+" F");
+    parler("Recharge validée. Nouveau solde "+resultat+" francs. Bonnes courses.",true);
+    if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  }).catch(function(e){ alert("❌ Blocage : "+e.message); });
+}
+function demanderRemboursement(){
+  if(monSolde===null||monSolde<=0){
+    alert("👛 Votre solde est à zéro, il n'y a rien à rembourser.");
+    return;
+  }
+  var saisie=prompt("↩️ Montant du remboursement demandé ?\n"
+    +"Votre solde actuel : "+monSolde.toLocaleString("fr-FR")+" F\n"
+    +"Ex : vous avez rechargé 100000 au lieu de 10000, demandez 90000");
+  if(saisie===null) return;
+  var montant=parseInt(saisie.replace(/[^0-9]/g,""));
+  if(!montant||montant<100){
+    alert("❌ Entrez un montant d'au moins 100 F.");
+    return;
+  }
+  if(montant>monSolde){
+    alert("⛔ Impossible : vous demandez "+montant.toLocaleString("fr-FR")+" F\n"
+      +"mais votre solde est de "+monSolde.toLocaleString("fr-FR")+" F.\n"
+      +"Le remboursement maximum est votre solde actuel.");
+    return;
+  }
+  var raison=prompt("📝 Raison du remboursement ?\nEx : erreur de recharge, 100000 au lieu de 10000");
+  if(raison===null) return;
+  raison=raison.trim();
+  var numeroRetour=prompt("📱 Numéro Wave ou Orange où le CCO doit vous renvoyer l'argent ?");
+  if(numeroRetour===null) return;
+  numeroRetour=numeroRetour.trim();
+  if(numeroRetour.replace(/[^0-9]/g,"").length<8){
+    alert("❌ Entrez un numéro valide pour recevoir le remboursement.");
+    return;
+  }
+  if(!confirm("↩️ Confirmer la demande ?\n"
+    +"Montant : "+montant.toLocaleString("fr-FR")+" F\n"
+    +"Renvoyé sur : "+numeroRetour+"\n"
+    +"Après validation du CCO, votre solde passera de "
+    +monSolde.toLocaleString("fr-FR")+" F à "
+    +(monSolde-montant).toLocaleString("fr-FR")+" F.")) return;
+  db.collection("remboursements").add({
     matricule:monMatricule,
     nom:monNom,
     montant:montant,
+    raison:raison,
+    numeroRetour:numeroRetour,
+    soldeAuMoment:monSolde,
     statut:"EN_ATTENTE",
     dateDemande:Date.now()
   }).then(function(){
-    alert("✅ Demande de recharge de "+montant.toLocaleString("fr-FR")+" F envoyée au CCO.\n"
-      +"Envoyez l'argent par Wave ou Orange Money sur le numéro officiel PN3C, "
-      +"le CCO valide et votre solde monte.");
-    parler("Demande de recharge envoyée au CCO.",true);
+    alert("✅ Demande de remboursement de "+montant.toLocaleString("fr-FR")+" F envoyée au CCO.\n"
+      +"Le CCO vous renvoie l'argent sur le "+numeroRetour
+      +", puis valide : votre solde baissera du même montant.");
+    parler("Demande de remboursement envoyée au CCO.",true);
+    if(navigator.vibrate) navigator.vibrate([200,100,200]);
   }).catch(function(e){ alert("❌ Blocage : "+e.message); });
 }
 function debiterPortefeuille(prixFinal){
