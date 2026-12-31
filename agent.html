@@ -18,15 +18,23 @@ h1{color:#f5c542;text-align:center;font-size:22px}
   50%{background:#7f1d1d;border:3px solid #f5c542}
   100%{background:#16233c;border:3px solid #ef4444}
 }
+@keyframes clignoterDoux{
+  0%{background:#16233c;border:3px solid #22c55e}
+  50%{background:#14532d;border:3px solid #f5c542}
+  100%{background:#16233c;border:3px solid #22c55e}
+}
 .clignote{animation:clignoter 0.8s infinite}
+.clignoteDoux{animation:clignoterDoux 1.4s infinite}
 input,button{width:100%;padding:14px;margin-top:10px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
 button{background:#f5c542;color:#111;font-weight:bold}
 .btnVert{background:#22c55e;color:#fff}
 .btnGros{background:#22c55e;color:#fff;font-size:22px;padding:22px;display:none}
 .btnRouge{background:#ef4444;color:#fff}
+#btnAppeler{display:none;width:100%;padding:18px;margin-top:10px;border-radius:10px;background:#009E60;color:#fff;font-size:20px;font-weight:bold;text-align:center;text-decoration:none;box-sizing:border-box;border:2px solid #f5c542}
 #photoAgent{width:110px;height:110px;border-radius:50%;object-fit:cover;display:none;margin:10px auto;border:3px solid #f5c542}
 #mapMission{height:320px;border-radius:12px;margin-top:10px;display:none;z-index:0}
 #distance{font-size:26px;font-weight:bold;color:#f5c542;text-align:center;margin-top:10px}
+#instruction{font-size:20px;font-weight:bold;color:#22c55e;text-align:center;margin-top:6px;min-height:26px}
 #reconnu{color:#22c55e;font-weight:bold;text-align:center}
 </style>
 </head>
@@ -45,10 +53,12 @@ button{background:#f5c542;color:#111;font-weight:bold}
 </div>
 
 <div class="carte" id="blocMission" style="display:none">
-  <b>🚨 MISSION EN COURS</b>
+  <b id="titreMission">🚨 MISSION EN COURS</b>
   <p id="detailMission"></p>
+  <a id="btnAppeler" href="#">📞 APPELER LE CLIENT</a>
   <div id="mapMission"></div>
   <p id="distance"></p>
+  <p id="instruction"></p>
   <button id="btnDepart" onclick="jePars()">🚔 JE PARS EN INTERVENTION</button>
   <button id="btnArrive" class="btnGros" onclick="jeSuisArrive()">📍 JE SUIS ARRIVÉ</button>
   <button id="btnTermine" class="btnRouge" style="display:none" onclick="missionTerminee()">✅ MISSION TERMINÉE</button>
@@ -68,9 +78,24 @@ var db=firebase.firestore();
 var monMatricule=localStorage.getItem("pn3c_matricule")||"";
 var maPosition=null, mission=null, map=null, marqueurMoi=null, marqueurAlerte=null, ligne=null;
 var arriveSignale=false, missionVue=null, repondu=false;
+var dernierCalculRoute=0, dernierePosRoute=null, routeEnCours=false;
 
 var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
+
+function monService(){
+  var m=monMatricule.split("-");
+  return m.length===4?m[2]:"";
+}
+function estCourse(){
+  var s=monService();
+  if(s==="TAX"||s==="LIV") return true;
+  if(mission){
+    var t=((mission.type||"")+" "+(mission.service||"")).toUpperCase();
+    if(/COURSE|TAXI|LIVRAISON|LIVREUR/.test(t)) return true;
+  }
+  return false;
+}
 
 var audioCtx=null;
 function debloquerSon(){
@@ -90,13 +115,35 @@ function bip(){
     osc.start(); osc.stop(audioCtx.currentTime+0.3);
   }catch(e){}
 }
-document.addEventListener("click",debloquerSon);
-setInterval(function(){
-  if(mission && !repondu){
+function melodieDouce(){
+  debloquerSon();
+  if(!audioCtx) return;
+  try{
+    [659,880,1046].forEach(function(freq,i){
+      var osc=audioCtx.createOscillator(), gain=audioCtx.createGain();
+      osc.type="sine"; osc.frequency.value=freq;
+      var debut=audioCtx.currentTime+i*0.22;
+      gain.gain.setValueAtTime(0.14,debut);
+      gain.gain.exponentialRampToValueAtTime(0.001,debut+0.4);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(debut); osc.stop(debut+0.45);
+    });
+  }catch(e){}
+}
+function sonMission(){
+  if(estCourse()){
+    melodieDouce();
+    if(navigator.vibrate) navigator.vibrate([200,100,200]);
+  }else{
     bip();
     if(navigator.vibrate) navigator.vibrate([400,150,400]);
   }
-},2000);
+}
+document.addEventListener("click",debloquerSon);
+setInterval(function(){
+  if(mission && !repondu) sonMission();
+},estCourseIntervalle());
+function estCourseIntervalle(){ return 3000; }
 
 function reconnaitre(){
   var m=document.getElementById("matricule").value.trim().toUpperCase();
@@ -188,7 +235,8 @@ function prendreService(){
     localStorage.setItem("pn3c_matricule",monMatricule);
     etat.style.color="#22c55e";
     etat.textContent="🟢 En service : "+(ag.nom?ag.nom+" | ":"")+monMatricule
-      +" - "+SERVICES[morceaux[2]]+(ag.unite?" | "+ag.unite:"")+" - en attente de mission";
+      +" - "+SERVICES[morceaux[2]]+(ag.unite?" | "+ag.unite:"")
+      +(estCourse()?" - en attente de course 🎵":" - en attente de mission");
     btn.textContent="🟢 EN SERVICE";
     suivrePosition(); ecouterMissions();
   }).catch(function(e){
@@ -215,36 +263,111 @@ function afficherMission(){
   if(!mission){
     bloc.style.display="none";
     bloc.classList.remove("clignote");
-    document.getElementById("aucuneMission").textContent="Aucune mission pour le moment. Restez prêt, soldat. 🫡";
+    bloc.classList.remove("clignoteDoux");
+    document.getElementById("aucuneMission").textContent=
+      estCourse()?"Aucune course pour le moment. Restez prêt, le client arrive. 🚕"
+                 :"Aucune mission pour le moment. Restez prêt, soldat. 🫡";
     missionVue=null; repondu=false;
     return;
   }
+  var course=estCourse();
   document.getElementById("aucuneMission").textContent="";
   bloc.style.display="block";
+  document.getElementById("titreMission").textContent=
+    course?"🎵 NOUVELLE COURSE PN3C":"🚨 MISSION EN COURS";
   document.getElementById("detailMission").innerHTML=
     "<b>"+(mission.type||"Alerte")+"</b><br>"
     +(mission.nom?"👤 "+mission.nom+(mission.telephone?" - 📞 "+mission.telephone:"")+"<br>":"")
     +(mission.destination?"🎯 Destination : "+mission.destination+"<br>":"")
     +"📍 "+(mission.orientation||mission.adresse||mission.lieu||"Position sur la carte")+"<br>"
     +(mission.description?"📝 "+mission.description:"");
+  var btnAppeler=document.getElementById("btnAppeler");
+  if(mission.telephone){
+    btnAppeler.href="tel:"+mission.telephone.replace(/\s/g,"");
+    btnAppeler.textContent=course?"📞 APPELER LE CLIENT":"📞 APPELER LE CITOYEN";
+    btnAppeler.style.display="block";
+  }else{
+    btnAppeler.style.display="none";
+  }
   if(missionVue!==mission.id){
     missionVue=mission.id; arriveSignale=false;
     repondu=!!mission.agentReponduDate;
+    dernierCalculRoute=0; dernierePosRoute=null;
+    document.getElementById("instruction").textContent="";
     document.getElementById("btnDepart").style.display="block";
-    document.getElementById("btnDepart").textContent=repondu?"🚔 EN ROUTE... suivez le guidage":"🚔 JE PARS EN INTERVENTION";
+    document.getElementById("btnDepart").textContent=
+      repondu?(course?"🚕 EN ROUTE VERS LE CLIENT...":"🚔 EN ROUTE... suivez le guidage")
+             :(course?"🚕 J'ACCEPTE, JE PARS CHERCHER LE CLIENT":"🚔 JE PARS EN INTERVENTION");
     document.getElementById("btnArrive").style.display="none";
     document.getElementById("btnTermine").style.display="none";
-    bip();
-    if(navigator.vibrate) navigator.vibrate([500,200,500,200,800]);
+    document.getElementById("btnTermine").textContent=
+      course?"✅ COURSE TERMINÉE":"✅ MISSION TERMINÉE";
+    sonMission();
   }
-  if(repondu) bloc.classList.remove("clignote");
-  else bloc.classList.add("clignote");
+  bloc.classList.remove("clignote");
+  bloc.classList.remove("clignoteDoux");
+  if(!repondu) bloc.classList.add(course?"clignoteDoux":"clignote");
   majGuidage();
 }
 function distanceMetres(lat1,lon1,lat2,lon2){
   var R=6371000,dLat=(lat2-lat1)*Math.PI/180,dLon=(lon2-lon1)*Math.PI/180;
   var a=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
   return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+function traduireManoeuvre(etape){
+  if(!etape||!etape.maneuver) return "";
+  var m=etape.maneuver;
+  var d=Math.round(etape.distance||0);
+  var rue=etape.name?(" sur "+etape.name):"";
+  var course=estCourse();
+  if(m.type==="arrive") return course?"🏁 Vous arrivez chez le client":"🏁 Vous êtes sur l'objectif";
+  if(m.type==="depart") return (course?"🧭 Partez":"🧭 Cap initial")+rue;
+  if(m.modifier==="left") return "⬅️ "+(course?"Tournez à gauche":"Virez à gauche")+" dans "+d+" m"+rue;
+  if(m.modifier==="right") return "➡️ "+(course?"Tournez à droite":"Virez à droite")+" dans "+d+" m"+rue;
+  if(m.modifier==="slight left") return "↖️ Serrez à gauche dans "+d+" m"+rue;
+  if(m.modifier==="slight right") return "↗️ Serrez à droite dans "+d+" m"+rue;
+  if(m.modifier==="sharp left") return "⬅️ Virage serré à gauche dans "+d+" m"+rue;
+  if(m.modifier==="sharp right") return "➡️ Virage serré à droite dans "+d+" m"+rue;
+  if(m.modifier==="uturn") return "🔄 Demi-tour dans "+d+" m";
+  if(m.type==="roundabout"||m.type==="rotary") return "🔄 Rond-point dans "+d+" m"+rue;
+  return "⬆️ "+(course?"Continuez tout droit":"Maintenez le cap")+" "+d+" m"+rue;
+}
+function calculerItineraire(){
+  if(!mission||!maPosition||routeEnCours) return;
+  var maintenant=Date.now();
+  var bouge=dernierePosRoute
+    ?distanceMetres(maPosition.lat,maPosition.lon,dernierePosRoute.lat,dernierePosRoute.lon):9999;
+  if(maintenant-dernierCalculRoute<12000 && bouge<60) return;
+  dernierCalculRoute=maintenant;
+  dernierePosRoute={lat:maPosition.lat,lon:maPosition.lon};
+  routeEnCours=true;
+  var url="https://router.project-osrm.org/route/v1/driving/"
+    +maPosition.lon+","+maPosition.lat+";"+mission.lon+","+mission.lat
+    +"?overview=full&geometries=geojson&steps=true";
+  fetch(url).then(function(r){return r.json();}).then(function(data){
+    routeEnCours=false;
+    if(!data.routes||!data.routes[0]) return;
+    var route=data.routes[0];
+    var points=route.geometry.coordinates.map(function(c){return [c[1],c[0]];});
+    if(ligne) map.removeLayer(ligne);
+    ligne=L.polyline(points,{color:"#22c55e",weight:6}).addTo(map);
+    map.fitBounds(ligne.getBounds(),{padding:[30,30]});
+    var km=(route.distance/1000).toFixed(1);
+    var min=Math.max(1,Math.round(route.duration/60));
+    document.getElementById("distance").textContent=
+      estCourse()?"🚕 Client à "+km+" km par la route • ⏱️ "+min+" min"
+                 :"🎯 Objectif à "+km+" km par la route • ⏱️ "+min+" min";
+    var etapes=route.legs&&route.legs[0]?route.legs[0].steps:[];
+    var prochaine=null;
+    for(var i=0;i<etapes.length;i++){
+      if(etapes[i].maneuver&&etapes[i].maneuver.type!=="depart"){prochaine=etapes[i];break;}
+    }
+    if(!prochaine&&etapes.length) prochaine=etapes[etapes.length-1];
+    document.getElementById("instruction").textContent=traduireManoeuvre(prochaine);
+  }).catch(function(e){
+    routeEnCours=false;
+    console.log("Itinéraire OSRM indisponible, ligne droite gardée",e);
+  });
 }
 function majGuidage(){
   if(!mission||!mission.lat||!mission.lon) return;
@@ -255,21 +378,26 @@ function majGuidage(){
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
   }
   if(marqueurAlerte) map.removeLayer(marqueurAlerte);
-  marqueurAlerte=L.marker([mission.lat,mission.lon]).addTo(map).bindPopup("🚨 "+(mission.type||"Alerte"));
+  marqueurAlerte=L.marker([mission.lat,mission.lon]).addTo(map)
+    .bindPopup(estCourse()?"👤 Votre client":"🚨 "+(mission.type||"Alerte"));
   if(maPosition){
     if(marqueurMoi) map.removeLayer(marqueurMoi);
     marqueurMoi=L.circleMarker([maPosition.lat,maPosition.lon],{radius:9,color:"#22c55e",fillColor:"#22c55e",fillOpacity:1}).addTo(map).bindPopup("👮 Vous");
-    if(ligne) map.removeLayer(ligne);
-    ligne=L.polyline([[maPosition.lat,maPosition.lon],[mission.lat,mission.lon]],{color:"#f5c542",weight:4}).addTo(map);
-    map.fitBounds(ligne.getBounds(),{padding:[30,30]});
     var d=distanceMetres(maPosition.lat,maPosition.lon,mission.lat,mission.lon);
-    document.getElementById("distance").textContent=
-      d>=1000?"🎯 "+(d/1000).toFixed(1)+" km de l'alerte":"🎯 "+Math.round(d)+" m de l'alerte";
+    if(!ligne){
+      ligne=L.polyline([[maPosition.lat,maPosition.lon],[mission.lat,mission.lon]],{color:"#f5c542",weight:4}).addTo(map);
+      map.fitBounds(ligne.getBounds(),{padding:[30,30]});
+    }
+    calculerItineraire();
     if(d<=100&&!arriveSignale){
       arriveSignale=true;
       document.getElementById("btnArrive").style.display="block";
-      document.getElementById("distance").textContent="📍 VOUS ÊTES ARRIVÉ SUR PLACE";
+      document.getElementById("distance").textContent=
+        estCourse()?"📍 LE CLIENT EST À MOINS DE 100 M":"📍 VOUS ÊTES SUR L'OBJECTIF";
+      document.getElementById("instruction").textContent=
+        estCourse()?"👀 Cherchez votre client, puis confirmez":"🫡 Confirmez votre arrivée";
       if(navigator.vibrate) navigator.vibrate([500,200,500,200,500]);
+      if(estCourse()) melodieDouce();
     }
   }
 }
@@ -277,6 +405,7 @@ function jePars(){
   if(!mission) return;
   repondu=true;
   document.getElementById("blocMission").classList.remove("clignote");
+  document.getElementById("blocMission").classList.remove("clignoteDoux");
   if(navigator.vibrate) navigator.vibrate(0);
   db.collection("alertes").doc(mission.id).update({
     etapeAgent:"EN_ROUTE",
@@ -285,7 +414,10 @@ function jePars(){
     agentLat:maPosition?maPosition.lat:null,
     agentLon:maPosition?maPosition.lon:null
   });
-  document.getElementById("btnDepart").textContent="🚔 EN ROUTE... suivez le guidage";
+  document.getElementById("btnDepart").textContent=
+    estCourse()?"🚕 EN ROUTE VERS LE CLIENT...":"🚔 EN ROUTE... suivez le guidage";
+  dernierCalculRoute=0;
+  calculerItineraire();
 }
 function jeSuisArrive(){
   if(!mission) return;
@@ -301,9 +433,11 @@ function missionTerminee(){
   });
   db.collection("agents").doc(monMatricule).update({statut:"DISPONIBLE"});
   arriveSignale=false; repondu=false;
+  if(ligne&&map){map.removeLayer(ligne);ligne=null;}
   document.getElementById("btnTermine").style.display="none";
   document.getElementById("btnDepart").style.display="block";
-  document.getElementById("btnDepart").textContent="🚔 JE PARS EN INTERVENTION";
+  document.getElementById("btnDepart").textContent=
+    estCourse()?"🚕 J'ACCEPTE, JE PARS CHERCHER LE CLIENT":"🚔 JE PARS EN INTERVENTION";
 }
 </script>
 </body>
