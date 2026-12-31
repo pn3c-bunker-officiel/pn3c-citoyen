@@ -24,7 +24,9 @@
   .ecran h3{color:#FFD700;margin-top:0}
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
   .btn-ok{background:#009E60;color:white}
+  .btn-partage{background:#25D366;color:white;border:2px solid #FFD700}
   input,textarea,select{width:100%;padding:14px;border-radius:10px;border:none;font-size:16px;margin-top:10px;font-family:Arial,sans-serif}
+  label{display:block;margin:14px 0 0;color:#FFD700;font-weight:bold}
   .carte{height:340px;border-radius:12px;margin-top:12px;z-index:0}
   .retour{display:block;text-align:center;color:#FFD700;margin-top:20px;font-size:16px}
   .pied{text-align:center;color:#8FB3CC;font-size:13px;padding:12px}
@@ -88,20 +90,30 @@
     <input id="telClient" placeholder="📞 Votre téléphone" inputmode="tel">
     <input id="destinationClient" placeholder="🎯 Où allez-vous ? Ex : Marcory, Zone 4" autocomplete="off">
     <div id="suggestions"></div>
-    <select id="tailleColis" style="display:none" onchange="calculerPrix()">
-      <option value="0">📦 Petit colis ou document</option>
-      <option value="200">📦 Colis moyen (+200 F)</option>
-      <option value="500">📦 Grand colis (+500 F)</option>
-      <option value="200">🥚 Fragile (+200 F)</option>
-    </select>
-    <textarea id="detailClient" rows="2" placeholder="📝 Précision, ex : je suis devant la pharmacie / colis fragile"></textarea>
+    <div id="blocColis" style="display:none">
+      <label>📦 Taille du colis</label>
+      <select id="tailleColis" onchange="calculerPrix()">
+        <option value="0">📦 Petit colis ou document</option>
+        <option value="200">📦 Colis moyen (+200 F)</option>
+        <option value="500">📦 Grand colis (+500 F)</option>
+        <option value="200">🥚 Fragile (+200 F)</option>
+      </select>
+      <label>📝 Description du colis</label>
+      <textarea id="descriptionColis" rows="3" placeholder="Ex : enveloppe avec documents, carton de chaussures, téléphone dans son carton, nourriture... Précisez si c'est fragile ou précieux"></textarea>
+      <label>👤 Destinataire du colis</label>
+      <input id="destinataireNom" placeholder="👤 Nom de la personne qui reçoit">
+      <input id="destinataireTel" placeholder="📞 Téléphone du destinataire" inputmode="tel">
+    </div>
+    <textarea id="detailClient" rows="2" placeholder="📝 Précision, ex : je suis devant la pharmacie"></textarea>
     <div id="etatPosition" style="margin-top:10px;color:#BFD9EA">📍 Recherche de votre position GPS...</div>
+    <button class="btn btn-partage" onclick="partagerPosition()">💬 PARTAGER MA POSITION SUR WHATSAPP</button>
     <div id="prixBoite"></div>
     <button class="btn btn-ok" id="btnCommander" onclick="commander()">🚕 COMMANDER</button>
   </div>
   <div id="suivi" style="display:none">
     <div class="etapes" id="etapes"></div>
     <div id="messageSuivi" style="text-align:center;font-size:17px;line-height:1.5"></div>
+    <button class="btn btn-partage" onclick="partagerPosition()">💬 PARTAGER MA POSITION ET MON TAXI</button>
     <div style="text-align:center">
       <button class="btnCarte" id="btnVueCarte" onclick="basculerVueCarte()">🗺️ Voir en plan</button>
     </div>
@@ -168,15 +180,42 @@ let commandeId=null, alerteId=null;
 let infosChauffeur=null, matriculeChauffeur=null;
 let posAffichee=null, posCible=null, animationEnCours=false;
 
-/* ===== GRILLES TARIFAIRES WIN-WIN-WIN-WIN ===== */
+/* ===== PARTAGE DE POSITION WHATSAPP ===== */
+function partagerPosition(){
+  if(maLat===null){
+    alert("📍 Position GPS pas encore trouvée, patientez quelques secondes.");
+    prendrePosition();
+    return;
+  }
+  var nom=document.getElementById("nomClient").value.trim();
+  var destination=document.getElementById("destinationClient").value.trim();
+  var lien="https://www.google.com/maps?q="+maLat+","+maLng;
+  var texte="🛡️ PN3C - Ma position en direct\n"
+    +(nom?"👤 "+nom+"\n":"")
+    +"📍 Je suis ici : "+lien+"\n"
+    +(destination?"🎯 Destination : "+destination+"\n":"")
+    +(infosChauffeur&&infosChauffeur.nom
+      ?"🚕 Mon chauffeur PN3C : "+infosChauffeur.nom
+        +(infosChauffeur.plaque?" - Plaque "+infosChauffeur.plaque:"")
+        +(matriculeChauffeur?" - "+matriculeChauffeur:"")+"\n"
+      :"")
+    +"🙏 Suivez-moi, PN3C veille sur moi.";
+  if(navigator.share){
+    navigator.share({title:"Ma position PN3C",text:texte}).catch(function(e){});
+  }else{
+    window.open("https://wa.me/?text="+encodeURIComponent(texte),"_blank");
+  }
+}
+
+/* ===== GRILLES TARIFAIRES WIN-WIN-WIN-WIN =====
+   Le gain du chauffeur ou du livreur n'apparaît JAMAIS
+   sur l'écran du client : confidentiel, entre lui et PN3C. */
 function arrondir50(n){ return Math.round(n/50)*50; }
 function heureDePointe(){
   var d=new Date(), h=d.getHours(), jour=d.getDay();
   return jour>=1&&jour<=5&&((h>=7&&h<9)||(h>=17&&h<20));
 }
-function prixTaxi(km){
-  return Math.max(1000,arrondir50(500+300*km));
-}
+function prixTaxi(km){ return Math.max(1000,arrondir50(500+300*km)); }
 function prixLivreur(km){
   var prix=300;
   prix+=Math.min(km,5)*140;
@@ -186,9 +225,7 @@ function prixLivreur(km){
   prix+=parseInt(document.getElementById("tailleColis").value||"0");
   return Math.max(800,arrondir50(prix));
 }
-function calculerPrixPour(km){
-  return role==="TAXI"?prixTaxi(km):prixLivreur(km);
-}
+function calculerPrixPour(km){ return role==="TAXI"?prixTaxi(km):prixLivreur(km); }
 
 function choisirRole(r){
   role=r;
@@ -196,9 +233,12 @@ function choisirRole(r){
     (r==="TAXI" ? "🚕 Commander un taxi PN3C" : "🛵 Commander un livreur PN3C");
   document.getElementById("btnCommander").textContent =
     (r==="TAXI" ? "🚕 COMMANDER MON TAXI" : "🛵 COMMANDER MON LIVREUR");
-  document.getElementById("tailleColis").style.display=(r==="LIVREUR")?"block":"none";
+  document.getElementById("blocColis").style.display=(r==="LIVREUR")?"block":"none";
   document.getElementById("destinationClient").placeholder=
     (r==="TAXI"?"🎯 Où allez-vous ? Ex : Marcory, Zone 4":"🎯 Où livrer ? Ex : Cocody, Angré");
+  document.getElementById("detailClient").placeholder=
+    (r==="TAXI"?"📝 Précision, ex : je suis devant la pharmacie"
+              :"📝 Précision pour le livreur, ex : sonnez au portail bleu");
   document.getElementById("ecran-commande").style.display="block";
   prendrePosition();
   calculerPrix();
@@ -220,7 +260,6 @@ function prendrePosition(){
   },{enableHighAccuracy:true});
 }
 
-/* ===== RECHERCHE DE DESTINATION ===== */
 document.getElementById("destinationClient").addEventListener("input",function(){
   var texte=this.value.trim();
   destLat=null; destLng=null; estimation=null;
@@ -256,7 +295,6 @@ document.getElementById("destinationClient").addEventListener("input",function()
   },500);
 });
 
-/* ===== ITINÉRAIRES COMPARÉS, LE MOINS CHER GAGNE ===== */
 function calculerPrix(){
   var boite=document.getElementById("prixBoite");
   if(maLat===null||destLat===null) return;
@@ -280,7 +318,6 @@ function calculerPrix(){
       }
     });
     estimation=meilleur;
-    var gain=Math.round(meilleur.prix*0.90);
     var plafond=arrondir50(meilleur.prix*1.60);
     boite.innerHTML=
       "🛣️ "+meilleur.km.toFixed(1)+" km par la route • ⏱️ environ "+Math.max(1,Math.round(meilleur.duree))+" min"
@@ -290,7 +327,7 @@ function calculerPrix(){
       +(role==="TAXI"
         ?"🐌 En cas de gros embouteillage : 40 F/min, jamais plus de <b>"+plafond.toLocaleString("fr-FR")+" F</b><br>"
         :"")
-      +"👑 "+(role==="TAXI"?"Le chauffeur":"Le livreur")+" garde <b>"+gain.toLocaleString("fr-FR")+" F</b> sur cette course";
+      +"🛡️ Prix transparent PN3C, sans surprise";
   }).catch(function(e){
     boite.innerHTML="❌ Calcul impossible, vérifiez la connexion.";
     estimation=null;
@@ -303,10 +340,21 @@ function commander(){
   var tel=document.getElementById("telClient").value.trim();
   var destination=document.getElementById("destinationClient").value.trim();
   var detail=document.getElementById("detailClient").value.trim();
+  var descriptionColis=document.getElementById("descriptionColis").value.trim();
+  var destinataireNom=document.getElementById("destinataireNom").value.trim();
+  var destinataireTel=document.getElementById("destinataireTel").value.trim();
   if(!nom||!tel){ alert("👤 Nom et téléphone obligatoires, le chauffeur doit pouvoir vous joindre."); return; }
   if(maLat===null){ alert("📍 Position GPS pas encore trouvée, patientez quelques secondes."); return; }
   if(destLat===null||!estimation){
     alert("🎯 Choisissez votre destination dans la liste proposée, pour voir le prix avant de commander.");
+    return;
+  }
+  if(role==="LIVREUR"&&!descriptionColis){
+    alert("📦 Décrivez le colis, s'il vous plaît : le livreur doit savoir ce qu'il transporte.");
+    return;
+  }
+  if(role==="LIVREUR"&&!destinataireTel){
+    alert("📞 Donnez le téléphone du destinataire, le livreur doit pouvoir l'appeler à l'arrivée.");
     return;
   }
   var type=(role==="TAXI")?"🚕 COURSE TAXI":"🛵 LIVRAISON";
@@ -316,13 +364,17 @@ function commander(){
     nom:nom, telephone:tel,
     destination:destination,
     destLat:destLat, destLon:destLng,
+    descriptionColis:descriptionColis,
+    destinataireNom:destinataireNom,
+    destinataireTel:destinataireTel,
     distanceKm:Math.round(estimation.km*10)/10,
     dureeMin:Math.round(estimation.duree),
     prixEstime:estimation.prix,
     prixPlafond:arrondir50(estimation.prix*1.60),
-    gainChauffeur:Math.round(estimation.prix*0.90),
     description:"Destination : "+destination
       +" | "+estimation.km.toFixed(1)+" km | Prix estimé : "+estimation.prix+" F"
+      +(descriptionColis?" | Colis : "+descriptionColis:"")
+      +(destinataireNom?" | Destinataire : "+destinataireNom+" "+destinataireTel:"")
       +(detail?". "+detail:""),
     orientation:detail||"",
     lat:maLat, lon:maLng, lng:maLng,
@@ -344,18 +396,26 @@ function suivreCommande(){
     if(a.prisEnChargePar) rang=1;
     if(a.agentMatricule) rang=2;
     if(a.agentReponduDate) rang=3;
-    if(a.etapeAgent==="ARRIVE") rang=4;
+    if(a.etapeAgent==="ARRIVE"||a.etapeAgent==="EN_COURSE_CLIENT") rang=4;
     if((a.statut||"").toUpperCase().indexOf("TERMIN")>-1) rang=5;
     var etapes=[["✅","Reçue"],["🛡️","CCO"],["🚕","Chauffeur"],["🛣️","En route"],["📍","Arrivé"],["🟢","Terminé"]];
     document.getElementById("etapes").innerHTML=etapes.map((e,i)=>
       '<div class="etape'+(i<=rang?" faite":"")+'"><div class="rond">'+e[0]+'</div>'+e[1]+'</div>').join("");
-    var prixTexte=a.prixEstime?"<br>💰 Prix estimé : <b>"+a.prixEstime.toLocaleString("fr-FR")+" F</b>":"";
+    var prixTexte="";
+    if(a.prixFinal){
+      prixTexte="<br>💰 <b>Prix final : "+a.prixFinal.toLocaleString("fr-FR")+" F</b>"
+        +(a.minutesBouchon>=1?"<br>🐌 Embouteillage : "+a.minutesBouchon+" min inclus":"");
+    }else if(a.prixEstime){
+      prixTexte="<br>💰 Prix estimé : <b>"+a.prixEstime.toLocaleString("fr-FR")+" F</b>";
+    }
     var msg=[
       "✅ <b>Commande reçue par le CCO.</b><br>Recherche du "+(role==="TAXI"?"taxi":"livreur")+" PN3C le plus proche..."+prixTexte,
       "🛡️ <b>Prise en charge par le CCO.</b><br>On vous attribue un chauffeur vérifié au registre."+prixTexte,
       "🚕 <b>Chauffeur assigné : "+(a.agentMatricule||"")+"</b><br>Il a reçu votre position, il se prépare."+prixTexte,
       "🛣️ <b>Votre chauffeur est en route !</b><br>"+(a.agentMatricule||"")+" arrive vers vous."+prixTexte,
-      "📍 <b>Votre chauffeur est arrivé.</b><br>Signalez-vous, il est là. 🙏"+prixTexte,
+      a.etapeAgent==="EN_COURSE_CLIENT"
+        ?"🚕 <b>Course en cours.</b><br>Bon voyage, PN3C veille sur vous. 🙏"+prixTexte
+        :"📍 <b>Votre chauffeur est arrivé.</b><br>Signalez-vous, il est là. 🙏"+prixTexte,
       "🟢 <b>Course terminée.</b><br>PN3C, protégés, respectés, connectés. 🇨🇮"+prixTexte
     ];
     document.getElementById("messageSuivi").innerHTML=msg[rang];
