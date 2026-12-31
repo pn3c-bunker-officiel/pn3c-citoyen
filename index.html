@@ -70,25 +70,8 @@
 </div>
 
 <div class="portes">
-  <button class="porte" id="porte-taxi" onclick="commander('TAXI')">🚕<br>COMMANDER<br>UN TAXI</button>
-  <button class="porte" id="porte-livreur" onclick="commander('LIVREUR')">🛵<br>COMMANDER<br>UN LIVREUR</button>
-</div>
-
-<div id="ecran-commande" class="ecran">
-  <h3 id="titreCommande">🚕 Commander un taxi</h3>
-  <label>📍 Vous êtes où ? (départ)</label>
-  <input id="depart" placeholder="Ex : Yopougon Sicogi, devant la pharmacie">
-  <label>🏁 Vous allez où ? (destination)</label>
-  <input id="destination" placeholder="Ex : Plateau, cathédrale Saint-Paul">
-  <button class="btn btn-ok" onclick="envoyerCommande()">✅ CONFIRMER MA COMMANDE</button>
-</div>
-
-<div id="ecran-suivi" class="ecran">
-  <h3 id="titreSuivi">🚕 Votre taxi arrive</h3>
-  <div id="infoChauffeur"></div>
-  <div id="carteSuivi" class="carte"></div>
-  <div id="distanceSuivi" style="text-align:center;font-weight:bold;color:#FFD700;margin-top:10px"></div>
-  <button class="btn btn-bleu" onclick="annulerCommande()">❌ Annuler la commande</button>
+  <button class="porte" id="porte-taxi" onclick="location.href='taxi-livreur.html'">🚕<br>COMMANDER<br>UN TAXI</button>
+  <button class="porte" id="porte-livreur" onclick="location.href='taxi-livreur.html'">🛵<br>COMMANDER<br>UN LIVREUR</button>
 </div>
 
 <div class="pied">PN3C 🇨🇮 - by PN3C<br>Personne ne reste en marge 🙏</div>
@@ -231,70 +214,15 @@ function pn3cSyncDoc(tiroir,docu){
   return db.collection(tiroir).add(docu).catch(e=>{console.log(e);return null;});
 }
 
-let service="TAXI", maLat=5.3599, maLng=-4.0083;
-let carte=null, marqueurMoi=null, marqueurChauffeur=null, ligne=null, timerApproche=null;
+let maLat=5.3599, maLng=-4.0083;
 const OBJECTIF_POINTS=1000, RECOMPENSE_F=10000;
 
-function commander(s){
-  service=s;
-  document.getElementById("titreCommande").textContent=s==="TAXI"?"🚕 Commander un taxi":"🛵 Commander un livreur";
-  document.getElementById("ecran-commande").style.display="block";
-  document.getElementById("ecran-suivi").style.display="none";
-  prendrePosition();
-}
 function prendrePosition(){
   if(!navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(p=>{
     maLat=p.coords.latitude;maLng=p.coords.longitude;
     pn3cMajPositionAntiVol();
   },()=>{},{enableHighAccuracy:true});
-}
-function envoyerCommande(){
-  const dep=document.getElementById("depart").value.trim();
-  const dest=document.getElementById("destination").value.trim();
-  if(!dep||!dest){alert("📍 Remplissez le départ et la destination, s'il vous plaît.");return;}
-  const commande={service:service,depart:dep,destination:dest,lat:maLat,lng:maLng,
-    citoyen:pn3cSession(),statut:"EN_ATTENTE",date:new Date().toISOString()};
-  const commandes=JSON.parse(localStorage.getItem("commandesPN3C")||"[]");
-  commandes.push(commande);
-  localStorage.setItem("commandesPN3C",JSON.stringify(commandes));
-  pn3cSyncDoc("commandes",commande);
-  pn3cAjouterPoints(service==="TAXI"?"🚕 Commande taxi":"🛵 Commande livreur",20);
-  document.getElementById("ecran-commande").style.display="none";
-  document.getElementById("ecran-suivi").style.display="block";
-  document.getElementById("titreSuivi").textContent=service==="TAXI"?"🚕 Votre taxi arrive":"🛵 Votre livreur arrive";
-  document.getElementById("infoChauffeur").innerHTML="⏳ <b>Recherche d'un "+(service==="TAXI"?"chauffeur":"livreur")+" près de vous...</b>";
-  setTimeout(()=>demarrerSuivi(dep,dest),1500);
-}
-function demarrerSuivi(dep,dest){
-  if(!carte){
-    carte=L.map("carteSuivi").setView([maLat,maLng],14);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(carte);
-  }else carte.invalidateSize();
-  if(marqueurMoi) carte.removeLayer(marqueurMoi);
-  marqueurMoi=L.marker([maLat,maLng]).addTo(carte).bindPopup("📍 Vous êtes ici");
-  let cLat=maLat+0.010,cLng=maLng+0.008;
-  const icone=service==="TAXI"?"🚕":"🛵";
-  document.getElementById("infoChauffeur").innerHTML=icone+" <b>Un "+(service==="TAXI"?"chauffeur":"livreur")+" a accepté votre commande !</b><br>📍 Départ : "+dep+"<br>🏁 Destination : "+dest;
-  clearInterval(timerApproche);
-  const avancer=()=>{
-    if(marqueurChauffeur) carte.removeLayer(marqueurChauffeur);
-    marqueurChauffeur=L.marker([cLat,cLng]).addTo(carte).bindPopup(icone+" Il arrive vers vous");
-    if(ligne) carte.removeLayer(ligne);
-    ligne=L.polyline([[cLat,cLng],[maLat,maLng]],{color:"#FFD700",weight:5}).addTo(carte);
-    const d=distanceKm(maLat,maLng,cLat,cLng);
-    document.getElementById("distanceSuivi").innerHTML=d<0.15
-      ?"🎉 <b>Il est arrivé ! Signalez-vous.</b>"
-      :"📏 Il est à "+d.toFixed(1)+" km • ⏱️ environ "+Math.max(1,Math.round(d/30*60))+" min";
-    if(d<0.15){clearInterval(timerApproche);if(navigator.vibrate)navigator.vibrate([300,100,300]);return;}
-    cLat+=(maLat-cLat)*0.18;cLng+=(maLng-cLng)*0.18;
-  };
-  avancer();timerApproche=setInterval(avancer,2500);
-}
-function annulerCommande(){
-  clearInterval(timerApproche);
-  document.getElementById("ecran-suivi").style.display="none";
-  alert("Commande annulée. PN3C reste à votre service. 🙏");
 }
 function distanceKm(a,b,c,d){
   const R=6371,dLat=(c-a)*Math.PI/180,dLon=(d-b)*Math.PI/180;
