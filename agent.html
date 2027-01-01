@@ -140,16 +140,13 @@ var voixActive=localStorage.getItem("pn3c_voix")!=="off";
 var derniereInstructionParlee="", derniereAnnonceRecalcul=0, premiereRoute=true;
 var dernierePositionBrute=null, dernierePositionDate=0;
 var courseCommencee=false, minutesBouchon=0, dernierTickCompteur=0, dernierePosCompteur=null;
-
-/* ===== RETRANSMISSION CIBLÉE : gardes anti-doublon ===== */
 var ecouteMissionsLancee=false, ecoutePortefeuilleLancee=false, suiviGPSLance=false;
-var derniereMissionConnue=null;      /* id de la mission affichée */
-var termineeParMoi=null;             /* id que JE viens de terminer */
-var accuseEnvoyePour=null;           /* id pour lequel l'accusé est parti */
+var derniereMissionConnue=null, termineeParMoi=null, accuseEnvoyePour=null;
 
 var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
 var ICONES={POL:"🚓",POM:"🚒",GEN:"🪖",SAN:"🚑",MAI:"🏛️",TAX:"🚕",LIV:"🛵"};
+var CLASSES={LAGUNE:"🚕 Lagune",ELEPHANT:"🐘 Éléphant",ROI:"👑 Roi"};
 
 function monService(){ var m=monMatricule.split("-"); return m.length===4?m[2]:""; }
 function estCourse(){
@@ -167,22 +164,35 @@ function cible(){
   return mission?{lat:mission.lat,lon:mission.lon}:null;
 }
 function arrondir50(n){ return Math.round(n/50)*50; }
+/* 🐌 Tarif bouchon PN3C : 5 premières minutes offertes,
+   puis 30 F/min, plafond +70% du prix estimé */
 function prixActuel(){
   if(!mission||!mission.prixEstime) return 0;
-  var supplement=Math.min(minutesBouchon*40,(mission.prixPlafond||mission.prixEstime*1.6)-mission.prixEstime);
+  var minutesPayantes=Math.max(0,minutesBouchon-5);
+  var supplement=Math.min(minutesPayantes*30,
+    (mission.prixPlafond||mission.prixEstime*1.7)-mission.prixEstime);
   return arrondir50(mission.prixEstime+Math.max(0,supplement));
 }
 function majCompteur(){
   var boite=document.getElementById("compteur");
   if(!courseCommencee||!mission||!mission.prixEstime){ boite.style.display="none"; return; }
   var prix=prixActuel();
+  var supplement=Math.max(0,prix-mission.prixEstime);
   boite.style.display="block";
   boite.innerHTML="⏱️ <b>Compteur PN3C</b><br>"
     +"Prix estimé : "+mission.prixEstime.toLocaleString("fr-FR")+" F"
-    +(minutesBouchon>=1?"<br>🐌 Embouteillage : "+Math.floor(minutesBouchon)+" min, +"
-      +Math.round(Math.min(minutesBouchon*40,(mission.prixPlafond||0)-mission.prixEstime)).toLocaleString("fr-FR")+" F":"")
+    +(minutesBouchon>=1?"<br>🐌 Embouteillage : "+Math.floor(minutesBouchon)+" min"
+      +(minutesBouchon>5?" (5 min offertes, +"+supplement.toLocaleString("fr-FR")+" F)":" (offert)"):"")
     +"<div class='gros'>"+prix.toLocaleString("fr-FR")+" F</div>"
     +"🔐 Votre gain : <b>"+Math.round(prix*0.90).toLocaleString("fr-FR")+" F</b> (confidentiel)";
+  /* 📡 Publication en direct : le client voit le même compteur monter */
+  if(mission&&mission.id){
+    db.collection("alertes").doc(mission.id).update({
+      prixActuel:prix,
+      minutesBouchon:Math.round(minutesBouchon),
+      dateCompteur:Date.now()
+    }).catch(function(e){});
+  }
 }
 setInterval(function(){
   if(!courseCommencee||!maPosition) return;
@@ -198,7 +208,6 @@ setInterval(function(){
   majCompteur();
 },10000);
 
-/* ===== PORTEFEUILLE DEUX MODES, NUMÉROS OFFICIELS, REMBOURSEMENT ===== */
 function majModeAffiche(){
   var el=document.getElementById("modePaiement");
   var instructions=document.getElementById("instructionsRecharge");
@@ -291,6 +300,7 @@ function ecouterPortefeuille(){
       return '<div class="ligneCourse">'
         +(a.type||"Course")+' - '+new Date(a.dateFin||a.dateCreation||Date.now()).toLocaleString("fr-FR")+'<br>'
         +(a.destination?'🎯 '+a.destination+'<br>':'')
+        +(a.classe&&CLASSES[a.classe]?CLASSES[a.classe]+'<br>':'')
         +'💰 Prix : <b>'+prix.toLocaleString("fr-FR")+' F</b>'
         +(a.minutesBouchon>=1?' (🐌 '+a.minutesBouchon+' min de bouchon)':'')
         +'<br>🔐 Votre gain : <b style="color:#22c55e">'+gain.toLocaleString("fr-FR")+' F</b>'
@@ -328,12 +338,8 @@ function demanderRecharge(){
     }
     if(modeRecharge==="REEL"){
       return db.collection("recharges").add({
-        matricule:monMatricule,
-        nom:monNom,
-        montant:montant,
-        reference:reference,
-        statut:"EN_ATTENTE",
-        mode:"REEL",
+        matricule:monMatricule,nom:monNom,montant:montant,
+        reference:reference,statut:"EN_ATTENTE",mode:"REEL",
         dateDemande:Date.now()
       }).then(function(){ return "ATTENTE"; });
     }
@@ -345,14 +351,9 @@ function demanderRecharge(){
           ?docu.data().soldePortefeuille:0;
         transaction.update(refAgent,{soldePortefeuille:solde+montant});
         transaction.set(refRecharge,{
-          matricule:monMatricule,
-          nom:monNom,
-          montant:montant,
-          reference:reference,
-          statut:"VALIDEE_AUTO",
-          mode:"TEST",
-          dateDemande:Date.now(),
-          dateValidation:Date.now()
+          matricule:monMatricule,nom:monNom,montant:montant,
+          reference:reference,statut:"VALIDEE_AUTO",mode:"TEST",
+          dateDemande:Date.now(),dateValidation:Date.now()
         });
         return solde+montant;
       });
@@ -409,14 +410,9 @@ function demanderRemboursement(){
     +monSolde.toLocaleString("fr-FR")+" F à "
     +(monSolde-montant).toLocaleString("fr-FR")+" F.")) return;
   db.collection("remboursements").add({
-    matricule:monMatricule,
-    nom:monNom,
-    montant:montant,
-    raison:raison,
-    numeroRetour:numeroRetour,
-    soldeAuMoment:monSolde,
-    statut:"EN_ATTENTE",
-    dateDemande:Date.now()
+    matricule:monMatricule,nom:monNom,montant:montant,
+    raison:raison,numeroRetour:numeroRetour,
+    soldeAuMoment:monSolde,statut:"EN_ATTENTE",dateDemande:Date.now()
   }).then(function(){
     alert("✅ Demande de remboursement de "+montant.toLocaleString("fr-FR")+" F envoyée au CCO.\n"
       +"Le CCO vous renvoie l'argent sur le "+numeroRetour
@@ -651,7 +647,6 @@ function prendreService(){
   }).catch(function(e){ refus("❌ Blocage : "+e.message); });
 }
 
-/* ===== ÉCOUTE CIBLÉE : uniquement MES missions, une seule fois ===== */
 function ecouterMissions(){
   if(ecouteMissionsLancee) return;
   ecouteMissionsLancee=true;
@@ -666,7 +661,6 @@ function ecouterMissions(){
         if(!mission||(a.dateAssignation||0)>=(mission.dateAssignation||0)) mission=a;
       }
     });
-    /* Mission disparue sans que je l'aie terminée : retrait par le CCO */
     if(avant&&!mission&&termineeParMoi!==avant){
       annoncerRetrait();
     }
@@ -687,7 +681,6 @@ function annoncerRetrait(){
   parler("Attention. Mission réassignée par le CCO. Ne vous déplacez plus. Vous êtes de nouveau disponible.",true);
   setTimeout(function(){ avis.style.display="none"; },30000);
 }
-/* Accusé de réception : le CCO sait que le BON agent a vu la mission */
 function envoyerAccuseReception(){
   if(!mission||accuseEnvoyePour===mission.id) return;
   if(mission.dateReceptionAgent&&mission.receptionMatricule===monMatricule){
@@ -699,7 +692,6 @@ function envoyerAccuseReception(){
     receptionMatricule:monMatricule
   }).catch(function(e){ accuseEnvoyePour=null; console.log(e); });
 }
-/* Les boutons suivent l'état officiel venu de Firestore */
 function synchroniserBoutons(){
   if(!mission) return;
   var etape=mission.etapeAgent||"";
@@ -762,6 +754,8 @@ function afficherMission(){
   document.getElementById("detailMission").innerHTML=
     "<b>"+(mission.type||"Alerte")+"</b><br>"
     +"🎯 Assignée spécifiquement à : <b>"+monMatricule+"</b><br>"
+    +(mission.classe&&CLASSES[mission.classe]?"👑 Classe : <b>"+CLASSES[mission.classe]+"</b><br>":"")
+    +(mission.partage?"🤝 <b>COURSE PARTAGÉE</b> : un deuxième client peut monter<br>":"")
     +(mission.nom?"👤 "+mission.nom+(mission.telephone?" - 📞 "+mission.telephone:"")+"<br>":"")
     +(mission.destination?"🎯 Destination : "+mission.destination+"<br>":"")
     +(mission.descriptionColis?"📦 Colis : "+mission.descriptionColis+"<br>":"")
@@ -794,7 +788,8 @@ function afficherMission(){
       setTimeout(function(){
         if(!mission) return;
         parler(course
-          ?"Nouvelle course. Client "+(mission.nom||"")
+          ?"Nouvelle course. "+(mission.classe&&CLASSES[mission.classe]?"Classe "+CLASSES[mission.classe].replace(/[^A-Za-zÀ-ÿ ]/g,"")+". ":"")
+            +"Client "+(mission.nom||"")
             +(mission.prixEstime?". Prix estimé "+mission.prixEstime+" francs. Votre gain "+Math.round(mission.prixEstime*0.90)+" francs.":"")
           :"Alerte. "+(mission.type||"Mission")+". Préparez-vous à intervenir.",true);
       },900);
@@ -1053,7 +1048,8 @@ function commencerCourse(){
   document.getElementById("btnTermine").style.display="block";
   document.getElementById("titreMission").textContent="🚕 COURSE EN COURS";
   db.collection("alertes").doc(mission.id).update({
-    etapeAgent:"EN_COURSE_CLIENT",dateDebutCourse:Date.now()
+    etapeAgent:"EN_COURSE_CLIENT",dateDebutCourse:Date.now(),
+    prixActuel:mission.prixEstime||0,minutesBouchon:0,dateCompteur:Date.now()
   });
   majCompteur();
   parler("Course commencée. Guidage vers "+(mission.destination||"la destination")
@@ -1067,7 +1063,7 @@ function missionTerminee(){
   var etaitCourse=courseCommencee;
   db.collection("alertes").doc(mission.id).update({
     etapeAgent:"TERMINEE",statut:"TERMINEE",dateFin:Date.now(),
-    prixFinal:prixFinal,
+    prixFinal:prixFinal,prixActuel:prixFinal,
     minutesBouchon:Math.round(minutesBouchon),
     gainFinal:Math.round(prixFinal*0.90)
   });
@@ -1075,7 +1071,7 @@ function missionTerminee(){
   if(etaitCourse&&prixFinal){
     debiterPortefeuille(prixFinal).then(function(nouveauSolde){
       alert("🏁 COURSE TERMINÉE\n💰 Prix final : "+prixFinal.toLocaleString("fr-FR")+" F"
-        +(minutesBouchon>=1?"\n🐌 Embouteillage : "+Math.floor(minutesBouchon)+" min":"")
+        +(minutesBouchon>5?"\n🐌 Embouteillage : "+Math.floor(minutesBouchon)+" min (5 min offertes)":"")
         +"\n🔐 Votre gain : "+Math.round(prixFinal*0.90).toLocaleString("fr-FR")+" F"
         +"\n👛 Débit PN3C : "+Math.round(prixFinal*0.10).toLocaleString("fr-FR")+" F"
         +"\n👛 Nouveau solde : "+nouveauSolde.toLocaleString("fr-FR")+" F");
