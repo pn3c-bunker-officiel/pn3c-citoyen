@@ -42,6 +42,17 @@
   #suggestions div:active{background:#FFF7CC}
   #prixBoite{display:none;background:rgba(255,215,0,.14);border:2px solid #FFD700;border-radius:16px;padding:16px;margin-top:14px;text-align:center;line-height:1.6}
   #prixBoite .grosPrix{font-size:36px;font-weight:bold;color:#FFD700}
+  #compteurClient{display:none;background:rgba(0,158,96,.18);border:2px solid #009E60;border-radius:16px;padding:16px;margin-top:14px;text-align:center;line-height:1.6}
+  #compteurClient .gros{font-size:38px;font-weight:bold;color:#FFD700}
+  .classes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+  .classeBtn{background:#123E63;color:white;border:2px solid rgba(255,215,0,.4);border-radius:16px;padding:16px 6px;font-size:16px;font-weight:bold;cursor:pointer;line-height:1.4}
+  .classeBtn small{display:block;font-size:12px;font-weight:normal;color:#BFD9EA}
+  .classeBtn.choisie{background:#B9770E;border:3px solid #FFD700}
+  .partageBoite{background:rgba(37,211,102,.12);border:2px solid #25D366;border-radius:16px;padding:14px;margin-top:14px}
+  .partageBoite label{margin:0;color:white;font-size:16px}
+  .partageBoite input{width:auto;margin:0 10px 0 0;transform:scale(1.5)}
+  #recuFinal{display:none;background:rgba(255,215,0,.14);border:3px solid #FFD700;border-radius:16px;padding:18px;margin-top:14px;text-align:center;line-height:1.7}
+  #recuFinal .gros{font-size:38px;font-weight:bold;color:#FFD700}
   .vehicule{text-align:center;pointer-events:auto}
   .vehicule .plaqueMini{display:inline-block;background:#FFD700;color:#071A2E;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:6px;letter-spacing:1px;border:1px solid #071A2E;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
   .vehicule .icone{font-size:36px;line-height:1.1;text-shadow:0 3px 6px rgba(0,0,0,.6)}
@@ -55,6 +66,13 @@
   .ficheChauffeur a{display:block;background:#009E60;color:white;text-decoration:none;font-weight:bold;padding:12px;border-radius:10px;margin-top:8px}
   #pn3cAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
   #pn3cAlert.charge{transform:scale(1.15);background:#FF1744}
+  @keyframes pn3cClignote{
+    0%{transform:scale(1);box-shadow:0 6px 25px rgba(211,47,47,.8);background:#D32F2F}
+    50%{transform:scale(1.12);box-shadow:0 6px 45px rgba(255,215,0,1);background:#FF1744}
+    100%{transform:scale(1);box-shadow:0 6px 25px rgba(211,47,47,.8);background:#D32F2F}
+  }
+  #pn3cAlert{animation:pn3cClignote 1.1s infinite}
+  #pn3cAlert.charge{animation:none}
   #pn3cVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
   #pn3cFenetre{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0B2C4A;color:white;border-top:3px solid #FFD700;border-radius:24px 24px 0 0;padding:18px;max-height:88vh;overflow-y:auto}
   #pn3cFenetre h3{color:#FFD700;margin:0 0 12px;text-align:center}
@@ -90,6 +108,22 @@
     <input id="telClient" placeholder="📞 Votre téléphone" inputmode="tel">
     <input id="destinationClient" placeholder="🎯 Où allez-vous ? Ex : Marcory, Zone 4" autocomplete="off">
     <div id="suggestions"></div>
+    <div id="blocClasses">
+      <label>👑 Choisissez votre classe PN3C</label>
+      <div class="classes">
+        <button type="button" class="classeBtn choisie" id="classe-LAGUNE" onclick="choisirClasse('LAGUNE')">🚕 LAGUNE<small>L'essentiel, prix doux</small></button>
+        <button type="button" class="classeBtn" id="classe-ELEPHANT" onclick="choisirClasse('ELEPHANT')">🐘 ÉLÉPHANT<small>Grand, famille, bagages</small></button>
+        <button type="button" class="classeBtn" id="classe-ROI" onclick="choisirClasse('ROI')">👑 ROI<small>Haut de gamme KEMET</small></button>
+      </div>
+      <div class="partageBoite" id="blocPartage">
+        <label><input type="checkbox" id="partageCourse" onchange="calculerPrix()">🤝 Je partage ma course, -30%</label>
+        <div style="color:#BFD9EA;font-size:13px;margin-top:8px;line-height:1.5">
+          Un autre client dans la même direction monte avec vous, détour de 10 min maximum.
+          Chacun paie 70% du prix. Classe Lagune uniquement.
+          Si aucun partenaire n'est trouvé, vous partez seul au prix Lagune normal.
+        </div>
+      </div>
+    </div>
     <div id="blocColis" style="display:none">
       <label>📦 Taille du colis</label>
       <select id="tailleColis" onchange="calculerPrix()">
@@ -113,13 +147,16 @@
   <div id="suivi" style="display:none">
     <div class="etapes" id="etapes"></div>
     <div id="messageSuivi" style="text-align:center;font-size:17px;line-height:1.5"></div>
-    <button class="btn btn-partage" onclick="partagerPosition()">💬 PARTAGER MA POSITION ET MON TAXI</button>
+    <div id="compteurClient"></div>
+    <div id="recuFinal"></div>
+    <button class="btn btn-partage" onclick="partagerPosition()">💬 PARTAGER MON TRAJET À UN PROCHE</button>
     <div style="text-align:center">
       <button class="btnCarte" id="btnVueCarte" onclick="basculerVueCarte()">🗺️ Voir en plan</button>
     </div>
     <div id="carteClient" class="carte"></div>
     <div style="text-align:center;color:#BFD9EA;font-size:13px;margin-top:6px">👆 Appuyez sur le véhicule pour voir la fiche du chauffeur</div>
     <div id="distanceClient" style="text-align:center;font-weight:bold;color:#FFD700;margin-top:10px"></div>
+    <button class="btn" id="btnNouvelleCommande" style="display:none" onclick="location.reload()">🚕 NOUVELLE COMMANDE</button>
   </div>
 </div>
 
@@ -179,8 +216,37 @@ let coucheSatellite=null, coucheEtiquettes=null, couchePlan=null, vueSatellite=t
 let commandeId=null, alerteId=null;
 let infosChauffeur=null, matriculeChauffeur=null;
 let posAffichee=null, posCible=null, animationEnCours=false;
+let recuAffiche=false;
 
-/* ===== PARTAGE DE POSITION WHATSAPP ===== */
+const CLASSES={
+  LAGUNE:{nom:"🚕 Lagune",multiplicateur:1},
+  ELEPHANT:{nom:"🐘 Éléphant",multiplicateur:1.5},
+  ROI:{nom:"👑 Roi",multiplicateur:2.2}
+};
+let classeChoisie="LAGUNE";
+function choisirClasse(c){
+  classeChoisie=c;
+  ["LAGUNE","ELEPHANT","ROI"].forEach(function(k){
+    document.getElementById("classe-"+k).classList.toggle("choisie",k===c);
+  });
+  if(c!=="LAGUNE") document.getElementById("partageCourse").checked=false;
+  calculerPrix();
+}
+function partageActif(){
+  return role==="TAXI"&&classeChoisie==="LAGUNE"
+    &&document.getElementById("partageCourse").checked;
+}
+
+try{
+  var comptes=JSON.parse(localStorage.getItem("comptesPN3C")||"[]");
+  var session=localStorage.getItem("sessionPN3C")||"";
+  var monCompte=comptes.find(function(c){return c.tel===session;});
+  if(monCompte){
+    document.getElementById("nomClient").value=monCompte.nom||"";
+    document.getElementById("telClient").value=monCompte.tel||"";
+  }
+}catch(e){}
+
 function partagerPosition(){
   if(maLat===null){
     alert("📍 Position GPS pas encore trouvée, patientez quelques secondes.");
@@ -190,7 +256,7 @@ function partagerPosition(){
   var nom=document.getElementById("nomClient").value.trim();
   var destination=document.getElementById("destinationClient").value.trim();
   var lien="https://www.google.com/maps?q="+maLat+","+maLng;
-  var texte="🛡️ PN3C - Ma position en direct\n"
+  var texte="🛡️ PN3C - Mon trajet en direct\n"
     +(nom?"👤 "+nom+"\n":"")
     +"📍 Je suis ici : "+lien+"\n"
     +(destination?"🎯 Destination : "+destination+"\n":"")
@@ -201,21 +267,21 @@ function partagerPosition(){
       :"")
     +"🙏 Suivez-moi, PN3C veille sur moi.";
   if(navigator.share){
-    navigator.share({title:"Ma position PN3C",text:texte}).catch(function(e){});
+    navigator.share({title:"Mon trajet PN3C",text:texte}).catch(function(e){});
   }else{
     window.open("https://wa.me/?text="+encodeURIComponent(texte),"_blank");
   }
 }
 
-/* ===== GRILLES TARIFAIRES WIN-WIN-WIN-WIN =====
-   Le gain du chauffeur ou du livreur n'apparaît JAMAIS
-   sur l'écran du client : confidentiel, entre lui et PN3C. */
 function arrondir50(n){ return Math.round(n/50)*50; }
 function heureDePointe(){
   var d=new Date(), h=d.getHours(), jour=d.getDay();
   return jour>=1&&jour<=5&&((h>=7&&h<9)||(h>=17&&h<20));
 }
-function prixTaxi(km){ return Math.max(1000,arrondir50(500+300*km)); }
+function prixTaxi(km){
+  var base=Math.max(1000,arrondir50(500+300*km));
+  return arrondir50(base*CLASSES[classeChoisie].multiplicateur);
+}
 function prixLivreur(km){
   var prix=300;
   prix+=Math.min(km,5)*140;
@@ -234,6 +300,7 @@ function choisirRole(r){
   document.getElementById("btnCommander").textContent =
     (r==="TAXI" ? "🚕 COMMANDER MON TAXI" : "🛵 COMMANDER MON LIVREUR");
   document.getElementById("blocColis").style.display=(r==="LIVREUR")?"block":"none";
+  document.getElementById("blocClasses").style.display=(r==="TAXI")?"block":"none";
   document.getElementById("destinationClient").placeholder=
     (r==="TAXI"?"🎯 Où allez-vous ? Ex : Marcory, Zone 4":"🎯 Où livrer ? Ex : Cocody, Angré");
   document.getElementById("detailClient").placeholder=
@@ -317,17 +384,25 @@ function calculerPrix(){
         meilleur={km:km,duree:route.duration/60,prix:prix};
       }
     });
+    var partage=partageActif();
+    meilleur.prixSolo=meilleur.prix;
+    if(partage) meilleur.prix=arrondir50(meilleur.prix*0.70);
+    meilleur.partage=partage;
     estimation=meilleur;
-    var plafond=arrondir50(meilleur.prix*1.60);
+    var plafond=arrondir50(meilleur.prix*1.70);
     boite.innerHTML=
       "🛣️ "+meilleur.km.toFixed(1)+" km par la route • ⏱️ environ "+Math.max(1,Math.round(meilleur.duree))+" min"
+      +(role==="TAXI"?"<br>"+CLASSES[classeChoisie].nom:"")
       +(data.routes.length>1?"<br>🧭 "+data.routes.length+" chemins comparés, le moins cher choisi":"")
       +(role==="LIVREUR"&&heureDePointe()?"<br>🕐 Heure de pointe : +15 % seulement":"")
+      +(partage?"<br>🤝 Course partagée : <s>"+meilleur.prixSolo.toLocaleString("fr-FR")+" F</s> -30%":"")
       +"<div class='grosPrix'>"+meilleur.prix.toLocaleString("fr-FR")+" F</div>"
       +(role==="TAXI"
-        ?"🐌 En cas de gros embouteillage : 40 F/min, jamais plus de <b>"+plafond.toLocaleString("fr-FR")+" F</b><br>"
+        ?"🐌 Bouchon : 5 premières minutes offertes, puis 30 F/min<br>"
+          +"🔝 Maximum en cas de gros embouteillage : <b>"+plafond.toLocaleString("fr-FR")+" F</b><br>"
+          +"⏱️ Vous verrez le compteur monter en direct, sans surprise<br>"
         :"")
-      +"🛡️ Prix transparent PN3C, sans surprise";
+      +"🛡️ Prix transparent PN3C";
   }).catch(function(e){
     boite.innerHTML="❌ Calcul impossible, vérifiez la connexion.";
     estimation=null;
@@ -361,7 +436,11 @@ function commander(){
   db.collection("alertes").add({
     type:type,
     service:(role==="TAXI")?"TAX":"LIV",
-    nom:nom, telephone:tel,
+    classe:(role==="TAXI")?classeChoisie:null,
+    partage:!!estimation.partage,
+    statutPartage:estimation.partage?"EN_RECHERCHE_PARTENAIRE":null,
+    prixSolo:estimation.prixSolo||estimation.prix,
+    nom:nom, telephone:tel, citoyen:tel,
     destination:destination,
     destLat:destLat, destLon:destLng,
     descriptionColis:descriptionColis,
@@ -370,16 +449,20 @@ function commander(){
     distanceKm:Math.round(estimation.km*10)/10,
     dureeMin:Math.round(estimation.duree),
     prixEstime:estimation.prix,
-    prixPlafond:arrondir50(estimation.prix*1.60),
+    prixPlafond:arrondir50(estimation.prix*1.70),
+    prixActuel:estimation.prix,
+    minutesBouchon:0,
     description:"Destination : "+destination
       +" | "+estimation.km.toFixed(1)+" km | Prix estimé : "+estimation.prix+" F"
+      +(role==="TAXI"?" | Classe : "+CLASSES[classeChoisie].nom:"")
+      +(estimation.partage?" | 🤝 Course partagée -30%":"")
       +(descriptionColis?" | Colis : "+descriptionColis:"")
       +(destinataireNom?" | Destinataire : "+destinataireNom+" "+destinataireTel:"")
       +(detail?". "+detail:""),
     orientation:detail||"",
     lat:maLat, lon:maLng, lng:maLng,
     statut:"NOUVELLE", etapeAgent:"RECUE",
-    date:new Date().toISOString(), dateCreation:Date.now()
+    date:Date.now(), dateCreation:Date.now()
   }).then(function(docu){
     commandeId=docu.id;
     document.getElementById("formulaire").style.display="none";
@@ -387,6 +470,52 @@ function commander(){
     if(navigator.vibrate) navigator.vibrate([300,100,300]);
     suivreCommande();
   }).catch(function(e){ alert("❌ Commande bloquée : "+e.message); });
+}
+function majCompteurClient(a){
+  var boite=document.getElementById("compteurClient");
+  var enCourse=a.etapeAgent==="EN_COURSE_CLIENT";
+  var terminee=(a.statut||"").toUpperCase().indexOf("TERMIN")>-1;
+  if(!enCourse||terminee||!a.prixEstime){ boite.style.display="none"; return; }
+  var prix=a.prixActuel||a.prixEstime;
+  var minutes=a.minutesBouchon||0;
+  var supplement=Math.max(0,prix-a.prixEstime);
+  boite.style.display="block";
+  boite.innerHTML="⏱️ <b>Compteur PN3C en direct</b><br>"
+    +"Prix estimé au départ : "+a.prixEstime.toLocaleString("fr-FR")+" F"
+    +(minutes>=1?"<br>🐌 Embouteillage : "+Math.floor(minutes)+" min"
+      +(minutes>5?" (5 min offertes, +"+supplement.toLocaleString("fr-FR")+" F)":" (offert)"):"")
+    +"<div class='gros'>"+prix.toLocaleString("fr-FR")+" F</div>"
+    +"🔝 Maximum annoncé : "+(a.prixPlafond||arrondir50(a.prixEstime*1.70)).toLocaleString("fr-FR")+" F";
+}
+function afficherRecuFinal(a){
+  if(recuAffiche) return;
+  recuAffiche=true;
+  var boite=document.getElementById("recuFinal");
+  boite.style.display="block";
+  boite.innerHTML="🏁 <b>COURSE TERMINÉE, MERCI !</b><br>"
+    +(a.destination?"🎯 "+a.destination+"<br>":"")
+    +(infosChauffeur&&infosChauffeur.nom?"🚕 Chauffeur : "+infosChauffeur.nom
+      +(infosChauffeur.plaque?" - 🔢 "+infosChauffeur.plaque:"")+"<br>":"")
+    +"💰 Prix estimé : "+(a.prixEstime||0).toLocaleString("fr-FR")+" F<br>"
+    +(a.minutesBouchon>=1?"🐌 Embouteillage : "+a.minutesBouchon+" min<br>":"")
+    +"<div class='gros'>"+(a.prixFinal||a.prixEstime||0).toLocaleString("fr-FR")+" F</div>"
+    +"📜 Ce reçu est rangé dans votre historique PN3C (30 jours).<br>"
+    +"🙏 PN3C, protégés, respectés, connectés.";
+  document.getElementById("btnNouvelleCommande").style.display="block";
+  try{
+    var historique=JSON.parse(localStorage.getItem("pn3c_historique_client")||"[]");
+    historique.push({
+      type:a.type,destination:a.destination,
+      prixEstime:a.prixEstime,prixFinal:a.prixFinal,
+      minutesBouchon:a.minutesBouchon||0,
+      agentMatricule:a.agentMatricule,statut:"TERMINEE",
+      date:a.dateCreation||Date.now(),dateFin:a.dateFin||Date.now()
+    });
+    var limite=Date.now()-30*24*60*60*1000;
+    historique=historique.filter(function(h){return (h.dateFin||h.date)>=limite;});
+    localStorage.setItem("pn3c_historique_client",JSON.stringify(historique));
+  }catch(e){}
+  if(navigator.vibrate) navigator.vibrate([300,100,300]);
 }
 function suivreCommande(){
   db.collection("alertes").doc(commandeId).onSnapshot(function(docu){
@@ -402,11 +531,10 @@ function suivreCommande(){
     document.getElementById("etapes").innerHTML=etapes.map((e,i)=>
       '<div class="etape'+(i<=rang?" faite":"")+'"><div class="rond">'+e[0]+'</div>'+e[1]+'</div>').join("");
     var prixTexte="";
-    if(a.prixFinal){
-      prixTexte="<br>💰 <b>Prix final : "+a.prixFinal.toLocaleString("fr-FR")+" F</b>"
-        +(a.minutesBouchon>=1?"<br>🐌 Embouteillage : "+a.minutesBouchon+" min inclus":"");
-    }else if(a.prixEstime){
-      prixTexte="<br>💰 Prix estimé : <b>"+a.prixEstime.toLocaleString("fr-FR")+" F</b>";
+    if(a.prixEstime&&rang<5){
+      prixTexte="<br>💰 Prix estimé : <b>"+a.prixEstime.toLocaleString("fr-FR")+" F</b>"
+        +(a.classe&&CLASSES[a.classe]?" | "+CLASSES[a.classe].nom:"")
+        +(a.partage?" | 🤝 Partagée -30%":"");
     }
     var msg=[
       "✅ <b>Commande reçue par le CCO.</b><br>Recherche du "+(role==="TAXI"?"taxi":"livreur")+" PN3C le plus proche..."+prixTexte,
@@ -414,22 +542,26 @@ function suivreCommande(){
       "🚕 <b>Chauffeur assigné : "+(a.agentMatricule||"")+"</b><br>Il a reçu votre position, il se prépare."+prixTexte,
       "🛣️ <b>Votre chauffeur est en route !</b><br>"+(a.agentMatricule||"")+" arrive vers vous."+prixTexte,
       a.etapeAgent==="EN_COURSE_CLIENT"
-        ?"🚕 <b>Course en cours.</b><br>Bon voyage, PN3C veille sur vous. 🙏"+prixTexte
+        ?"🚕 <b>Course en cours.</b><br>Bon voyage, PN3C veille sur vous. 🙏"
         :"📍 <b>Votre chauffeur est arrivé.</b><br>Signalez-vous, il est là. 🙏"+prixTexte,
-      "🟢 <b>Course terminée.</b><br>PN3C, protégés, respectés, connectés. 🇨🇮"+prixTexte
+      "🟢 <b>Course terminée.</b><br>Voici votre reçu, il reste affiché ci-dessous. 🇨🇮"
     ];
     document.getElementById("messageSuivi").innerHTML=msg[rang];
+    majCompteurClient(a);
+    if(rang===5) afficherRecuFinal(a);
     if(a.agentMatricule){
       matriculeChauffeur=a.agentMatricule;
       db.collection("agents").doc(a.agentMatricule).get().then(function(d){
         if(d.exists){
           infosChauffeur=d.data();
           var ag=infosChauffeur;
-          document.getElementById("messageSuivi").innerHTML=msg[rang]
-            +"<br>👤 <b>"+(ag.nom||"")+"</b> | 🎖️ "+a.agentMatricule
-            +(ag.plaque?"<br><span class='plaque'>🔢 "+ag.plaque+"</span>"
-              +"<br><small style='color:#BFD9EA'>⚠️ Vérifiez cette plaque avant de monter</small>":"")
-            +(ag.telephone?"<br>📞 "+ag.telephone:"");
+          if(rang<5){
+            document.getElementById("messageSuivi").innerHTML=msg[rang]
+              +"<br>👤 <b>"+(ag.nom||"")+"</b> | 🎖️ "+a.agentMatricule
+              +(ag.plaque?"<br><span class='plaque'>🔢 "+ag.plaque+"</span>"
+                +"<br><small style='color:#BFD9EA'>⚠️ Vérifiez cette plaque avant de monter</small>":"")
+              +(ag.telephone?"<br>📞 "+ag.telephone:"");
+          }
           majIconeVehicule();
         }
       }).catch(function(e){});
@@ -580,17 +712,25 @@ function pn3cEnvoyerAutre(){
   if(!texte){ alert("⚠️ Décrivez la nature de l'alerte, s'il vous plaît."); return; }
   pn3cEnvoyer("⚠️ AUTRE DANGER",texte,false);
 }
+function pn3cServiceDe(type){
+  var t=(type||"").toUpperCase();
+  if(t.indexOf("INCENDIE")>-1||t.indexOf("ACCIDENT")>-1)return "POM";
+  if(t.indexOf("MALAISE")>-1)return "MED";
+  return "POL";
+}
 function pn3cEnvoyer(type,description,priorite){
   if(maLat===null) prendrePosition();
   db.collection("alertes").add({
     type:type,
+    service:pn3cServiceDe(type),
     description:description||"",
     priorite:priorite?"ABSOLUE":"NORMALE",
     nom:document.getElementById("nomClient").value.trim(),
     telephone:document.getElementById("telClient").value.trim(),
+    citoyen:document.getElementById("telClient").value.trim(),
     lat:maLat, lon:maLng, lng:maLng,
     statut:"NOUVELLE", etapeAgent:"RECUE",
-    date:new Date().toISOString(), dateCreation:Date.now()
+    date:Date.now(), dateCreation:Date.now()
   }).then(function(docu){
     alerteId=docu.id;
     if(navigator.vibrate) navigator.vibrate([300,100,300]);
