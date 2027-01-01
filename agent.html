@@ -43,6 +43,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
 #distance{font-size:26px;font-weight:bold;color:#f5c542;text-align:center;margin-top:10px}
 #instruction{font-size:20px;font-weight:bold;color:#22c55e;text-align:center;margin-top:6px;min-height:26px}
 #reconnu{color:#22c55e;font-weight:bold;text-align:center}
+#avisRetrait{display:none;background:#7f1d1d;border:3px solid #f5c542;border-radius:14px;padding:16px;margin-bottom:14px;text-align:center;font-size:17px;font-weight:bold;line-height:1.6}
 .vehicule{text-align:center}
 .vehicule .plaqueMini{display:inline-block;background:#f5c542;color:#111;font-size:11px;font-weight:bold;padding:2px 8px;border-radius:6px;letter-spacing:1px;border:1px solid #111;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.5)}
 .vehicule .icone{font-size:36px;line-height:1.1;text-shadow:0 3px 6px rgba(0,0,0,.6)}
@@ -69,6 +70,8 @@ button{background:#f5c542;color:#111;font-weight:bold}
   <p id="etatService" style="color:#cbd5e1"></p>
   <p id="etatGPS">🛰️ GPS : en attente de prise de service</p>
 </div>
+
+<div id="avisRetrait"></div>
 
 <div class="carte" id="blocGains" style="display:none">
   <b>👛 MON PORTEFEUILLE PN3C</b>
@@ -137,6 +140,12 @@ var voixActive=localStorage.getItem("pn3c_voix")!=="off";
 var derniereInstructionParlee="", derniereAnnonceRecalcul=0, premiereRoute=true;
 var dernierePositionBrute=null, dernierePositionDate=0;
 var courseCommencee=false, minutesBouchon=0, dernierTickCompteur=0, dernierePosCompteur=null;
+
+/* ===== RETRANSMISSION CIBLÉE : gardes anti-doublon ===== */
+var ecouteMissionsLancee=false, ecoutePortefeuilleLancee=false, suiviGPSLance=false;
+var derniereMissionConnue=null;      /* id de la mission affichée */
+var termineeParMoi=null;             /* id que JE viens de terminer */
+var accuseEnvoyePour=null;           /* id pour lequel l'accusé est parti */
 
 var SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 var VILLES={ABJ:"Abidjan",BKE:"Bouaké",YAM:"Yamoussoukro",SPO:"San Pedro",DAL:"Daloa",KOR:"Korhogo"};
@@ -243,7 +252,8 @@ function majSoldeAffiche(){
   }
 }
 function ecouterPortefeuille(){
-  if(!estCourse()) return;
+  if(!estCourse()||ecoutePortefeuilleLancee) return;
+  ecoutePortefeuilleLancee=true;
   document.getElementById("blocGains").style.display="block";
   ecouterConfigPaiement();
   db.collection("agents").doc(monMatricule).onSnapshot(function(docu){
@@ -539,6 +549,8 @@ if(photoSauvee){
 }
 
 function suivrePosition(){
+  if(suiviGPSLance) return;
+  suiviGPSLance=true;
   navigator.geolocation.watchPosition(function(pos){
     var lat=pos.coords.latitude, lon=pos.coords.longitude;
     var precision=pos.coords.accuracy||999;
@@ -614,7 +626,7 @@ function prendreService(){
       img.src=ag.photo; img.style.display="block";
       document.getElementById("etatPhoto").textContent="✅ Photo déjà au registre";
     }
-    var maj={statut:"DISPONIBLE",dernierePriseService:Date.now()};
+    var maj={statut:"DISPONIBLE",dernierePriseService:Date.now(),positionDate:Date.now()};
     if(!ag.pin) maj.pin=pin;
     if(photoSauvee) maj.photo=photoSauvee;
     if((morceaux[2]==="TAX"||morceaux[2]==="LIV")&&ag.soldePortefeuille===undefined){
@@ -639,9 +651,13 @@ function prendreService(){
   }).catch(function(e){ refus("❌ Blocage : "+e.message); });
 }
 
+/* ===== ÉCOUTE CIBLÉE : uniquement MES missions, une seule fois ===== */
 function ecouterMissions(){
+  if(ecouteMissionsLancee) return;
+  ecouteMissionsLancee=true;
   db.collection("alertes").where("agentMatricule","==",monMatricule)
   .onSnapshot(function(snap){
+    var avant=derniereMissionConnue;
     mission=null;
     snap.forEach(function(docu){
       var a=docu.data(); a.id=docu.id;
@@ -650,8 +666,80 @@ function ecouterMissions(){
         if(!mission||(a.dateAssignation||0)>=(mission.dateAssignation||0)) mission=a;
       }
     });
+    /* Mission disparue sans que je l'aie terminée : retrait par le CCO */
+    if(avant&&!mission&&termineeParMoi!==avant){
+      annoncerRetrait();
+    }
+    if(mission&&mission.id!==avant){
+      document.getElementById("avisRetrait").style.display="none";
+    }
+    derniereMissionConnue=mission?mission.id:null;
     afficherMission();
   },function(e){console.log(e);});
+}
+function annoncerRetrait(){
+  var avis=document.getElementById("avisRetrait");
+  avis.innerHTML="⚠️ MISSION RÉASSIGNÉE PAR LE CCO<br>"
+    +"<span style='font-size:14px;font-weight:normal'>Ne vous déplacez plus pour cette mission. "
+    +"Vous êtes de nouveau disponible, restez prêt.</span>";
+  avis.style.display="block";
+  if(navigator.vibrate) navigator.vibrate([300,150,300]);
+  parler("Attention. Mission réassignée par le CCO. Ne vous déplacez plus. Vous êtes de nouveau disponible.",true);
+  setTimeout(function(){ avis.style.display="none"; },30000);
+}
+/* Accusé de réception : le CCO sait que le BON agent a vu la mission */
+function envoyerAccuseReception(){
+  if(!mission||accuseEnvoyePour===mission.id) return;
+  if(mission.dateReceptionAgent&&mission.receptionMatricule===monMatricule){
+    accuseEnvoyePour=mission.id; return;
+  }
+  accuseEnvoyePour=mission.id;
+  db.collection("alertes").doc(mission.id).update({
+    dateReceptionAgent:Date.now(),
+    receptionMatricule:monMatricule
+  }).catch(function(e){ accuseEnvoyePour=null; console.log(e); });
+}
+/* Les boutons suivent l'état officiel venu de Firestore */
+function synchroniserBoutons(){
+  if(!mission) return;
+  var etape=mission.etapeAgent||"";
+  var course=estCourse();
+  if(mission.agentReponduDate) repondu=true;
+  if(etape==="EN_COURSE_CLIENT"&&!courseCommencee){
+    courseCommencee=true;
+    minutesBouchon=mission.minutesBouchon||0;
+    dernierTickCompteur=Date.now();
+    dernierePosCompteur=maPosition?{lat:maPosition.lat,lon:maPosition.lon}:null;
+    arriveSignale=false; carteCentree=false;
+    dernierCalculRoute=0; derniereRouteTracee="";
+    if(ligne&&map){map.removeLayer(ligne);ligne=null;}
+  }
+  var bDepart=document.getElementById("btnDepart");
+  var bArrive=document.getElementById("btnArrive");
+  var bCommencer=document.getElementById("btnCommencer");
+  var bTermine=document.getElementById("btnTermine");
+  bTermine.textContent=course?"✅ COURSE TERMINÉE":"✅ MISSION TERMINÉE";
+  if(courseCommencee){
+    bDepart.style.display="none"; bArrive.style.display="none";
+    bCommencer.style.display="none"; bTermine.style.display="block";
+    document.getElementById("titreMission").textContent="🚕 COURSE EN COURS";
+  }else if(etape==="ARRIVE"){
+    bDepart.style.display="none"; bArrive.style.display="none";
+    if(course&&mission.destLat){
+      bCommencer.textContent=monService()==="LIV"?"📦 COLIS RÉCUPÉRÉ, COMMENCER":"🚕 CLIENT À BORD, COMMENCER";
+      bCommencer.style.display="block"; bTermine.style.display="none";
+    }else{
+      bCommencer.style.display="none"; bTermine.style.display="block";
+    }
+  }else{
+    bDepart.style.display="block";
+    bCommencer.style.display="none"; bTermine.style.display="none";
+    if(!arriveSignale) bArrive.style.display="none";
+    bDepart.textContent=repondu
+      ?(course?"🚕 EN ROUTE VERS LE CLIENT...":"🚔 EN ROUTE... suivez le guidage")
+      :(course?"🚕 J'ACCEPTE, JE PARS CHERCHER LE CLIENT":"🚔 JE PARS EN INTERVENTION");
+  }
+  majCompteur();
 }
 function afficherMission(){
   var bloc=document.getElementById("blocMission");
@@ -673,6 +761,7 @@ function afficherMission(){
     course?(courseCommencee?"🚕 COURSE EN COURS":"🎵 NOUVELLE COURSE PN3C"):"🚨 MISSION EN COURS";
   document.getElementById("detailMission").innerHTML=
     "<b>"+(mission.type||"Alerte")+"</b><br>"
+    +"🎯 Assignée spécifiquement à : <b>"+monMatricule+"</b><br>"
     +(mission.nom?"👤 "+mission.nom+(mission.telephone?" - 📞 "+mission.telephone:"")+"<br>":"")
     +(mission.destination?"🎯 Destination : "+mission.destination+"<br>":"")
     +(mission.descriptionColis?"📦 Colis : "+mission.descriptionColis+"<br>":"")
@@ -688,6 +777,7 @@ function afficherMission(){
     btnAppeler.textContent=course?"📞 APPELER LE CLIENT":"📞 APPELER LE CITOYEN";
     btnAppeler.style.display="block";
   }else btnAppeler.style.display="none";
+  envoyerAccuseReception();
   if(missionVue!==mission.id){
     missionVue=mission.id; arriveSignale=false;
     repondu=!!mission.agentReponduDate;
@@ -699,18 +789,10 @@ function afficherMission(){
     if(ligne&&map){map.removeLayer(ligne);ligne=null;}
     if(marqueurAlerte&&map){map.removeLayer(marqueurAlerte);marqueurAlerte=null;}
     document.getElementById("instruction").textContent="";
-    document.getElementById("btnDepart").style.display=courseCommencee?"none":"block";
-    document.getElementById("btnDepart").textContent=
-      repondu?(course?"🚕 EN ROUTE VERS LE CLIENT...":"🚔 EN ROUTE... suivez le guidage")
-             :(course?"🚕 J'ACCEPTE, JE PARS CHERCHER LE CLIENT":"🚔 JE PARS EN INTERVENTION");
-    document.getElementById("btnArrive").style.display="none";
-    document.getElementById("btnCommencer").style.display="none";
-    document.getElementById("btnTermine").style.display=courseCommencee?"block":"none";
-    document.getElementById("btnTermine").textContent=course?"✅ COURSE TERMINÉE":"✅ MISSION TERMINÉE";
-    majCompteur();
-    if(!courseCommencee){
+    if(!courseCommencee&&!repondu){
       sonMission();
       setTimeout(function(){
+        if(!mission) return;
         parler(course
           ?"Nouvelle course. Client "+(mission.nom||"")
             +(mission.prixEstime?". Prix estimé "+mission.prixEstime+" francs. Votre gain "+Math.round(mission.prixEstime*0.90)+" francs.":"")
@@ -718,6 +800,7 @@ function afficherMission(){
       },900);
     }
   }
+  synchroniserBoutons();
   bloc.classList.remove("clignote"); bloc.classList.remove("clignoteDoux");
   if(!repondu) bloc.classList.add(course?"clignoteDoux":"clignote");
   majGuidage();
@@ -901,7 +984,7 @@ function majGuidage(){
     }
     calculerItineraire();
     var d=distanceMetres(maPosition.lat,maPosition.lon,c.lat,c.lon);
-    if(d<=100&&!arriveSignale){
+    if(d<=100&&!arriveSignale&&repondu){
       arriveSignale=true;
       if(courseCommencee){
         document.getElementById("distance").textContent="🏁 VOUS ARRIVEZ À DESTINATION";
@@ -979,6 +1062,7 @@ function commencerCourse(){
 }
 function missionTerminee(){
   if(!mission) return;
+  termineeParMoi=mission.id;
   var prixFinal=courseCommencee?prixActuel():(mission.prixEstime||0);
   var etaitCourse=courseCommencee;
   db.collection("alertes").doc(mission.id).update({
