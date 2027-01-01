@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GUARDIAN CI - PN3C | CCO Président</title>
+<title>GUARDIAN CI - PN3C | CCO</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -32,7 +32,6 @@ button{background:#f5c542;color:#111;font-weight:bold}
 .btn3{background:#334155;color:#fff}
 .btnRouge{background:#ef4444;color:#fff}
 .btnNet{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
-.btnPresident{background:#f5c542;color:#111;border:2px solid #fff;font-size:16px}
 .btnCarte{width:auto;padding:10px 18px;border:2px solid #f5c542;border-radius:30px;font-size:15px;background:#1e293b;color:#f5c542;margin:10px}
 .auto{color:#22c55e;font-weight:bold}
 .outils{padding:0 12px}
@@ -60,15 +59,23 @@ button{background:#f5c542;color:#111;font-weight:bold}
 #btnOeil{position:absolute;right:6px;top:50%;transform:translateY(-38%);width:auto;margin:0;padding:8px 12px;background:transparent;font-size:22px;border-radius:10px}
 #operateur{color:#22c55e;font-size:13px;margin-top:6px}
 .titreSection{font-size:18px;font-weight:bold;padding:14px;border-radius:12px;margin:14px 0 10px;text-align:center}
+#accesReserve{text-align:center;padding:26px 12px 34px}
+#accesReserve a{color:#475569;font-size:13px;text-decoration:none}
+#ecranConfidentiel{display:none;position:fixed;inset:0;background:#0b1220;z-index:9000;overflow-y:auto;padding:14px}
+#ecranConfidentiel .barre{position:sticky;top:0;background:#101a2e;padding:12px;border-radius:12px;text-align:center;z-index:2}
+.point{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;margin-right:8px}
+.pointRouge{background:#ef4444;box-shadow:0 0 10px #ef4444}
+.pointJaune{background:#f5c542;box-shadow:0 0 10px #f5c542}
+.pointVert{background:#22c55e;box-shadow:0 0 10px #22c55e}
 </style>
 </head>
 <body>
 
 <div id="connexion">
   <div class="boite">
-    <h2>👑 CCO PRÉSIDENT</h2>
-    <p style="color:#cbd5e1;margin:0">Accès réservé uniquement au Président du PN3C.<br>Identifiez-vous.</p>
-    <input id="ccoEmail" type="email" placeholder="📧 E-mail du Président" autocomplete="username">
+    <h2>🛡️ CCO PN3C</h2>
+    <p style="color:#cbd5e1;margin:0">Accès réservé aux opérateurs autorisés.<br>Identifiez-vous.</p>
+    <input id="ccoEmail" type="email" placeholder="📧 Votre e-mail d'opérateur" autocomplete="username">
     <div class="champMdp">
       <input id="ccoMotDePasse" type="password" placeholder="🔐 Code secret" autocomplete="current-password">
       <button type="button" id="btnOeil" onclick="basculerOeil()" aria-label="Voir le code secret">👁️</button>
@@ -78,9 +85,21 @@ button{background:#f5c542;color:#111;font-weight:bold}
   </div>
 </div>
 
+<div id="ecranConfidentiel">
+  <div class="barre">
+    <b id="titreConfidentiel" style="color:#f5c542;font-size:18px"></b>
+    <div id="basculePDG" style="display:none;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+      <button id="btnPDGUrgences" onclick="afficherEcranPDG('URGENCES')" style="background:#ef4444;color:#fff;margin-top:0">🚨 Autres alertes</button>
+      <button id="btnPDGTaxis" onclick="afficherEcranPDG('TAXIS')" style="background:#334155;color:#fff;margin-top:0">🚕 Taxis &amp; Livreurs</button>
+    </div>
+    <button class="btn3" onclick="fermerEcranConfidentiel()">✖️ FERMER CET ÉCRAN</button>
+  </div>
+  <div id="contenuConfidentiel" style="padding-top:12px"></div>
+</div>
+
 <header>
 <h1>🛡️ GUARDIAN CI - PN3C</h1>
-<p>👑 CCO Président - Centre de Commandement</p>
+<p>CCO Abidjan - Centre de Commandement</p>
 <p id="operateur"></p>
 </header>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#101a2e">
@@ -101,7 +120,6 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
 </div>
 <div class="outils">
-<button class="btnPresident" onclick="afficherRapportPresident()">👑 RAPPORT MILITAIRE DU PRÉSIDENT</button>
 <button class="btnNet" onclick="basculerRegistre()">📋 Registre des agents (CCO Général)</button>
 <button class="btnNet" onclick="afficherRapports()">📊 Rapports et archives</button>
 <button class="btnNet" onclick="genererRapport(true)">📝 Générer le rapport maintenant (test)</button>
@@ -132,7 +150,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
       <option value="KOR">Korhogo (KOR)</option>
     </select>
     <input id="regUnite" placeholder="🏢 Commissariat / unité / caserne / hôpital / station">
-    <input id="regResponsable" placeholder="🎖️ Responsable hiérarchique (nom et grade)">
+    <input id="regResponsable" placeholder="🎖️ Responsable hiérarchique (nom et fonction)">
     <input id="regTelephone" placeholder="📞 Téléphone de l'agent">
     <input id="regPlaque" placeholder="🔢 Plaque du véhicule (taxi / livreur), ex : 1234 AB 01" style="text-transform:uppercase">
     <input id="regPin" placeholder="🔐 PIN personnel (4 chiffres)" maxlength="4" inputmode="numeric">
@@ -144,10 +162,20 @@ button{background:#f5c542;color:#111;font-weight:bold}
 
 <div id="rapports"></div>
 <div id="liste"></div>
+<div id="accesReserve"><a href="#" onclick="ouvrirAccesReserve();return false;">🔒 Accès réservé</a></div>
 
 <script>
-/* ===== 👑 VERROU PRÉSIDENT : un seul e-mail autorisé ===== */
+/* ===== Accès CCO : un seul e-mail autorisé ===== */
 var EMAIL_PRESIDENT="achilbouin25@gmail.com";
+/* Codes provisoires des écrans confidentiels, à remplacer
+   après l'approbation des autorités. Stockés codés, pas en clair. */
+var CODE_PDG=[49,50,51,52,53,54];        /* provisoire */
+var CODE_PARTENAIRES=[54,53,52,51,50,49]; /* provisoire */
+function codeCorrespond(saisie,code){
+  if(!saisie||saisie.length!==code.length) return false;
+  for(var i=0;i<code.length;i++) if(saisie.charCodeAt(i)!==code[i]) return false;
+  return true;
+}
 
 firebase.initializeApp({
   apiKey:"AIzaSyDEToG-QRRLbrGgEa6Jr3Do-JNe8IQ7mX0",
@@ -169,7 +197,6 @@ var dbCitoyen=appCitoyen.firestore();
 var ICONES={POL:"🚓",POM:"🚒",GEN:"🪖",SAN:"🚑",MAI:"🏛️",TAX:"🚕",LIV:"🛵",MED:"🚑"};
 var NOMS_SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MED:"🚑 Santé / SAMU",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 
-/* ===== LES DEUX SALLES DU CCO ===== */
 var modeCCO="URGENCES";
 function dansLaSalle(a){ return modeCCO==="TAXIS" ? estCommande(a) : !estCommande(a); }
 function agentDansLaSalle(ag){
@@ -187,7 +214,6 @@ function changerModeCCO(m){
   if(document.getElementById("rapports").innerHTML) afficherRapports();
 }
 
-/* ===== 👁️ ŒIL DU CODE SECRET + BOUTON ENTRER RÉPARÉ ===== */
 function basculerOeil(){
   var champ=document.getElementById("ccoMotDePasse");
   var oeil=document.getElementById("btnOeil");
@@ -202,9 +228,9 @@ function connexionCCO(){
   var erreur=document.getElementById("connexionErreur");
   var btn=document.getElementById("btnEntrer");
   erreur.textContent="";
-  if(!email||!mdp){ erreur.textContent="❌ Entrez l'e-mail et le code secret, Président."; return; }
+  if(!email||!mdp){ erreur.textContent="❌ Entrez l'e-mail et le code secret."; return; }
   if(email!==EMAIL_PRESIDENT){
-    erreur.textContent="⛔ Accès refusé : ce CCO est réservé uniquement au Président.";
+    erreur.textContent="⛔ Accès refusé : ce CCO est réservé à la direction du PN3C.";
     return;
   }
   btn.textContent="⏳ VÉRIFICATION..."; btn.disabled=true;
@@ -235,13 +261,13 @@ firebase.auth().onAuthStateChanged(function(user){
   if(user && !user.isAnonymous){
     if((user.email||"").toLowerCase()!==EMAIL_PRESIDENT){
       document.getElementById("connexionErreur").textContent=
-        "⛔ Accès refusé : réservé uniquement au Président. Session fermée.";
+        "⛔ Accès refusé : réservé à la direction du PN3C. Session fermée.";
       firebase.auth().signOut();
       document.getElementById("connexion").style.display="flex";
       return;
     }
     document.getElementById("connexion").style.display="none";
-    document.getElementById("operateur").textContent="👑 Président connecté : "+user.email;
+    document.getElementById("operateur").textContent="👮 Opérateur connecté : "+user.email;
     if(!ecouteLancee){
       ecouteLancee=true;
       appCitoyen.auth().signInAnonymously().then(function(){
@@ -282,7 +308,6 @@ function majStatutAgent(matricule,statut){
     .update({statut:statut}).catch(function(e){console.log(e);});
 }
 
-/* ===== REGISTRE AVEC RESPONSABLE HIÉRARCHIQUE ===== */
 function basculerRegistre(){
   var el=document.getElementById("registre");
   el.style.display=el.style.display==="none"?"block":"none";
@@ -349,7 +374,7 @@ function modifierPlaque(matricule,plaqueActuelle){
   .catch(function(e){alert("Blocage : "+e.message);});
 }
 function modifierResponsable(matricule,actuel){
-  var nouveau=prompt("🎖️ Responsable hiérarchique de "+matricule+" :\nNom et grade",actuel||"");
+  var nouveau=prompt("🎖️ Responsable hiérarchique de "+matricule+" :\nNom et fonction",actuel||"");
   if(nouveau===null) return;
   nouveau=nouveau.trim();
   if(!nouveau){alert("❌ Champ vide, rien n'a été changé.");return;}
@@ -393,9 +418,6 @@ function afficherRegistre(){
   el.innerHTML=html;
 }
 
-/* ===== SYNCHRONISATION : le CCO ne touche plus aux champs de l'agent =====
-   etapeAgent et agentReponduDate appartiennent à l'agent.
-   Le CCO ne les écrit que sur ordre manuel du Président (forcer=true). */
 function syncUneAlerte(a,forcerEtape){
   if(!a.cleBase) return;
   var maj={
@@ -446,7 +468,6 @@ function ecouterBase(){
     afficher(); cerveau();
   },function(e){ console.log("Écoute Firestore bloquée",e); });
 }
-/* Toutes les alertes, traitées comprises, pour le rapport Président */
 var toutesPourRapport=[];
 function ecouterToutPourRapport(){
   dbCitoyen.collection("alertes").orderBy("date","desc").limit(300)
@@ -458,7 +479,7 @@ function ecouterToutPourRapport(){
       if(a.lon===undefined && a.lng!==undefined) a.lon=a.lng;
       toutesPourRapport.push(a);
     });
-  },function(e){ console.log("Rapport Président bloqué",e); });
+  },function(e){ console.log("Rapport confidentiel bloqué",e); });
 }
 function clesAlertes(){
   var cles=["pn3c_alertes"];
@@ -524,7 +545,6 @@ function tempsDe(valeur){
   var t=new Date(valeur).getTime();
   return isNaN(t)?0:t;
 }
-/* Assignation seulement aux agents réels : GPS frais, solde en règle */
 function agentsPour(a,agents,elargir){
   var requis=serviceRequis(a);
   var equivalents={POL:["POL","GEN"],POM:["POM"],MED:["MED"],TAX:["TAX"],LIV:["LIV"]};
@@ -534,7 +554,7 @@ function agentsPour(a,agents,elargir){
     if(ag.statut!=="DISPONIBLE"||ag.actif===false) return false;
     if(essayes.indexOf(ag.matricule)>-1) return false;
     var pos=tempsDe(ag.positionDate);
-    if(pos&&maintenant-pos>180000) return false; /* GPS de plus de 3 min : agent fantôme */
+    if(pos&&maintenant-pos>180000) return false;
     var s=serviceAgent(ag);
     if((s==="TAX"||s==="LIV")&&ag.soldePortefeuille!==undefined){
       if(ag.soldePortefeuille<=0) return false;
@@ -549,7 +569,6 @@ function agentsPour(a,agents,elargir){
   return libres;
 }
 
-/* ===== CARTE DE COMMANDEMENT : zoom libre, jamais recentrée de force ===== */
 var map=L.map("map",{zoomControl:true,scrollWheelZoom:true,touchZoom:true,doubleClickZoom:true})
   .setView([5.3599,-4.0083],12);
 var coucheSatellite=L.tileLayer(
@@ -675,9 +694,6 @@ function badgeStatut(s){
 }
 function estTerminee(a){ var s=(a.statut||"").toUpperCase(); return s.indexOf("TERMIN")>-1||s.indexOf("CLOTUR")>-1; }
 
-/* ===== AFFICHAGE STABLE : on ne redessine que si quelque chose a changé.
-   Fini les mini-cartes détruites toutes les 5 secondes, le zoom et le
-   choix dans les listes déroulantes survivent aux actualisations. ===== */
 var derniereSignature="";
 function signatureListe(liste,agents){
   return modeCCO+"|"+liste.map(function(a){
@@ -810,7 +826,35 @@ function toutEffacer(){
 function getArchive(){try{return JSON.parse(localStorage.getItem("pn3c_archive"))||[]}catch(e){return[]}}
 function getRapports(){try{return JSON.parse(localStorage.getItem("pn3c_rapports"))||[]}catch(e){return[]}}
 
-/* ===== 👑 RAPPORT MILITAIRE DU PRÉSIDENT ===== */
+/* ===== 🔒 ACCÈS RÉSERVÉ : deux écrans confidentiels ===== */
+function ouvrirAccesReserve(){
+  var saisie=prompt("🔒 Accès réservé\nEntrez votre code :");
+  if(saisie===null) return;
+  saisie=saisie.trim();
+  if(codeCorrespond(saisie,CODE_PDG)){
+    document.getElementById("ecranConfidentiel").style.display="block";
+    document.getElementById("basculePDG").style.display="grid";
+    afficherEcranPDG("URGENCES");
+  }else if(codeCorrespond(saisie,CODE_PARTENAIRES)){
+    document.getElementById("ecranConfidentiel").style.display="block";
+    document.getElementById("basculePDG").style.display="none";
+    afficherEcranPartenaires();
+  }else{
+    alert("⛔ Code incorrect. Accès refusé.");
+  }
+}
+function fermerEcranConfidentiel(){
+  document.getElementById("ecranConfidentiel").style.display="none";
+  document.getElementById("contenuConfidentiel").innerHTML="";
+}
+function toutesLesAlertes(){
+  var source=toutesPourRapport.length?toutesPourRapport:getAlertes().concat(getArchive());
+  var vus={}, toutes=[];
+  source.forEach(function(a){
+    if(!vus[a.id]){ vus[a.id]=1; toutes.push(a); }
+  });
+  return toutes;
+}
 function heureDe(valeur){
   var t=tempsDe(valeur);
   return t?new Date(t).toLocaleString("fr-FR"):"non renseignée";
@@ -824,7 +868,7 @@ function delaiTexte(debut,fin){
   if(minutes<60) return minutes+" min "+(secondes%60)+" s";
   return Math.floor(minutes/60)+" h "+(minutes%60)+" min";
 }
-function ficheMissionPresident(a){
+function ficheMissionComplete(a){
   var ag=a.agentMatricule?agentParMatricule(a.agentMatricule):null;
   var emission=a.date||a.dateCreation;
   var html='<div class="carte"><b>'+(estCommande(a)?'🚕 ':'🚨 ')+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
@@ -835,6 +879,7 @@ function ficheMissionPresident(a){
     +(a.description?'📝 '+a.description+'<br>':'')
     +(a.prixEstime?'💰 Prix estimé : '+a.prixEstime.toLocaleString("fr-FR")+' F'
       +(a.prixFinal?' | Prix final : <b>'+a.prixFinal.toLocaleString("fr-FR")+' F</b>':'')
+      +(a.gainFinal?' | Gain agent : '+a.gainFinal.toLocaleString("fr-FR")+' F':'')
       +(a.minutesBouchon?' | 🐌 Bouchon : '+a.minutesBouchon+' min':'')+'<br>':'')
     +'✅ Prise en charge CCO : '+heureDe(a.datePriseEnCharge)
       +(a.prisEnChargePar?' par '+a.prisEnChargePar:'')+'<br>';
@@ -849,7 +894,7 @@ function ficheMissionPresident(a){
       +(ag&&ag.plaque?'<span class="plaque">🔢 '+ag.plaque+'</span><br>':'')
       +'🕐 Assigné : '+heureDe(a.dateAssignation)
       +(delaiTexte(emission,a.dateAssignation)?' (délai : '+delaiTexte(emission,a.dateAssignation)+')':'')
-      +(a.envoiAuto?' ⚡ par le cerveau':' 👑 par le Président')+'<br>'
+      +(a.envoiAuto?' ⚡ par le cerveau':' 👑 manuellement')+'<br>'
       +'📩 Reçue sur son téléphone : '+heureDe(a.dateReceptionAgent)+'<br>'
       +'🚔 Réponse / départ : '+heureDe(a.agentReponduDate)
       +(delaiTexte(a.dateAssignation,a.agentReponduDate)?' (réaction : '+delaiTexte(a.dateAssignation,a.agentReponduDate)+')':'')+'<br>'
@@ -866,36 +911,80 @@ function ficheMissionPresident(a){
   }
   return html+'</div>';
 }
-function afficherRapportPresident(){
-  var source=toutesPourRapport.length?toutesPourRapport:getAlertes().concat(getArchive());
-  var vus={}, toutes=[];
-  source.forEach(function(a){
-    if(!vus[a.id]){ vus[a.id]=1; toutes.push(a); }
+/* 👑 Écran PDG : tout, avec bascule taxis / autres alertes */
+function afficherEcranPDG(salle){
+  document.getElementById("titreConfidentiel").textContent="👑 Rapport confidentiel PDG";
+  document.getElementById("btnPDGUrgences").style.background=(salle==="URGENCES")?"#ef4444":"#334155";
+  document.getElementById("btnPDGTaxis").style.background=(salle==="TAXIS")?"#009E60":"#334155";
+  var toutes=toutesLesAlertes().filter(function(a){
+    return salle==="TAXIS" ? estCommande(a) : !estCommande(a);
   });
   var nonTraitees=toutes.filter(function(a){return !estTerminee(a)&&!a.agentMatricule;});
   var enCours=toutes.filter(function(a){return !estTerminee(a)&&a.agentMatricule;});
   var traitees=toutes.filter(function(a){return estTerminee(a);});
-  var parService={POM:0,POL:0,MED:0,TAX:0,LIV:0,AUTRE:0};
-  toutes.forEach(function(a){parService[serviceRequis(a)||"AUTRE"]++;});
+  var recette=0;
+  traitees.forEach(function(a){ recette+=(a.prixFinal||0); });
   var html='<div class="carte" style="border:2px solid #f5c542;text-align:center">'
-    +'<b style="font-size:19px;color:#f5c542">👑 RAPPORT MILITAIRE DU PRÉSIDENT</b><br>'
+    +'<b style="font-size:17px;color:#f5c542">'
+    +(salle==="TAXIS"?"🚕 TAXIS & LIVREURS":"🚨 AUTRES ALERTES")+'</b><br>'
     +'🕐 Généré le '+new Date().toLocaleString("fr-FR")+'<br>'
-    +'📊 Total des missions : <b>'+toutes.length+'</b><br>'
-    +'🚨 Non traitées : <b>'+nonTraitees.length+'</b> | ⏳ En cours : <b>'+enCours.length+'</b>'
-    +' | ✅ Traitées : <b>'+traitees.length+'</b><br>'
-    +'🚒 POM '+parService.POM+' / 👮 POL '+parService.POL+' / 🚑 MED '+parService.MED
-    +' / 🚕 TAX '+parService.TAX+' / 🛵 LIV '+parService.LIV+'</div>';
-  html+='<div class="titreSection" style="background:#7f1d1d">🚨 NON TRAITÉES ('+nonTraitees.length+')</div>';
-  html+=nonTraitees.length?nonTraitees.map(ficheMissionPresident).join("")
-    :'<div class="carte">🟢 Aucune mission en souffrance. Le territoire est couvert.</div>';
-  html+='<div class="titreSection" style="background:#92400e">⏳ EN COURS ('+enCours.length+')</div>';
-  html+=enCours.length?enCours.map(ficheMissionPresident).join("")
+    +'📊 Total : <b>'+toutes.length+'</b> | 🚨 Non traitées : <b>'+nonTraitees.length+'</b>'
+    +' | ⏳ En cours : <b>'+enCours.length+'</b> | ✅ Traitées : <b>'+traitees.length+'</b>'
+    +(salle==="TAXIS"?'<br>💰 Recette des courses terminées : <b>'+recette.toLocaleString("fr-FR")+' F</b>':'')
+    +'</div>';
+  html+='<div class="titreSection" style="background:#7f1d1d">🔴 NON TRAITÉES ('+nonTraitees.length+')</div>';
+  html+=nonTraitees.length?nonTraitees.map(ficheMissionComplete).join("")
+    :'<div class="carte">🟢 Aucune mission en souffrance.</div>';
+  html+='<div class="titreSection" style="background:#92400e">🟡 EN COURS ('+enCours.length+')</div>';
+  html+=enCours.length?enCours.map(ficheMissionComplete).join("")
     :'<div class="carte">Aucune mission en cours actuellement.</div>';
-  html+='<div class="titreSection" style="background:#14532d">✅ TRAITÉES ('+traitees.length+')</div>';
-  html+=traitees.length?traitees.slice(0,50).map(ficheMissionPresident).join("")
+  html+='<div class="titreSection" style="background:#14532d">🟢 TRAITÉES ('+traitees.length+')</div>';
+  html+=traitees.length?traitees.slice(0,50).map(ficheMissionComplete).join("")
     :'<div class="carte">Aucune mission traitée dans la période affichée.</div>';
-  document.getElementById("rapports").innerHTML=html;
-  document.getElementById("rapports").scrollIntoView({behavior:"smooth"});
+  document.getElementById("contenuConfidentiel").innerHTML=html;
+  document.getElementById("ecranConfidentiel").scrollTop=0;
+}
+/* 🎖️ Écran partenaires : journalier, points colorés, sans données sensibles */
+function afficherEcranPartenaires(){
+  document.getElementById("titreConfidentiel").textContent="📋 Rapport journalier des interventions";
+  var debutJour=new Date(); debutJour.setHours(0,0,0,0);
+  var duJour=toutesLesAlertes().filter(function(a){
+    return tempsDe(a.date||a.dateCreation)>=debutJour.getTime();
+  });
+  var rouges=duJour.filter(function(a){return !estTerminee(a)&&!a.agentMatricule;});
+  var jaunes=duJour.filter(function(a){return !estTerminee(a)&&a.agentMatricule;});
+  var verts=duJour.filter(function(a){return estTerminee(a);});
+  function ligne(a,classe,libelle){
+    var ag=a.agentMatricule?agentParMatricule(a.agentMatricule):null;
+    var service=ag?serviceAgent(ag):serviceRequis(a);
+    return '<div class="carte"><span class="point '+classe+'"></span>'
+      +'<b>'+(a.type||"Intervention")+'</b> - '+libelle+'<br>'
+      +'🕐 '+heureDe(a.date||a.dateCreation)+'<br>'
+      +'📍 '+(a.orientation||a.adresse||a.lieu||"Zone d'Abidjan")+'<br>'
+      +'🏢 Service intervenant : '+(NOMS_SERVICES[service]||"En attente d'assignation")
+      +(ag&&ag.unite?' - '+ag.unite:'')+'<br>'
+      +(a.agentArriveDate?'📍 Arrivée sur place : '+heureDe(a.agentArriveDate)+'<br>':'')
+      +(estTerminee(a)?'🏁 Terminée : '+heureDe(a.dateFin)+'<br>':'')
+      +'</div>';
+  }
+  var html='<div class="carte" style="border:2px solid #f5c542;text-align:center">'
+    +'<b style="font-size:17px;color:#f5c542">🛡️ GUARDIAN CI - PN3C</b><br>'
+    +'📅 Journée du '+new Date().toLocaleDateString("fr-FR")+'<br>'
+    +'📊 Interventions du jour : <b>'+duJour.length+'</b><br>'
+    +'<span class="point pointRouge"></span>Non traitées : <b>'+rouges.length+'</b> &nbsp;'
+    +'<span class="point pointJaune"></span>En cours : <b>'+jaunes.length+'</b> &nbsp;'
+    +'<span class="point pointVert"></span>Traitées : <b>'+verts.length+'</b></div>';
+  html+='<div class="titreSection" style="background:#7f1d1d">🔴 NON TRAITÉES ('+rouges.length+')</div>';
+  html+=rouges.length?rouges.map(function(a){return ligne(a,"pointRouge","Non traitée");}).join("")
+    :'<div class="carte">🟢 Aucune intervention en souffrance aujourd\'hui.</div>';
+  html+='<div class="titreSection" style="background:#92400e">🟡 EN COURS ('+jaunes.length+')</div>';
+  html+=jaunes.length?jaunes.map(function(a){return ligne(a,"pointJaune","En cours");}).join("")
+    :'<div class="carte">Aucune intervention en cours actuellement.</div>';
+  html+='<div class="titreSection" style="background:#14532d">🟢 TRAITÉES ('+verts.length+')</div>';
+  html+=verts.length?verts.map(function(a){return ligne(a,"pointVert","Traitée");}).join("")
+    :'<div class="carte">Aucune intervention terminée pour le moment aujourd\'hui.</div>';
+  document.getElementById("contenuConfidentiel").innerHTML=html;
+  document.getElementById("ecranConfidentiel").scrollTop=0;
 }
 
 function genererRapport(manuel){
