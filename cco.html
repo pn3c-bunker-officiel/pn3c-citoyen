@@ -61,7 +61,9 @@ button{background:#f5c542;color:#111;font-weight:bold}
 .titreSection{font-size:18px;font-weight:bold;padding:14px;border-radius:12px;margin:14px 0 10px;text-align:center}
 #accesReserve{text-align:center;padding:26px 12px 34px}
 #accesReserve a{color:#475569;font-size:13px;text-decoration:none}
-#ecranConfidentiel{display:none;position:fixed;inset:0;background:#0b1220;z-index:9000;overflow-y:auto;padding:14px}
+#accesReserveConnexion{margin-top:22px;padding-top:16px;border-top:1px solid #334155}
+#accesReserveConnexion a{color:#64748b;font-size:13px;text-decoration:none}
+#ecranConfidentiel{display:none;position:fixed;inset:0;background:#0b1220;z-index:10000;overflow-y:auto;padding:14px}
 #ecranConfidentiel .barre{position:sticky;top:0;background:#101a2e;padding:12px;border-radius:12px;text-align:center;z-index:2}
 .point{display:inline-block;width:16px;height:16px;border-radius:50%;vertical-align:middle;margin-right:8px}
 .pointRouge{background:#ef4444;box-shadow:0 0 10px #ef4444}
@@ -82,6 +84,9 @@ button{background:#f5c542;color:#111;font-weight:bold}
     </div>
     <button type="button" id="btnEntrer" onclick="connexionCCO()">🔓 ENTRER AU CCO</button>
     <p id="connexionErreur" style="color:#ef4444;font-weight:bold"></p>
+    <div id="accesReserveConnexion">
+      <a href="#" onclick="ouvrirAccesReserve();return false;">🔒 Accès réservé</a>
+    </div>
   </div>
 </div>
 
@@ -168,9 +173,12 @@ button{background:#f5c542;color:#111;font-weight:bold}
 /* ===== Accès CCO : un seul e-mail autorisé ===== */
 var EMAIL_PRESIDENT="achilbouin25@gmail.com";
 /* Codes provisoires des écrans confidentiels, à remplacer
-   après l'approbation des autorités. Stockés codés, pas en clair. */
-var CODE_PDG=[49,50,51,52,53,54];        /* provisoire */
-var CODE_PARTENAIRES=[54,53,52,51,50,49]; /* provisoire */
+   après l'approbation des autorités. Stockés codés, pas en clair.
+   PDG / Partenaires / Investisseurs / Forces de l'ordre */
+var CODE_PDG=[49,50,51,52,53,54];
+var CODE_PARTENAIRES=[54,53,52,51,50,49];
+var CODE_INVESTISSEURS=[49,49,49,49,49,49];
+var CODE_FORCES=[50,50,50,50,50,50];
 function codeCorrespond(saisie,code){
   if(!saisie||saisie.length!==code.length) return false;
   for(var i=0;i<code.length;i++) if(saisie.charCodeAt(i)!==code[i]) return false;
@@ -221,7 +229,16 @@ function basculerOeil(){
   else{ champ.type="password"; oeil.textContent="👁️"; }
   champ.focus();
 }
-var ecouteLancee=false;
+/* Écoutes des données : lancées une seule fois, que l'on entre
+   par le CCO ou par un code d'accès réservé */
+var ecoutesLancees=false;
+function lancerEcoutes(){
+  if(ecoutesLancees) return Promise.resolve();
+  ecoutesLancees=true;
+  return appCitoyen.auth().signInAnonymously().then(function(){
+    ecouterBase(); ecouterAgents(); ecouterToutPourRapport();
+  });
+}
 function connexionCCO(){
   var email=document.getElementById("ccoEmail").value.trim().toLowerCase();
   var mdp=document.getElementById("ccoMotDePasse").value;
@@ -268,14 +285,9 @@ firebase.auth().onAuthStateChanged(function(user){
     }
     document.getElementById("connexion").style.display="none";
     document.getElementById("operateur").textContent="👮 Opérateur connecté : "+user.email;
-    if(!ecouteLancee){
-      ecouteLancee=true;
-      appCitoyen.auth().signInAnonymously().then(function(){
-        ecouterBase(); ecouterAgents(); ecouterToutPourRapport();
-      }).catch(function(e){
-        document.getElementById("operateur").textContent="❌ Maison commune inaccessible : "+e.message;
-      });
-    }
+    lancerEcoutes().catch(function(e){
+      document.getElementById("operateur").textContent="❌ Maison commune inaccessible : "+e.message;
+    });
   }else{
     document.getElementById("connexion").style.display="flex";
   }
@@ -826,22 +838,46 @@ function toutEffacer(){
 function getArchive(){try{return JSON.parse(localStorage.getItem("pn3c_archive"))||[]}catch(e){return[]}}
 function getRapports(){try{return JSON.parse(localStorage.getItem("pn3c_rapports"))||[]}catch(e){return[]}}
 
-/* ===== 🔒 ACCÈS RÉSERVÉ : deux écrans confidentiels ===== */
+/* ===== 🔒 ACCÈS RÉSERVÉ : quatre écrans, depuis le premier écran ===== */
 function ouvrirAccesReserve(){
   var saisie=prompt("🔒 Accès réservé\nEntrez votre code :");
   if(saisie===null) return;
   saisie=saisie.trim();
+  var action=null;
   if(codeCorrespond(saisie,CODE_PDG)){
-    document.getElementById("ecranConfidentiel").style.display="block";
-    document.getElementById("basculePDG").style.display="grid";
-    afficherEcranPDG("URGENCES");
+    action=function(){
+      document.getElementById("basculePDG").style.display="grid";
+      afficherEcranPDG("URGENCES");
+    };
+  }else if(codeCorrespond(saisie,CODE_INVESTISSEURS)){
+    action=function(){
+      document.getElementById("basculePDG").style.display="none";
+      afficherEcranSpecifique("INVESTISSEURS");
+    };
+  }else if(codeCorrespond(saisie,CODE_FORCES)){
+    action=function(){
+      document.getElementById("basculePDG").style.display="none";
+      afficherEcranSpecifique("FORCES");
+    };
   }else if(codeCorrespond(saisie,CODE_PARTENAIRES)){
-    document.getElementById("ecranConfidentiel").style.display="block";
-    document.getElementById("basculePDG").style.display="none";
-    afficherEcranPartenaires();
+    action=function(){
+      document.getElementById("basculePDG").style.display="none";
+      afficherEcranPartenaires();
+    };
   }else{
     alert("⛔ Code incorrect. Accès refusé.");
+    return;
   }
+  document.getElementById("ecranConfidentiel").style.display="block";
+  document.getElementById("titreConfidentiel").textContent="⏳ Chargement...";
+  document.getElementById("contenuConfidentiel").innerHTML=
+    "<p style='text-align:center'>⏳ Connexion aux données PN3C...</p>";
+  lancerEcoutes().then(function(){
+    setTimeout(action,1400);
+  }).catch(function(e){
+    document.getElementById("contenuConfidentiel").innerHTML=
+      "<p style='text-align:center;color:#ef4444'>❌ Connexion impossible : "+e.message+"</p>";
+  });
 }
 function fermerEcranConfidentiel(){
   document.getElementById("ecranConfidentiel").style.display="none";
@@ -911,7 +947,6 @@ function ficheMissionComplete(a){
   }
   return html+'</div>';
 }
-/* 👑 Écran PDG : tout, avec bascule taxis / autres alertes */
 function afficherEcranPDG(salle){
   document.getElementById("titreConfidentiel").textContent="👑 Rapport confidentiel PDG";
   document.getElementById("btnPDGUrgences").style.background=(salle==="URGENCES")?"#ef4444":"#334155";
@@ -944,7 +979,6 @@ function afficherEcranPDG(salle){
   document.getElementById("contenuConfidentiel").innerHTML=html;
   document.getElementById("ecranConfidentiel").scrollTop=0;
 }
-/* 🎖️ Écran partenaires : journalier, points colorés, sans données sensibles */
 function afficherEcranPartenaires(){
   document.getElementById("titreConfidentiel").textContent="📋 Rapport journalier des interventions";
   var debutJour=new Date(); debutJour.setHours(0,0,0,0);
@@ -983,6 +1017,71 @@ function afficherEcranPartenaires(){
   html+='<div class="titreSection" style="background:#14532d">🟢 TRAITÉES ('+verts.length+')</div>';
   html+=verts.length?verts.map(function(a){return ligne(a,"pointVert","Traitée");}).join("")
     :'<div class="carte">Aucune intervention terminée pour le moment aujourd\'hui.</div>';
+  document.getElementById("contenuConfidentiel").innerHTML=html;
+  document.getElementById("ecranConfidentiel").scrollTop=0;
+}
+function afficherEcranSpecifique(mode){
+  var investisseurs=(mode==="INVESTISSEURS");
+  document.getElementById("titreConfidentiel").textContent=investisseurs
+    ?"💼 Rapport Taxis & Livreurs"
+    :"👮 Rapport Forces de l'ordre";
+  var debutJour=new Date(); debutJour.setHours(0,0,0,0);
+  var duJour=toutesLesAlertes().filter(function(a){
+    if(tempsDe(a.date||a.dateCreation)<debutJour.getTime()) return false;
+    if(investisseurs) return estCommande(a);
+    var ag=a.agentMatricule?agentParMatricule(a.agentMatricule):null;
+    var s=ag?serviceAgent(ag):serviceRequis(a);
+    return s==="POL"||s==="GEN";
+  });
+  var rouges=duJour.filter(function(a){return !estTerminee(a)&&!a.agentMatricule;});
+  var jaunes=duJour.filter(function(a){return !estTerminee(a)&&a.agentMatricule;});
+  var verts=duJour.filter(function(a){return estTerminee(a);});
+  var recette=0;
+  verts.forEach(function(a){ recette+=(a.prixFinal||0); });
+  function ligne(a,classe,libelle){
+    var ag=a.agentMatricule?agentParMatricule(a.agentMatricule):null;
+    var service=ag?serviceAgent(ag):serviceRequis(a);
+    var html='<div class="carte"><span class="point '+classe+'"></span>'
+      +'<b>'+(a.type||"Intervention")+'</b> - '+libelle+'<br>'
+      +'🕐 '+heureDe(a.date||a.dateCreation)+'<br>'
+      +'📍 '+(a.orientation||a.adresse||a.lieu||"Zone d'Abidjan")+'<br>'
+      +(a.destination?'🎯 Destination : '+a.destination+'<br>':'')
+      +'🏢 Service : '+(NOMS_SERVICES[service]||"En attente d'assignation")
+      +(ag&&ag.unite?' - '+ag.unite:'')+'<br>';
+    if(investisseurs){
+      if(ag&&ag.plaque) html+='🔢 Véhicule : '+ag.plaque+'<br>';
+      if(a.prixFinal) html+='💰 Prix final : <b>'+a.prixFinal.toLocaleString("fr-FR")+' F</b>'
+        +(a.minutesBouchon?' | 🐌 Bouchon : '+a.minutesBouchon+' min':'')+'<br>';
+      else if(a.prixEstime) html+='💰 Prix estimé : '+a.prixEstime.toLocaleString("fr-FR")+' F<br>';
+    }else{
+      if(ag) html+='👮 Agent : <b>'+(ag.nom||"")+'</b> - '+a.agentMatricule+'<br>'
+        +(ag.responsable?'👑 Responsable : '+ag.responsable+'<br>':'');
+      else if(a.agentMatricule) html+='👮 Agent : '+a.agentMatricule+'<br>';
+      if(a.dateReceptionAgent) html+='📩 Reçue par l\'agent : '+heureDe(a.dateReceptionAgent)+'<br>';
+      if(a.agentReponduDate) html+='🚔 Départ : '+heureDe(a.agentReponduDate)+'<br>';
+    }
+    if(a.agentArriveDate) html+='📍 Arrivée sur place : '+heureDe(a.agentArriveDate)+'<br>';
+    if(estTerminee(a)) html+='🏁 Terminée : '+heureDe(a.dateFin)+'<br>';
+    return html+'</div>';
+  }
+  var html='<div class="carte" style="border:2px solid #f5c542;text-align:center">'
+    +'<b style="font-size:17px;color:#f5c542">🛡️ GUARDIAN CI - PN3C</b><br>'
+    +'📅 Journée du '+new Date().toLocaleDateString("fr-FR")+'<br>'
+    +'📊 '+(investisseurs?"Courses du jour":"Interventions du jour")+' : <b>'+duJour.length+'</b><br>'
+    +'<span class="point pointRouge"></span>Non traitées : <b>'+rouges.length+'</b> &nbsp;'
+    +'<span class="point pointJaune"></span>En cours : <b>'+jaunes.length+'</b> &nbsp;'
+    +'<span class="point pointVert"></span>Traitées : <b>'+verts.length+'</b>'
+    +(investisseurs?'<br>💰 Recette du jour : <b>'+recette.toLocaleString("fr-FR")+' F</b>':'')
+    +'</div>';
+  html+='<div class="titreSection" style="background:#7f1d1d">🔴 NON TRAITÉES ('+rouges.length+')</div>';
+  html+=rouges.length?rouges.map(function(a){return ligne(a,"pointRouge","Non traitée");}).join("")
+    :'<div class="carte">🟢 Rien en souffrance aujourd\'hui.</div>';
+  html+='<div class="titreSection" style="background:#92400e">🟡 EN COURS ('+jaunes.length+')</div>';
+  html+=jaunes.length?jaunes.map(function(a){return ligne(a,"pointJaune","En cours");}).join("")
+    :'<div class="carte">Rien en cours actuellement.</div>';
+  html+='<div class="titreSection" style="background:#14532d">🟢 TRAITÉES ('+verts.length+')</div>';
+  html+=verts.length?verts.map(function(a){return ligne(a,"pointVert","Traitée");}).join("")
+    :'<div class="carte">Rien de terminé pour le moment aujourd\'hui.</div>';
   document.getElementById("contenuConfidentiel").innerHTML=html;
   document.getElementById("ecranConfidentiel").scrollTop=0;
 }
