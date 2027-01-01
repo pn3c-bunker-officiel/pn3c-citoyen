@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GUARDIAN CI - PN3C | CCO</title>
+<title>GUARDIAN CI - PN3C | CCO Président</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -20,17 +20,9 @@ header p{margin:4px 0 0;color:#cbd5e1}
 .stat{background:#16233c;border-radius:12px;padding:14px;text-align:center}
 .stat b{font-size:26px;color:#f5c542;display:block}
 #liste,#rapports,#registre{padding:12px}
-.carte{background:#16233c;border-radius:12px;padding:14px;margin-bottom:12px}
-@keyframes clignoter{
-  0%{background:#16233c;border:3px solid #ef4444}
-  50%{background:#7f1d1d;border:3px solid #f5c542}
-  100%{background:#16233c;border:3px solid #ef4444}
-}
-@keyframes clignoterDoux{
-  0%{background:#16233c;border:3px solid #22c55e}
-  50%{background:#14532d;border:3px solid #f5c542}
-  100%{background:#16233c;border:3px solid #22c55e}
-}
+.carte{background:#16233c;border-radius:12px;padding:14px;margin-bottom:12px;line-height:1.55}
+@keyframes clignoter{0%{background:#16233c;border:3px solid #ef4444}50%{background:#7f1d1d;border:3px solid #f5c542}100%{background:#16233c;border:3px solid #ef4444}}
+@keyframes clignoterDoux{0%{background:#16233c;border:3px solid #22c55e}50%{background:#14532d;border:3px solid #f5c542}100%{background:#16233c;border:3px solid #22c55e}}
 .clignote{animation:clignoter 0.8s infinite}
 .clignoteDoux{animation:clignoterDoux 1.4s infinite}
 .badge{padding:3px 9px;border-radius:20px;font-size:12px;font-weight:bold}
@@ -40,6 +32,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
 .btn3{background:#334155;color:#fff}
 .btnRouge{background:#ef4444;color:#fff}
 .btnNet{background:#1e293b;color:#f5c542;border:1px solid #f5c542}
+.btnPresident{background:#f5c542;color:#111;border:2px solid #fff;font-size:16px}
 .btnCarte{width:auto;padding:10px 18px;border:2px solid #f5c542;border-radius:30px;font-size:15px;background:#1e293b;color:#f5c542;margin:10px}
 .auto{color:#22c55e;font-weight:bold}
 .outils{padding:0 12px}
@@ -62,25 +55,32 @@ button{background:#f5c542;color:#111;font-weight:bold}
 #connexion .boite{background:#16233c;border:2px solid #f5c542;border-radius:16px;padding:24px;width:100%;max-width:400px;text-align:center}
 #connexion h2{color:#f5c542;margin:0 0 6px}
 #connexion input{width:100%;padding:14px;margin-top:12px;border-radius:10px;border:none;font-size:16px;box-sizing:border-box}
+.champMdp{position:relative}
+.champMdp input{padding-right:58px !important}
+#btnOeil{position:absolute;right:6px;top:50%;transform:translateY(-38%);width:auto;margin:0;padding:8px 12px;background:transparent;font-size:22px;border-radius:10px}
 #operateur{color:#22c55e;font-size:13px;margin-top:6px}
+.titreSection{font-size:18px;font-weight:bold;padding:14px;border-radius:12px;margin:14px 0 10px;text-align:center}
 </style>
 </head>
 <body>
 
 <div id="connexion">
   <div class="boite">
-    <h2>🛡️ CCO PN3C</h2>
-    <p style="color:#cbd5e1;margin:0">Accès réservé aux opérateurs.<br>Identifiez-vous, soldat.</p>
-    <input id="ccoEmail" type="email" placeholder="📧 Votre e-mail d'opérateur">
-    <input id="ccoMotDePasse" type="password" placeholder="🔐 Votre mot de passe">
-    <button onclick="connexionCCO()">🔓 ENTRER AU CCO</button>
-    <p id="connexionErreur" style="color:#ef4444"></p>
+    <h2>👑 CCO PRÉSIDENT</h2>
+    <p style="color:#cbd5e1;margin:0">Accès réservé uniquement au Président du PN3C.<br>Identifiez-vous.</p>
+    <input id="ccoEmail" type="email" placeholder="📧 E-mail du Président" autocomplete="username">
+    <div class="champMdp">
+      <input id="ccoMotDePasse" type="password" placeholder="🔐 Code secret" autocomplete="current-password">
+      <button type="button" id="btnOeil" onclick="basculerOeil()" aria-label="Voir le code secret">👁️</button>
+    </div>
+    <button type="button" id="btnEntrer" onclick="connexionCCO()">🔓 ENTRER AU CCO</button>
+    <p id="connexionErreur" style="color:#ef4444;font-weight:bold"></p>
   </div>
 </div>
 
 <header>
 <h1>🛡️ GUARDIAN CI - PN3C</h1>
-<p>CCO Abidjan - Centre de Commandement</p>
+<p>👑 CCO Président - Centre de Commandement</p>
 <p id="operateur"></p>
 </header>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#101a2e">
@@ -93,6 +93,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
   <span style="color:#cbd5e1;font-size:13px">🔇 CCO en silence, les cartes clignotent</span>
 </div>
 <div id="map"></div>
+<div style="text-align:center;color:#cbd5e1;font-size:13px;padding:6px">👆 Zoomez librement avec deux doigts, la carte ne bougera plus toute seule</div>
 <div class="stats">
 <div class="stat"><b id="stTotal">0</b>Alertes actives</div>
 <div class="stat"><b id="stAttente">0</b>En attente</div>
@@ -100,6 +101,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div class="stat"><b id="stAgents">0</b>Agents disponibles</div>
 </div>
 <div class="outils">
+<button class="btnPresident" onclick="afficherRapportPresident()">👑 RAPPORT MILITAIRE DU PRÉSIDENT</button>
 <button class="btnNet" onclick="basculerRegistre()">📋 Registre des agents (CCO Général)</button>
 <button class="btnNet" onclick="afficherRapports()">📊 Rapports et archives</button>
 <button class="btnNet" onclick="genererRapport(true)">📝 Générer le rapport maintenant (test)</button>
@@ -130,6 +132,7 @@ button{background:#f5c542;color:#111;font-weight:bold}
       <option value="KOR">Korhogo (KOR)</option>
     </select>
     <input id="regUnite" placeholder="🏢 Commissariat / unité / caserne / hôpital / station">
+    <input id="regResponsable" placeholder="🎖️ Responsable hiérarchique (nom et grade)">
     <input id="regTelephone" placeholder="📞 Téléphone de l'agent">
     <input id="regPlaque" placeholder="🔢 Plaque du véhicule (taxi / livreur), ex : 1234 AB 01" style="text-transform:uppercase">
     <input id="regPin" placeholder="🔐 PIN personnel (4 chiffres)" maxlength="4" inputmode="numeric">
@@ -143,6 +146,9 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <div id="liste"></div>
 
 <script>
+/* ===== 👑 VERROU PRÉSIDENT : un seul e-mail autorisé ===== */
+var EMAIL_PRESIDENT="achilbouin25@gmail.com";
+
 firebase.initializeApp({
   apiKey:"AIzaSyDEToG-QRRLbrGgEa6Jr3Do-JNe8IQ7mX0",
   authDomain:"pn3c-9f813.firebaseapp.com",
@@ -161,22 +167,17 @@ var appCitoyen=firebase.initializeApp({
 },"citoyen");
 var dbCitoyen=appCitoyen.firestore();
 var ICONES={POL:"🚓",POM:"🚒",GEN:"🪖",SAN:"🚑",MAI:"🏛️",TAX:"🚕",LIV:"🛵",MED:"🚑"};
+var NOMS_SERVICES={POL:"👮 Police",POM:"🚒 Sapeurs-Pompiers",GEN:"🪖 Gendarmerie",SAN:"🏥 Santé",MED:"🚑 Santé / SAMU",MAI:"🏛️ Mairie",TAX:"🚕 Taxi",LIV:"🛵 Livreur"};
 
-/* ===== LES DEUX SALLES DU CCO =====
-   URGENCES : POM / POL / MED / GEN / SAN / MAI
-   TAXIS    : TAX / LIV
-   On sépare l'affichage seulement : le cerveau
-   continue de travailler pour les deux salles. */
+/* ===== LES DEUX SALLES DU CCO ===== */
 var modeCCO="URGENCES";
-function dansLaSalle(a){
-  return modeCCO==="TAXIS" ? estCommande(a) : !estCommande(a);
-}
+function dansLaSalle(a){ return modeCCO==="TAXIS" ? estCommande(a) : !estCommande(a); }
 function agentDansLaSalle(ag){
   var s=serviceAgent(ag);
   return modeCCO==="TAXIS" ? (s==="TAX"||s==="LIV") : (s!=="TAX"&&s!=="LIV");
 }
 function changerModeCCO(m){
-  modeCCO=m;
+  modeCCO=m; derniereSignature="";
   document.getElementById("btnModeUrgences").style.background=(m==="URGENCES")?"#ef4444":"#334155";
   document.getElementById("btnModeTaxis").style.background=(m==="TAXIS")?"#009E60":"#334155";
   document.getElementById("titreSalle").textContent=(m==="TAXIS")
@@ -186,30 +187,65 @@ function changerModeCCO(m){
   if(document.getElementById("rapports").innerHTML) afficherRapports();
 }
 
-/* CCO EN SILENCE : aucun bip, aucune voix ici.
-   Le son et la voix vivent chez l'agent et le chauffeur.
-   Ici, seules les cartes clignotent. */
-
+/* ===== 👁️ ŒIL DU CODE SECRET + BOUTON ENTRER RÉPARÉ ===== */
+function basculerOeil(){
+  var champ=document.getElementById("ccoMotDePasse");
+  var oeil=document.getElementById("btnOeil");
+  if(champ.type==="password"){ champ.type="text"; oeil.textContent="🙈"; }
+  else{ champ.type="password"; oeil.textContent="👁️"; }
+  champ.focus();
+}
 var ecouteLancee=false;
 function connexionCCO(){
-  var email=document.getElementById("ccoEmail").value.trim();
+  var email=document.getElementById("ccoEmail").value.trim().toLowerCase();
   var mdp=document.getElementById("ccoMotDePasse").value;
-  document.getElementById("connexionErreur").textContent="";
-  firebase.auth().signInWithEmailAndPassword(email,mdp).catch(function(e){
-    document.getElementById("connexionErreur").textContent="❌ E-mail ou mot de passe incorrect.";
+  var erreur=document.getElementById("connexionErreur");
+  var btn=document.getElementById("btnEntrer");
+  erreur.textContent="";
+  if(!email||!mdp){ erreur.textContent="❌ Entrez l'e-mail et le code secret, Président."; return; }
+  if(email!==EMAIL_PRESIDENT){
+    erreur.textContent="⛔ Accès refusé : ce CCO est réservé uniquement au Président.";
+    return;
+  }
+  btn.textContent="⏳ VÉRIFICATION..."; btn.disabled=true;
+  firebase.auth().signInWithEmailAndPassword(email,mdp).then(function(){
+    btn.textContent="🔓 ENTRER AU CCO"; btn.disabled=false;
+  }).catch(function(e){
+    btn.textContent="🔓 ENTRER AU CCO"; btn.disabled=false;
+    if(e.code==="auth/wrong-password"||e.code==="auth/invalid-credential")
+      erreur.textContent="❌ Code secret incorrect. Touchez 👁️ pour vérifier ce que vous avez tapé.";
+    else if(e.code==="auth/user-not-found")
+      erreur.textContent="❌ Aucun compte avec cet e-mail dans Firebase.";
+    else if(e.code==="auth/too-many-requests")
+      erreur.textContent="⏳ Trop de tentatives. Patientez quelques minutes.";
+    else if(e.code==="auth/network-request-failed")
+      erreur.textContent="📶 Pas de connexion internet. Vérifiez vos données.";
+    else erreur.textContent="❌ Blocage : "+e.message;
   });
 }
+["ccoEmail","ccoMotDePasse"].forEach(function(id){
+  document.getElementById(id).addEventListener("keydown",function(e){
+    if(e.key==="Enter") connexionCCO();
+  });
+});
 function deconnexionCCO(){
   firebase.auth().signOut().then(function(){ location.reload(); });
 }
 firebase.auth().onAuthStateChanged(function(user){
   if(user && !user.isAnonymous){
+    if((user.email||"").toLowerCase()!==EMAIL_PRESIDENT){
+      document.getElementById("connexionErreur").textContent=
+        "⛔ Accès refusé : réservé uniquement au Président. Session fermée.";
+      firebase.auth().signOut();
+      document.getElementById("connexion").style.display="flex";
+      return;
+    }
     document.getElementById("connexion").style.display="none";
-    document.getElementById("operateur").textContent="👮 Opérateur connecté : "+user.email;
+    document.getElementById("operateur").textContent="👑 Président connecté : "+user.email;
     if(!ecouteLancee){
       ecouteLancee=true;
       appCitoyen.auth().signInAnonymously().then(function(){
-        ecouterBase(); ecouterAgents();
+        ecouterBase(); ecouterAgents(); ecouterToutPourRapport();
       }).catch(function(e){
         document.getElementById("operateur").textContent="❌ Maison commune inaccessible : "+e.message;
       });
@@ -235,12 +271,18 @@ function ecouterAgents(){
   });
 }
 function getAgents(){ return agentsReels; }
+function agentParMatricule(mat){
+  var trouve=null;
+  agentsReels.forEach(function(ag){ if(ag.matricule===mat) trouve=ag; });
+  return trouve;
+}
 function majStatutAgent(matricule,statut){
   agentsReels.forEach(function(ag){ if(ag.matricule===matricule) ag.statut=statut; });
   dbCitoyen.collection("agents").doc(matricule)
     .update({statut:statut}).catch(function(e){console.log(e);});
 }
 
+/* ===== REGISTRE AVEC RESPONSABLE HIÉRARCHIQUE ===== */
 function basculerRegistre(){
   var el=document.getElementById("registre");
   el.style.display=el.style.display==="none"?"block":"none";
@@ -251,6 +293,7 @@ function inscrireAgent(){
   var service=document.getElementById("regService").value;
   var ville=document.getElementById("regVille").value;
   var unite=document.getElementById("regUnite").value.trim();
+  var responsable=document.getElementById("regResponsable").value.trim();
   var telephone=document.getElementById("regTelephone").value.trim();
   var plaque=document.getElementById("regPlaque").value.trim().toUpperCase();
   var pin=document.getElementById("regPin").value.trim();
@@ -276,7 +319,7 @@ function inscrireAgent(){
   var operateur=firebase.auth().currentUser;
   dbCitoyen.collection("agents").doc(matricule).set({
     matricule:matricule,nom:nom,codeFonction:service,ville:ville,
-    unite:unite,telephone:telephone,plaque:plaque,pin:pin,
+    unite:unite,responsable:responsable,telephone:telephone,plaque:plaque,pin:pin,
     actif:true,statut:"HORS_SERVICE",
     inscritPar:operateur?operateur.email:"CCO",
     dateInscription:Date.now()
@@ -284,9 +327,11 @@ function inscrireAgent(){
     res.style.color="#22c55e";
     res.textContent="✅ Agent inscrit : "+nom+" | Matricule : "+matricule
       +(plaque?" | Plaque : "+plaque:"")
+      +(responsable?" | Responsable : "+responsable:"")
       +" | PIN : "+pin+" — à remettre à l'agent en main propre.";
     document.getElementById("regNom").value="";
     document.getElementById("regUnite").value="";
+    document.getElementById("regResponsable").value="";
     document.getElementById("regTelephone").value="";
     document.getElementById("regPlaque").value="";
     document.getElementById("regPin").value="";
@@ -301,6 +346,15 @@ function modifierPlaque(matricule,plaqueActuelle){
   if(!nouvelle){alert("❌ Plaque vide, rien n'a été changé.");return;}
   dbCitoyen.collection("agents").doc(matricule).update({plaque:nouvelle})
   .then(function(){alert("✅ Plaque enregistrée : "+matricule+" = "+nouvelle);})
+  .catch(function(e){alert("Blocage : "+e.message);});
+}
+function modifierResponsable(matricule,actuel){
+  var nouveau=prompt("🎖️ Responsable hiérarchique de "+matricule+" :\nNom et grade",actuel||"");
+  if(nouveau===null) return;
+  nouveau=nouveau.trim();
+  if(!nouveau){alert("❌ Champ vide, rien n'a été changé.");return;}
+  dbCitoyen.collection("agents").doc(matricule).update({responsable:nouveau})
+  .then(function(){alert("✅ Responsable enregistré : "+matricule+" → "+nouveau);})
   .catch(function(e){alert("Blocage : "+e.message);});
 }
 function basculerActif(matricule,actif){
@@ -321,13 +375,16 @@ function afficherRegistre(){
     var vehicule=(ag.codeFonction==="TAX"||ag.codeFonction==="LIV");
     html+='<div class="carte">'
       +(actif?'🟢':'🔴')+' <b>'+(ag.nom||"Sans nom")+'</b><br>'
-      +'🎖️ '+ag.matricule+' | '+(ag.codeFonction||"")+' | '+(ag.ville||"")+'<br>'
+      +'🎖️ '+ag.matricule+' | '+(NOMS_SERVICES[serviceAgent(ag)]||ag.codeFonction||"")+' | '+(ag.ville||"")+'<br>'
       +(ag.unite?'🏢 '+ag.unite+'<br>':'')
+      +(ag.responsable?'👑 Responsable : <b>'+ag.responsable+'</b><br>'
+        :'<span style="color:#f59e0b;font-weight:bold">⚠️ RESPONSABLE NON RENSEIGNÉ</span><br>')
       +(ag.telephone?'📞 '+ag.telephone+'<br>':'')
       +(ag.plaque?'<span class="plaque">🔢 '+ag.plaque+'</span><br>'
         :(vehicule?'<span style="color:#ef4444;font-weight:bold">⚠️ PLAQUE MANQUANTE</span><br>':''))
       +'Statut : <b>'+(ag.statut||"HORS_SERVICE")+'</b>'+(actif?'':' | <span style="color:#ef4444;font-weight:bold">SUSPENDU</span>')
       +(vehicule?'<button class="btnNet" onclick="modifierPlaque(\''+ag.matricule+'\',\''+(ag.plaque||"")+'\')">🔢 '+(ag.plaque?'MODIFIER':'AJOUTER')+' LA PLAQUE</button>':'')
+      +'<button class="btnNet" onclick="modifierResponsable(\''+ag.matricule+'\',\''+(ag.responsable||"").replace(/'/g,"")+'\')">🎖️ '+(ag.responsable?'MODIFIER':'AJOUTER')+' LE RESPONSABLE</button>'
       +(actif
         ?'<button class="btnRouge" onclick="basculerActif(\''+ag.matricule+'\',false)">⛔ SUSPENDRE L\'ACCÈS</button>'
         :'<button class="btn2" onclick="basculerActif(\''+ag.matricule+'\',true)">✅ RÉACTIVER L\'ACCÈS</button>')
@@ -336,19 +393,27 @@ function afficherRegistre(){
   el.innerHTML=html;
 }
 
-function syncUneAlerte(a){
+/* ===== SYNCHRONISATION : le CCO ne touche plus aux champs de l'agent =====
+   etapeAgent et agentReponduDate appartiennent à l'agent.
+   Le CCO ne les écrit que sur ordre manuel du Président (forcer=true). */
+function syncUneAlerte(a,forcerEtape){
   if(!a.cleBase) return;
-  dbCitoyen.collection("alertes").doc(a.cleBase).update({
+  var maj={
     statut:a.statut||"NOUVELLE",
     agentMatricule:a.agentMatricule||null,
     envoiAuto:!!a.envoiAuto,
-    etapeAgent:a.etapeAgent||null,
     prisEnChargePar:a.prisEnChargePar||null,
     datePriseEnCharge:a.datePriseEnCharge||null,
     dateAssignation:a.dateAssignation||null,
-    agentReponduDate:a.agentReponduDate||null,
     agentsEssayés:a.agentsEssayés||[]
-  }).catch(function(e){console.log(e);});
+  };
+  if(forcerEtape){
+    maj.etapeAgent=a.etapeAgent||null;
+    if(a.agentReponduDate!==undefined) maj.agentReponduDate=a.agentReponduDate;
+  }
+  if(!a.agentMatricule){ maj.dateReceptionAgent=null; maj.receptionMatricule=null; }
+  dbCitoyen.collection("alertes").doc(a.cleBase).update(maj)
+    .catch(function(e){console.log(e);});
 }
 function archiverTerminees(toutes){
   var archive=getArchive();
@@ -380,6 +445,20 @@ function ecouterBase(){
     clesAlertes().forEach(function(k){ localStorage.setItem(k,JSON.stringify(actives)); });
     afficher(); cerveau();
   },function(e){ console.log("Écoute Firestore bloquée",e); });
+}
+/* Toutes les alertes, traitées comprises, pour le rapport Président */
+var toutesPourRapport=[];
+function ecouterToutPourRapport(){
+  dbCitoyen.collection("alertes").orderBy("date","desc").limit(300)
+  .onSnapshot(function(snap){
+    toutesPourRapport=[];
+    snap.forEach(function(docu){
+      var a=docu.data();
+      a.id=docu.id; a.cleBase=docu.id;
+      if(a.lon===undefined && a.lng!==undefined) a.lon=a.lng;
+      toutesPourRapport.push(a);
+    });
+  },function(e){ console.log("Rapport Président bloqué",e); });
 }
 function clesAlertes(){
   var cles=["pn3c_alertes"];
@@ -438,12 +517,30 @@ function serviceAgent(ag){
   if(t.indexOf("SAN")>-1||t.indexOf("MED")>-1||t.indexOf("SAM")>-1||t.indexOf("AMB")>-1) return "MED";
   return null;
 }
+function tempsDe(valeur){
+  if(!valeur) return 0;
+  if(typeof valeur==="number") return valeur;
+  if(valeur.toDate) return valeur.toDate().getTime();
+  var t=new Date(valeur).getTime();
+  return isNaN(t)?0:t;
+}
+/* Assignation seulement aux agents réels : GPS frais, solde en règle */
 function agentsPour(a,agents,elargir){
   var requis=serviceRequis(a);
   var equivalents={POL:["POL","GEN"],POM:["POM"],MED:["MED"],TAX:["TAX"],LIV:["LIV"]};
   var essayes=a.agentsEssayés||[];
+  var maintenant=Date.now();
   var libres=agents.filter(function(ag){
-    return ag.statut==="DISPONIBLE" && ag.actif!==false && essayes.indexOf(ag.matricule)===-1;
+    if(ag.statut!=="DISPONIBLE"||ag.actif===false) return false;
+    if(essayes.indexOf(ag.matricule)>-1) return false;
+    var pos=tempsDe(ag.positionDate);
+    if(pos&&maintenant-pos>180000) return false; /* GPS de plus de 3 min : agent fantôme */
+    var s=serviceAgent(ag);
+    if((s==="TAX"||s==="LIV")&&ag.soldePortefeuille!==undefined){
+      if(ag.soldePortefeuille<=0) return false;
+      if(a.prixEstime&&ag.soldePortefeuille<Math.round(a.prixEstime*0.10)) return false;
+    }
+    return true;
   });
   if(requis&&!elargir) libres=libres.filter(function(ag){
     return (equivalents[requis]||[requis]).indexOf(serviceAgent(ag))>-1;
@@ -452,8 +549,9 @@ function agentsPour(a,agents,elargir){
   return libres;
 }
 
-/* ===== CARTE DE COMMANDEMENT SATELLITE ===== */
-var map=L.map("map").setView([5.3599,-4.0083],12);
+/* ===== CARTE DE COMMANDEMENT : zoom libre, jamais recentrée de force ===== */
+var map=L.map("map",{zoomControl:true,scrollWheelZoom:true,touchZoom:true,doubleClickZoom:true})
+  .setView([5.3599,-4.0083],12);
 var coucheSatellite=L.tileLayer(
   "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
   {attribution:"Esri, Maxar, Earthstar Geographics",maxZoom:19});
@@ -496,9 +594,11 @@ function ficheAgent(ag){
     +(ag.photo?'<img src="'+ag.photo+'">':'<div style="font-size:46px">'+(ICONES[serviceAgent(ag)]||"🛡️")+'</div>')
     +'<div class="nom">'+(ag.nom||"Agent PN3C")+'</div>'
     +'<div>🎖️ '+ag.matricule+'</div>'
+    +'<div>'+(NOMS_SERVICES[serviceAgent(ag)]||"")+'</div>'
     +(ag.plaque?'<span class="plaqueFiche">🔢 '+ag.plaque+'</span>':'')
     +'<div>Statut : <b>'+(ag.statut||"HORS_SERVICE")+'</b></div>'
     +(ag.unite?'<div>🏢 '+ag.unite+'</div>':'')
+    +(ag.responsable?'<div>👑 Responsable : '+ag.responsable+'</div>':'')
     +(ag.telephone?'<div>📞 '+ag.telephone+'</div>'
       +'<a href="tel:'+ag.telephone.replace(/\s/g,"")+'">📞 APPELER L\'AGENT</a>':'')
     +'</div>';
@@ -519,6 +619,7 @@ function ficheAlerte(a){
     +(a.nom?'<div>👤 '+a.nom+'</div>':'')
     +(a.destination?'<div>🎯 '+a.destination+'</div>':'')
     +(a.agentMatricule?'<div>👮 '+a.agentMatricule+'</div>':'<div>⚠️ Aucun agent assigné</div>')
+    +(a.dateReceptionAgent?'<div>📩 Reçue par l\'agent</div>':'')
     +(a.telephone?'<div>📞 '+a.telephone+'</div>'
       +'<a href="tel:'+a.telephone.replace(/\s/g,"")+'">📞 APPELER</a>':'')
     +'</div>';
@@ -573,6 +674,19 @@ function badgeStatut(s){
   return '<span class="badge" style="background:#ef4444;color:#fff">EN ATTENTE</span>';
 }
 function estTerminee(a){ var s=(a.statut||"").toUpperCase(); return s.indexOf("TERMIN")>-1||s.indexOf("CLOTUR")>-1; }
+
+/* ===== AFFICHAGE STABLE : on ne redessine que si quelque chose a changé.
+   Fini les mini-cartes détruites toutes les 5 secondes, le zoom et le
+   choix dans les listes déroulantes survivent aux actualisations. ===== */
+var derniereSignature="";
+function signatureListe(liste,agents){
+  return modeCCO+"|"+liste.map(function(a){
+    return a.id+":"+(a.statut||"")+":"+(a.agentMatricule||"")+":"+(a.etapeAgent||"")
+      +":"+(a.agentReponduDate?1:0)+":"+(a.dateReceptionAgent?1:0);
+  }).join(",")+"|"+agents.map(function(ag){
+    return ag.matricule+":"+(ag.statut||"");
+  }).join(",");
+}
 function afficher(){
   var toutes=getAlertes();
   var nbUrg=toutes.filter(function(a){return !estCommande(a)&&!a.agentMatricule&&!estTerminee(a)}).length;
@@ -586,6 +700,9 @@ function afficher(){
   document.getElementById("stCours").textContent=liste.filter(function(a){return (a.statut||"").toUpperCase().indexOf("COURS")>-1}).length;
   document.getElementById("stAgents").textContent=agents.filter(function(ag){return ag.statut==="DISPONIBLE"&&ag.actif!==false}).length;
   majCarteCommandement(liste,agents);
+  var sig=signatureListe(liste,getAgents());
+  if(sig===derniereSignature) return;
+  derniereSignature=sig;
   var html="", positions=[];
   liste.slice().reverse().forEach(function(a){
     if(a.lat&&a.lon) positions.push(a);
@@ -605,10 +722,7 @@ function afficher(){
           return '<option value="'+ag.matricule+'">⚠️ hors spécialité : '+(ag.nom||ag.matricule)+' - '+ag.matricule+(ag.plaque?' - 🔢 '+ag.plaque:'')+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
         }).join("");
     }
-    var agentAssigne=null;
-    if(a.agentMatricule){
-      getAgents().forEach(function(ag){ if(ag.matricule===a.agentMatricule) agentAssigne=ag; });
-    }
+    var agentAssigne=a.agentMatricule?agentParMatricule(a.agentMatricule):null;
     var enAttenteAgent=!a.agentMatricule&&!estTerminee(a);
     var classeClignote=enAttenteAgent?(estCommande(a)?' clignoteDoux':' clignote'):'';
     html+='<div class="carte'+classeClignote+'"><b>'+(estCommande(a)?'🚕 ':'🚨 ')+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
@@ -620,7 +734,10 @@ function afficher(){
       +(a.lat&&a.lon?'<div class="miniMap" id="mini-'+a.id+'"></div>':'')
       +(a.prisEnChargePar?'✅ Prise en charge par le CCO<br>':'')
       +(a.description?'📝 '+a.description+'<br>':'')
-      +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(agentAssigne&&agentAssigne.nom?' - '+agentAssigne.nom:'')+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+(a.agentReponduDate?' <span class="auto">✅ a répondu, en route</span>':'')+'<br>'
+      +(a.agentMatricule?'👮 Agent : <b>'+a.agentMatricule+'</b>'+(agentAssigne&&agentAssigne.nom?' - '+agentAssigne.nom:'')+(a.envoiAuto?' <span class="auto">⚡ envoyé automatiquement par le cerveau</span>':'')+'<br>'
+        +(a.dateReceptionAgent?'📩 <span class="auto">Bien reçue par l\'agent assigné</span><br>'
+          :'⏳ Pas encore reçue sur le téléphone de l\'agent<br>')
+        +(a.agentReponduDate?'✅ <span class="auto">A répondu, en route</span><br>':'')
         +(agentAssigne&&agentAssigne.plaque?'<span class="plaque">🔢 '+agentAssigne.plaque+'</span><br>':'')
         :'⚠️ Aucun agent assigné<br>')
       +'<select id="sel-'+a.id+'">'+options+'</select>'
@@ -633,7 +750,7 @@ function afficher(){
   positions.forEach(function(a){
     var el=document.getElementById("mini-"+a.id);
     if(el && !el._leaflet_id){
-      var mini=L.map(el,{zoomControl:false,scrollWheelZoom:false}).setView([a.lat,a.lon],16);
+      var mini=L.map(el,{zoomControl:true,scrollWheelZoom:false,touchZoom:true}).setView([a.lat,a.lon],16);
       L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         {attribution:"Esri",maxZoom:19}).addTo(mini);
       L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png",
@@ -650,11 +767,12 @@ function envoyerAgent(id){
     if(String(a.id)===String(id)){
       a.agentMatricule=sel.value;a.statut="EN_COURS";a.envoiAuto=false;
       a.etapeAgent="EN_ROUTE";a.dateAssignation=Date.now();a.agentReponduDate=null;
-      syncUneAlerte(a);
+      a.dateReceptionAgent=null;
+      syncUneAlerte(a,true);
     }
   });
   majStatutAgent(sel.value,"EN_INTERVENTION");
-  setAlertes(liste);prevenir();afficher();
+  setAlertes(liste);prevenir();derniereSignature="";afficher();
 }
 function prendre(id){
   var liste=getAlertes();
@@ -665,32 +783,121 @@ function prendre(id){
       if(!a.etapeAgent||a.etapeAgent==="RECUE") a.etapeAgent="PRISE_EN_CHARGE";
       a.prisEnChargePar=operateur?operateur.email:"CCO";
       a.datePriseEnCharge=Date.now();
-      syncUneAlerte(a);
+      syncUneAlerte(a,true);
     }
   });
-  setAlertes(liste);prevenir();afficher();
+  setAlertes(liste);prevenir();derniereSignature="";afficher();
 }
 function cloturer(id){
   var liste=getAlertes(),mat=null;
   liste.forEach(function(a){
     if(String(a.id)===String(id)){
       a.statut="TERMINEE";a.etapeAgent="TERMINEE";a.dateFin=Date.now();mat=a.agentMatricule;
-      syncUneAlerte(a);
+      syncUneAlerte(a,true);
       dbCitoyen.collection("alertes").doc(a.cleBase).update({dateFin:a.dateFin}).catch(function(e){});
     }
   });
   if(mat) majStatutAgent(mat,"DISPONIBLE");
   archiverTerminees(liste);
-  setAlertes(liste);prevenir();afficher();
+  setAlertes(liste);prevenir();derniereSignature="";afficher();
 }
 function toutEffacer(){
   if(!confirm("Tout effacer et repartir à zéro ?"))return;
   setAlertes([]);
   getAgents().forEach(function(ag){ if(ag.actif!==false) majStatutAgent(ag.matricule,"DISPONIBLE"); });
-  prevenir();afficher();
+  prevenir();derniereSignature="";afficher();
 }
 function getArchive(){try{return JSON.parse(localStorage.getItem("pn3c_archive"))||[]}catch(e){return[]}}
 function getRapports(){try{return JSON.parse(localStorage.getItem("pn3c_rapports"))||[]}catch(e){return[]}}
+
+/* ===== 👑 RAPPORT MILITAIRE DU PRÉSIDENT ===== */
+function heureDe(valeur){
+  var t=tempsDe(valeur);
+  return t?new Date(t).toLocaleString("fr-FR"):"non renseignée";
+}
+function delaiTexte(debut,fin){
+  var d=tempsDe(debut), f=tempsDe(fin);
+  if(!d||!f||f<d) return "";
+  var secondes=Math.round((f-d)/1000);
+  if(secondes<60) return secondes+" s";
+  var minutes=Math.floor(secondes/60);
+  if(minutes<60) return minutes+" min "+(secondes%60)+" s";
+  return Math.floor(minutes/60)+" h "+(minutes%60)+" min";
+}
+function ficheMissionPresident(a){
+  var ag=a.agentMatricule?agentParMatricule(a.agentMatricule):null;
+  var emission=a.date||a.dateCreation;
+  var html='<div class="carte"><b>'+(estCommande(a)?'🚕 ':'🚨 ')+(a.type||"Alerte")+'</b> '+badgeStatut(a.statut)+'<br>'
+    +'🕐 Émise : '+heureDe(emission)+'<br>'
+    +(a.nom?'👤 Citoyen : <b>'+a.nom+'</b>'+(a.telephone?' - 📞 '+a.telephone:'')+'<br>':'')
+    +(a.destination?'🎯 Destination : '+a.destination+'<br>':'')
+    +'📍 '+(a.orientation||a.adresse||a.lieu||(a.lat&&a.lon?a.lat.toFixed(5)+", "+a.lon.toFixed(5):"Position non précisée"))+'<br>'
+    +(a.description?'📝 '+a.description+'<br>':'')
+    +(a.prixEstime?'💰 Prix estimé : '+a.prixEstime.toLocaleString("fr-FR")+' F'
+      +(a.prixFinal?' | Prix final : <b>'+a.prixFinal.toLocaleString("fr-FR")+' F</b>':'')
+      +(a.minutesBouchon?' | 🐌 Bouchon : '+a.minutesBouchon+' min':'')+'<br>':'')
+    +'✅ Prise en charge CCO : '+heureDe(a.datePriseEnCharge)
+      +(a.prisEnChargePar?' par '+a.prisEnChargePar:'')+'<br>';
+  if(a.agentMatricule){
+    html+='🎯 <b>AGENT EN MISSION</b><br>'
+      +'👮 Nom : <b>'+(ag&&ag.nom?ag.nom:"non renseigné au registre")+'</b><br>'
+      +'🎖️ Matricule : '+a.agentMatricule+'<br>'
+      +'🏢 Service : '+(NOMS_SERVICES[serviceAgent(ag||{matricule:a.agentMatricule})]||"")
+      +(ag&&ag.unite?' - '+ag.unite:'')+'<br>'
+      +'👑 Responsable hiérarchique : <b>'+(ag&&ag.responsable?ag.responsable:"⚠️ non renseigné")+'</b><br>'
+      +(ag&&ag.telephone?'📞 Téléphone agent : '+ag.telephone+'<br>':'')
+      +(ag&&ag.plaque?'<span class="plaque">🔢 '+ag.plaque+'</span><br>':'')
+      +'🕐 Assigné : '+heureDe(a.dateAssignation)
+      +(delaiTexte(emission,a.dateAssignation)?' (délai : '+delaiTexte(emission,a.dateAssignation)+')':'')
+      +(a.envoiAuto?' ⚡ par le cerveau':' 👑 par le Président')+'<br>'
+      +'📩 Reçue sur son téléphone : '+heureDe(a.dateReceptionAgent)+'<br>'
+      +'🚔 Réponse / départ : '+heureDe(a.agentReponduDate)
+      +(delaiTexte(a.dateAssignation,a.agentReponduDate)?' (réaction : '+delaiTexte(a.dateAssignation,a.agentReponduDate)+')':'')+'<br>'
+      +(a.agentArriveDate?'📍 Arrivée sur place : '+heureDe(a.agentArriveDate)+'<br>':'')
+      +'📌 Étape actuelle : <b>'+(a.etapeAgent||"non renseignée")+'</b><br>';
+  }else{
+    html+='⚠️ <b>AUCUN AGENT ASSIGNÉ</b>'
+      +((a.agentsEssayés&&a.agentsEssayés.length)
+        ?'<br>Agents déjà essayés sans réponse : '+a.agentsEssayés.join(", "):'')+'<br>';
+  }
+  if(estTerminee(a)){
+    html+='🏁 Terminée : '+heureDe(a.dateFin)
+      +(delaiTexte(emission,a.dateFin)?' (durée totale : '+delaiTexte(emission,a.dateFin)+')':'')+'<br>';
+  }
+  return html+'</div>';
+}
+function afficherRapportPresident(){
+  var source=toutesPourRapport.length?toutesPourRapport:getAlertes().concat(getArchive());
+  var vus={}, toutes=[];
+  source.forEach(function(a){
+    if(!vus[a.id]){ vus[a.id]=1; toutes.push(a); }
+  });
+  var nonTraitees=toutes.filter(function(a){return !estTerminee(a)&&!a.agentMatricule;});
+  var enCours=toutes.filter(function(a){return !estTerminee(a)&&a.agentMatricule;});
+  var traitees=toutes.filter(function(a){return estTerminee(a);});
+  var parService={POM:0,POL:0,MED:0,TAX:0,LIV:0,AUTRE:0};
+  toutes.forEach(function(a){parService[serviceRequis(a)||"AUTRE"]++;});
+  var html='<div class="carte" style="border:2px solid #f5c542;text-align:center">'
+    +'<b style="font-size:19px;color:#f5c542">👑 RAPPORT MILITAIRE DU PRÉSIDENT</b><br>'
+    +'🕐 Généré le '+new Date().toLocaleString("fr-FR")+'<br>'
+    +'📊 Total des missions : <b>'+toutes.length+'</b><br>'
+    +'🚨 Non traitées : <b>'+nonTraitees.length+'</b> | ⏳ En cours : <b>'+enCours.length+'</b>'
+    +' | ✅ Traitées : <b>'+traitees.length+'</b><br>'
+    +'🚒 POM '+parService.POM+' / 👮 POL '+parService.POL+' / 🚑 MED '+parService.MED
+    +' / 🚕 TAX '+parService.TAX+' / 🛵 LIV '+parService.LIV+'</div>';
+  html+='<div class="titreSection" style="background:#7f1d1d">🚨 NON TRAITÉES ('+nonTraitees.length+')</div>';
+  html+=nonTraitees.length?nonTraitees.map(ficheMissionPresident).join("")
+    :'<div class="carte">🟢 Aucune mission en souffrance. Le territoire est couvert.</div>';
+  html+='<div class="titreSection" style="background:#92400e">⏳ EN COURS ('+enCours.length+')</div>';
+  html+=enCours.length?enCours.map(ficheMissionPresident).join("")
+    :'<div class="carte">Aucune mission en cours actuellement.</div>';
+  html+='<div class="titreSection" style="background:#14532d">✅ TRAITÉES ('+traitees.length+')</div>';
+  html+=traitees.length?traitees.slice(0,50).map(ficheMissionPresident).join("")
+    :'<div class="carte">Aucune mission traitée dans la période affichée.</div>';
+  document.getElementById("rapports").innerHTML=html;
+  document.getElementById("rapports").scrollIntoView({behavior:"smooth"});
+}
+
 function genererRapport(manuel){
   var liste=getAlertes();
   var archive=getArchive();
@@ -751,30 +958,34 @@ function cerveau(){
       a.prisEnChargePar="CCO AUTOMATIQUE";
       a.datePriseEnCharge=maintenant;
       a.statut="EN_COURS";
-      if(!a.etapeAgent) a.etapeAgent="PRISE_EN_CHARGE";
-      syncUneAlerte(a); changement=true;
+      syncUneAlerte(a,false); changement=true;
     }
-    if(a.agentMatricule&&a.etapeAgent==="EN_ROUTE"&&a.dateAssignation){
-      var dernierePosition=a.agentPositionDate?new Date(a.agentPositionDate).getTime():0;
-      var agentReagit=dernierePosition>a.dateAssignation
-        || (a.agentReponduDate && a.agentReponduDate>a.dateAssignation);
-      if(!agentReagit&&maintenant-a.dateAssignation>180000){
-        if(!a.agentsEssayés) a.agentsEssayés=[];
-        a.agentsEssayés.push(a.agentMatricule);
-        majStatutAgent(a.agentMatricule,"DISPONIBLE");
-        a.agentMatricule=null; a.dateAssignation=null; a.agentReponduDate=null;
-        a.etapeAgent="PRISE_EN_CHARGE";
-        syncUneAlerte(a); changement=true;
+    if(a.agentMatricule&&a.dateAssignation){
+      var etape=a.etapeAgent||"EN_ROUTE";
+      if(etape==="EN_ROUTE"||etape==="PRISE_EN_CHARGE"){
+        var derniereReaction=Math.max(
+          tempsDe(a.agentPositionDate),
+          tempsDe(a.agentReponduDate),
+          tempsDe(a.dateReceptionAgent)
+        );
+        var agentReagit=derniereReaction>tempsDe(a.dateAssignation);
+        if(!agentReagit&&maintenant-tempsDe(a.dateAssignation)>180000){
+          if(!a.agentsEssayés) a.agentsEssayés=[];
+          a.agentsEssayés.push(a.agentMatricule);
+          majStatutAgent(a.agentMatricule,"DISPONIBLE");
+          a.agentMatricule=null; a.dateAssignation=null;
+          syncUneAlerte(a,false); changement=true;
+        }
       }
     }
     if(!a.agentMatricule){
       var libres=agentsPour(a,agents,false);
       if(libres.length>0){
         a.agentMatricule=libres[0].matricule;
-        a.envoiAuto=true;a.statut="EN_COURS";a.etapeAgent="EN_ROUTE";
-        a.dateAssignation=maintenant;a.agentReponduDate=null;
+        a.envoiAuto=true;a.statut="EN_COURS";
+        a.dateAssignation=maintenant;
         majStatutAgent(libres[0].matricule,"EN_INTERVENTION");
-        syncUneAlerte(a); changement=true;
+        syncUneAlerte(a,false); changement=true;
       }
     }
   });
@@ -784,7 +995,7 @@ verifierRapportAuto();
 setInterval(verifierRapportAuto,60000);
 cerveau();setInterval(cerveau,3000);
 try{new BroadcastChannel("pn3c_canal").onmessage=function(){afficher();cerveau();};}catch(e){}
-afficher();setInterval(afficher,5000);
+afficher();setInterval(afficher,15000);
 </script>
 </body>
 </html>
