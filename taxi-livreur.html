@@ -22,6 +22,7 @@
   #porte-livreur{background:#009E60}
   .ecran{display:none;background:rgba(255,255,255,.06);border:1px solid rgba(255,215,0,.35);padding:16px;border-radius:16px;margin-top:16px}
   .ecran h3{color:#FFD700;margin-top:0}
+  #formulaire,#suivi{padding-bottom:90px}
   .btn{width:100%;padding:16px;border:none;border-radius:12px;font-size:17px;font-weight:bold;margin-top:14px;background:#FFD700;color:#071A2E;cursor:pointer}
   .btn-ok{background:#009E60;color:white}
   .btn-partage{background:#25D366;color:white;border:2px solid #FFD700}
@@ -111,9 +112,9 @@
     <div id="blocClasses">
       <label>👑 Choisissez votre classe PN3C</label>
       <div class="classes">
-        <button type="button" class="classeBtn choisie" id="classe-LAGUNE" onclick="choisirClasse('LAGUNE')">🚕 LAGUNE<small>L'essentiel, prix doux</small></button>
-        <button type="button" class="classeBtn" id="classe-ELEPHANT" onclick="choisirClasse('ELEPHANT')">🐘 ÉLÉPHANT<small>Grand, famille, bagages</small></button>
-        <button type="button" class="classeBtn" id="classe-ROI" onclick="choisirClasse('ROI')">👑 ROI<small>Haut de gamme KEMET</small></button>
+        <button type="button" class="classeBtn choisie" id="classe-LAGUNE" onclick="choisirClasse('LAGUNE')">🚕 LAGUNE<small>Simple et efficace</small></button>
+        <button type="button" class="classeBtn" id="classe-ELEPHANT" onclick="choisirClasse('ELEPHANT')">🐘 ÉLÉPHANT<small>Grand confort, climatisé</small></button>
+        <button type="button" class="classeBtn" id="classe-ROI" onclick="choisirClasse('ROI')">👑 ROI<small>Prestige, chauffeur d'élite</small></button>
       </div>
       <div class="partageBoite" id="blocPartage">
         <label><input type="checkbox" id="partageCourse" onchange="calculerPrix()">🤝 Je partage ma course, -30%</label>
