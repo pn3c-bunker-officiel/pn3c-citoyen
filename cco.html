@@ -83,6 +83,11 @@ button{background:#f5c542;color:#111;font-weight:bold}
 <p>CCO Abidjan - Centre de Commandement</p>
 <p id="operateur"></p>
 </header>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px;background:#101a2e">
+  <button id="btnModeUrgences" onclick="changerModeCCO('URGENCES')" style="background:#ef4444;color:#fff;font-size:17px;margin-top:0">🚨 URGENCES VILLE</button>
+  <button id="btnModeTaxis" onclick="changerModeCCO('TAXIS')" style="background:#334155;color:#fff;font-size:17px;margin-top:0">🚕 TAXIS &amp; LIVREURS</button>
+</div>
+<p id="titreSalle" style="text-align:center;color:#f5c542;font-weight:bold;margin:0;padding:8px;background:#101a2e">🚨 SALLE URGENCES : POM / POL / MED</p>
 <div style="text-align:center;background:#101a2e">
   <button class="btnCarte" id="btnVueCarte" onclick="basculerVueCarte()">🗺️ Voir en plan</button>
   <span style="color:#cbd5e1;font-size:13px">🔇 CCO en silence, les cartes clignotent</span>
@@ -156,6 +161,30 @@ var appCitoyen=firebase.initializeApp({
 },"citoyen");
 var dbCitoyen=appCitoyen.firestore();
 var ICONES={POL:"🚓",POM:"🚒",GEN:"🪖",SAN:"🚑",MAI:"🏛️",TAX:"🚕",LIV:"🛵",MED:"🚑"};
+
+/* ===== LES DEUX SALLES DU CCO =====
+   URGENCES : POM / POL / MED / GEN / SAN / MAI
+   TAXIS    : TAX / LIV
+   On sépare l'affichage seulement : le cerveau
+   continue de travailler pour les deux salles. */
+var modeCCO="URGENCES";
+function dansLaSalle(a){
+  return modeCCO==="TAXIS" ? estCommande(a) : !estCommande(a);
+}
+function agentDansLaSalle(ag){
+  var s=serviceAgent(ag);
+  return modeCCO==="TAXIS" ? (s==="TAX"||s==="LIV") : (s!=="TAX"&&s!=="LIV");
+}
+function changerModeCCO(m){
+  modeCCO=m;
+  document.getElementById("btnModeUrgences").style.background=(m==="URGENCES")?"#ef4444":"#334155";
+  document.getElementById("btnModeTaxis").style.background=(m==="TAXIS")?"#009E60":"#334155";
+  document.getElementById("titreSalle").textContent=(m==="TAXIS")
+    ?"🚕 SALLE TAXIS & LIVREURS : TAX / LIV"
+    :"🚨 SALLE URGENCES : POM / POL / MED";
+  afficher(); afficherRegistre();
+  if(document.getElementById("rapports").innerHTML) afficherRapports();
+}
 
 /* CCO EN SILENCE : aucun bip, aucune voix ici.
    Le son et la voix vivent chez l'agent et le chauffeur.
@@ -283,8 +312,11 @@ function basculerActif(matricule,actif){
 function afficherRegistre(){
   var el=document.getElementById("listeRegistre");
   if(!el) return;
-  var html="<b>👥 AGENTS AU REGISTRE ("+agentsReels.length+")</b><br><br>";
-  agentsReels.slice().sort(function(a,b){return a.matricule<b.matricule?-1:1;}).forEach(function(ag){
+  var agentsSalle=agentsReels.filter(agentDansLaSalle);
+  var html="<b>👥 AGENTS AU REGISTRE - "
+    +(modeCCO==="TAXIS"?"🚕 TAXIS & LIVREURS":"🚨 URGENCES")
+    +" ("+agentsSalle.length+" sur "+agentsReels.length+")</b><br><br>";
+  agentsSalle.slice().sort(function(a,b){return a.matricule<b.matricule?-1:1;}).forEach(function(ag){
     var actif=ag.actif!==false;
     var vehicule=(ag.codeFonction==="TAX"||ag.codeFonction==="LIV");
     html+='<div class="carte">'
@@ -542,7 +574,13 @@ function badgeStatut(s){
 }
 function estTerminee(a){ var s=(a.statut||"").toUpperCase(); return s.indexOf("TERMIN")>-1||s.indexOf("CLOTUR")>-1; }
 function afficher(){
-  var liste=getAlertes(),agents=getAgents();
+  var toutes=getAlertes();
+  var nbUrg=toutes.filter(function(a){return !estCommande(a)&&!a.agentMatricule&&!estTerminee(a)}).length;
+  var nbTax=toutes.filter(function(a){return estCommande(a)&&!a.agentMatricule&&!estTerminee(a)}).length;
+  document.getElementById("btnModeUrgences").textContent="🚨 URGENCES VILLE"+(nbUrg?" ("+nbUrg+" en attente)":"");
+  document.getElementById("btnModeTaxis").textContent="🚕 TAXIS & LIVREURS"+(nbTax?" ("+nbTax+" en attente)":"");
+  var liste=toutes.filter(dansLaSalle);
+  var agents=getAgents().filter(agentDansLaSalle);
   document.getElementById("stTotal").textContent=liste.length;
   document.getElementById("stAttente").textContent=liste.filter(function(a){return !a.agentMatricule&&!estTerminee(a)}).length;
   document.getElementById("stCours").textContent=liste.filter(function(a){return (a.statut||"").toUpperCase().indexOf("COURS")>-1}).length;
@@ -552,7 +590,7 @@ function afficher(){
   liste.slice().reverse().forEach(function(a){
     if(a.lat&&a.lon) positions.push(a);
     var requis=serviceRequis(a);
-    var specialistes=agentsPour(a,agents,false);
+    var specialistes=agentsPour(a,getAgents(),false);
     var options="";
     if(specialistes.length>0){
       options=specialistes.map(function(ag){
@@ -560,7 +598,7 @@ function afficher(){
         return '<option value="'+ag.matricule+'">✅ '+(ag.nom||ag.matricule)+' - '+ag.matricule+(ag.plaque?' - 🔢 '+ag.plaque:'')+(d<9999?' - '+d.toFixed(1)+' km':'')+'</option>';
       }).join("");
     }else{
-      var autres=agentsPour(a,agents,true);
+      var autres=agentsPour(a,getAgents(),true);
       options='<option value="">⏳ Aucun '+(requis||"spécialiste")+' disponible, en attente...</option>'
         +autres.map(function(ag){
           var d=distanceKm(a.lat,a.lon,ag.lat,ag.lon);
@@ -569,7 +607,7 @@ function afficher(){
     }
     var agentAssigne=null;
     if(a.agentMatricule){
-      agents.forEach(function(ag){ if(ag.matricule===a.agentMatricule) agentAssigne=ag; });
+      getAgents().forEach(function(ag){ if(ag.matricule===a.agentMatricule) agentAssigne=ag; });
     }
     var enAttenteAgent=!a.agentMatricule&&!estTerminee(a);
     var classeClignote=enAttenteAgent?(estCommande(a)?' clignoteDoux':' clignote'):'';
@@ -590,7 +628,8 @@ function afficher(){
       +'<button class="btn2" onclick="prendre(\''+a.id+'\')">Prendre en charge</button>'
       +'<button class="btn3" onclick="cloturer(\''+a.id+'\')">Clôturer</button></div>';
   });
-  document.getElementById("liste").innerHTML=html||"<p style='text-align:center'>🟢 Aucune alerte active. Écran propre, que Dieu veille. 🙏</p>";
+  document.getElementById("liste").innerHTML=html||("<p style='text-align:center'>🟢 Aucune "
+    +(modeCCO==="TAXIS"?"course":"alerte")+" active dans cette salle. Écran propre, que Dieu veille. 🙏</p>");
   positions.forEach(function(a){
     var el=document.getElementById("mini-"+a.id);
     if(el && !el._leaflet_id){
@@ -680,7 +719,7 @@ function cumul(depuis){
 function afficherRapports(){
   var now=Date.now(),jour=24*60*60*1000;
   var cj=cumul(now-jour),ch=cumul(now-7*jour),cm=cumul(now-30*jour);
-  var archive=getArchive().slice().reverse();
+  var archive=getArchive().filter(dansLaSalle).slice().reverse();
   var rapports=getRapports().slice().reverse();
   var html='<div class="carte"><b>📊 CUMULS (alertes terminées archivées)</b><br>'
     +'Journalier : <b>'+cj.total+'</b> (POM '+cj.parService.POM+' / POL '+cj.parService.POL+' / MED '+cj.parService.MED+' / TAX '+cj.parService.TAX+' / LIV '+cj.parService.LIV+')<br>'
@@ -692,12 +731,14 @@ function afficherRapports(){
       +'POM '+r.parService.POM+' / POL '+r.parService.POL+' / MED '+r.parService.MED
       +' / TAX '+(r.parService.TAX||0)+' / LIV '+(r.parService.LIV||0)+'</div>';
   });
-  html+='<div class="carte"><b>🗄️ ARCHIVES ('+archive.length+')</b><br>'
+  html+='<div class="carte"><b>🗄️ ARCHIVES - '
+    +(modeCCO==="TAXIS"?"🚕 TAXIS & LIVREURS":"🚨 URGENCES")
+    +' ('+archive.length+')</b><br>'
     +(archive.length?archive.slice(0,20).map(function(a){
       return '🟢 '+(a.type||"Alerte")+(a.nom?' - '+a.nom:'')
         +(a.agentMatricule?' - 👮 '+a.agentMatricule:'')
         +' - '+new Date(a.dateArchivage||Date.now()).toLocaleString("fr-FR");
-    }).join('<br>'):'Aucune alerte archivée pour le moment.')
+    }).join('<br>'):'Aucune archive dans cette salle pour le moment.')
     +'</div>';
   document.getElementById("rapports").innerHTML=html;
 }
