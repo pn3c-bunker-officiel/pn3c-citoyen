@@ -34,14 +34,20 @@
   #pn3cCompteVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
   #pn3cCompteFenetre{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0B2C4A;color:white;border-top:3px solid #FFD700;border-radius:24px 24px 0 0;padding:18px;max-height:90vh;overflow-y:auto}
   #pn3cCompteFenetre h3{color:#FFD700;margin:0 0 6px;text-align:center}
-  .pn3cPoints{background:rgba(255,215,0,.15);border:2px solid #FFD700;border-radius:16px;padding:18px;text-align:center;margin:14px 0}
-  .pn3cPoints .gros{font-size:38px;font-weight:bold;color:#FFD700}
-  .barreFond{background:rgba(255,255,255,.15);border-radius:20px;height:22px;margin:12px 0 6px;overflow:hidden}
-  .barreRemplie{background:linear-gradient(90deg,#009E60,#FFD700);height:100%;width:0%;border-radius:20px;transition:width .6s}
+  .pn3cHistorique{background:rgba(255,215,0,.08);border:2px solid rgba(255,215,0,.5);border-radius:16px;padding:16px;margin:14px 0}
+  .pn3cHistorique h4{color:#FFD700;margin:0 0 8px;text-align:center;font-size:18px}
+  .ligneHistorique{background:rgba(0,0,0,.25);border-radius:10px;padding:10px;margin-top:8px;line-height:1.5;font-size:14px}
   .antiVolBoite{background:rgba(255,255,255,.06);border:2px solid rgba(255,215,0,.4);border-radius:16px;padding:16px;margin-top:16px}
   .antiVolBoite h4{color:#FFD700;margin:0 0 8px;text-align:center;font-size:18px}
   #pn3cAlert{position:fixed;right:16px;bottom:24px;z-index:9999;background:#D32F2F;color:white;border:3px solid #FFD700;border-radius:40px;padding:16px 26px;font-size:20px;font-weight:bold;box-shadow:0 6px 25px rgba(211,47,47,.8);cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
   #pn3cAlert.charge{transform:scale(1.15);background:#FF1744}
+  @keyframes pn3cClignote{
+    0%{transform:scale(1);box-shadow:0 6px 25px rgba(211,47,47,.8);background:#D32F2F}
+    50%{transform:scale(1.12);box-shadow:0 6px 45px rgba(255,215,0,1);background:#FF1744}
+    100%{transform:scale(1);box-shadow:0 6px 25px rgba(211,47,47,.8);background:#D32F2F}
+  }
+  #pn3cAlert{animation:pn3cClignote 1.1s infinite}
+  #pn3cAlert.charge{animation:none}
   #pn3cVoile{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9998}
   #pn3cFenetre{display:none;position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#0B2C4A;color:white;border-top:3px solid #FFD700;border-radius:24px 24px 0 0;padding:18px;max-height:88vh;overflow-y:auto}
   #pn3cFenetre h3{color:#FFD700;margin:0 0 12px;text-align:center}
@@ -81,7 +87,7 @@
   <button class="fermer" onclick="pn3cCompteFermer()">✖</button>
   <div id="pn3cVueInscription">
     <h3>👤 Créez votre compte citoyen</h3>
-    <div style="text-align:center;color:#BFD9EA;font-size:14px">Votre compte, c'est votre protection, vos bonus, votre héritage PN3C. 🙏</div>
+    <div style="text-align:center;color:#BFD9EA;font-size:14px">Votre compte, c'est votre protection et votre historique PN3C. 🙏</div>
     <label>🪪 Nom complet</label>
     <input id="insNom" placeholder="Ex : Achil Bouhin">
     <label>📱 Numéro de téléphone</label>
@@ -94,7 +100,7 @@
     <input id="insCode" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
     <label>🔐 Répétez le code secret</label>
     <input id="insCode2" type="password" inputmode="numeric" maxlength="4" placeholder="••••">
-    <button class="btn btn-ok" onclick="pn3cInscrire()">✅ JE M'INSCRIS, 100 POINTS OFFERTS</button>
+    <button class="btn btn-ok" onclick="pn3cInscrire()">✅ JE M'INSCRIS</button>
     <button class="btn btn-bleu" onclick="pn3cCompteVue('pn3cVueConnexion')">J'ai déjà un compte, je me connecte</button>
   </div>
   <div id="pn3cVueConnexion" style="display:none">
@@ -109,16 +115,11 @@
   <div id="pn3cVueCompte" style="display:none">
     <h3 id="compteBonjour">👋 Bienvenue</h3>
     <div id="compteInfos" style="text-align:center;color:#BFD9EA;line-height:1.6"></div>
-    <div class="pn3cPoints">
-      <div>🎁 MES POINTS BONUS</div>
-      <div class="gros" id="comptePoints">0</div>
-      <div style="font-size:13px;color:#BFD9EA">+20 par commande, +30 par alerte utile, +50 pour un enfant protégé.<br>Pas de date, pas de pression : avancez à votre rythme. 🙏</div>
-      <div class="barreFond"><div class="barreRemplie" id="barreBonus"></div></div>
-      <div id="objectifBonus" style="font-weight:bold;color:#FFD700"></div>
-      <button class="btn btn-ok" id="btnReclamer" onclick="pn3cReclamerRecompense()" disabled>🎉 RÉCLAMER MA RÉCOMPENSE DE 10 000 F</button>
-      <div id="recompensesEnAttente" style="font-size:14px;margin-top:10px;line-height:1.6"></div>
+    <div class="pn3cHistorique">
+      <h4>📜 MON HISTORIQUE</h4>
+      <div style="text-align:center;color:#BFD9EA;font-size:13px">Vos courses, livraisons et alertes des 30 derniers jours.<br>Au-delà, l'historique s'efface automatiquement.</div>
+      <div id="compteHistorique"><p style="text-align:center;color:#BFD9EA">⏳ Chargement de votre historique...</p></div>
     </div>
-    <div id="compteHistorique" style="font-size:14px;line-height:1.7"></div>
     <div class="antiVolBoite">
       <h4>🛡️📱 ANTI-VOL DE MON TÉLÉPHONE</h4>
       <div id="antiVolDeclaration">
@@ -207,7 +208,9 @@ try{
 
 function pn3cSyncCitoyen(c){
   if(!db||!c)return;
-  db.collection("citoyens").doc(c.tel).set(c).catch(e=>console.log(e));
+  const copie=Object.assign({},c);
+  delete copie.points; delete copie.recompenses;
+  db.collection("citoyens").doc(c.tel).set(copie).catch(e=>console.log(e));
 }
 function pn3cSyncDoc(tiroir,docu){
   if(!db)return Promise.resolve(null);
@@ -215,7 +218,6 @@ function pn3cSyncDoc(tiroir,docu){
 }
 
 let maLat=5.3599, maLng=-4.0083;
-const OBJECTIF_POINTS=1000, RECOMPENSE_F=10000;
 
 function prendrePosition(){
   if(!navigator.geolocation) return;
@@ -228,6 +230,22 @@ function distanceKm(a,b,c,d){
   const R=6371,dLat=(c-a)*Math.PI/180,dLon=(d-b)*Math.PI/180;
   const x=Math.sin(dLat/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dLon/2)**2;
   return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function pn3cTempsDe(v){
+  if(!v)return 0;
+  if(typeof v==="number")return v;
+  if(v.toDate)return v.toDate().getTime();
+  const t=new Date(v).getTime();
+  return isNaN(t)?0:t;
+}
+/* Service que le cerveau du CCO comprend, selon la destination */
+function pn3cServiceDe(destinations){
+  const d=(destinations||[]).join(" ").toUpperCase();
+  if(d.includes("POMPIER"))return "POM";
+  if(d.includes("SAMU"))return "MED";
+  if(d.includes("GENDARMERIE"))return "GEN";
+  if(d.includes("POLICE")||d.includes("STUP"))return "POL";
+  return "POL";
 }
 
 /* ===== MON COMPTE CITOYEN ===== */
@@ -251,7 +269,7 @@ function pn3cCompteFermer(){
 }
 function pn3cMajBoutonCompte(){
   const c=pn3cMonCompte();
-  document.getElementById("pn3cCompteBtn").textContent=c?"👤 "+c.nom.split(" ")[0]+" • 🎁 "+c.points:"👤 MON COMPTE";
+  document.getElementById("pn3cCompteBtn").textContent=c?"👤 "+c.nom.split(" ")[0]:"👤 MON COMPTE";
 }
 async function pn3cInscrire(){
   const nom=document.getElementById("insNom").value.trim();
@@ -273,16 +291,15 @@ async function pn3cInscrire(){
       if(docu.exists){alert("📱 Ce numéro a déjà un compte PN3C. Connectez-vous.");pn3cCompteVue("pn3cVueConnexion");return;}
     }catch(e){console.log(e);}
   }
-  const nouveau={nom:nom,tel:tel,commune:commune,quartier:quartier,code:btoa(code),points:100,
-    historique:[{texte:"🎁 Bienvenue chez PN3C",points:100,date:new Date().toISOString()}],
-    recompenses:[],antiVol:null,inscription:new Date().toISOString()};
+  const nouveau={nom:nom,tel:tel,commune:commune,quartier:quartier,code:btoa(code),
+    antiVol:null,inscription:new Date().toISOString()};
   comptes.push(nouveau);
   pn3cSauverComptes(comptes);
   pn3cSyncCitoyen(nouveau);
   localStorage.setItem("sessionPN3C",tel);
   if(navigator.vibrate)navigator.vibrate([300,100,300]);
   pn3cMajBoutonCompte();pn3cAfficherCompte();pn3cCompteVue("pn3cVueCompte");
-  alert("🎉 Bienvenue chez PN3C, "+nom.split(" ")[0]+" !\n🎁 100 points de bienvenue sont dans votre compte.");
+  alert("🎉 Bienvenue chez PN3C, "+nom.split(" ")[0]+" !\nVotre compte est créé. 🙏");
 }
 async function pn3cConnecter(){
   const tel=document.getElementById("conTel").value.replace(/\s/g,"");
@@ -313,45 +330,55 @@ function pn3cAfficherCompte(){
   const c=pn3cMonCompte();if(!c)return;
   document.getElementById("compteBonjour").textContent="👋 Bienvenue, "+c.nom.split(" ")[0];
   document.getElementById("compteInfos").innerHTML="📱 "+c.tel+"<br>🌍 "+c.commune+(c.quartier?" - "+c.quartier:"");
-  document.getElementById("comptePoints").textContent=c.points;
-  const reste=OBJECTIF_POINTS-c.points;
-  document.getElementById("barreBonus").style.width=Math.min(100,c.points/OBJECTIF_POINTS*100)+"%";
-  document.getElementById("objectifBonus").innerHTML=c.points>=OBJECTIF_POINTS
-    ?"🎉 Objectif atteint ! Vos 10 000 F vous attendent."
-    :"🎯 Objectif : 1 000 points = 10 000 F<br>Il vous reste "+reste+" points, à votre rythme. 🙏";
-  document.getElementById("btnReclamer").disabled=c.points<OBJECTIF_POINTS;
-  const rec=c.recompenses||[];
-  document.getElementById("recompensesEnAttente").innerHTML=rec.length
-    ?"🏆 <b>Mes récompenses réclamées</b><br>"+rec.slice(-3).reverse().map(r=>
-      "🎉 "+r.montant.toLocaleString("fr-FR")+" F - "+r.statut+" - "+r.date).join("<br>")
-    :"";
-  document.getElementById("compteHistorique").innerHTML="<b style='color:#FFD700'>📜 Mes derniers points</b><br>"+
-    c.historique.slice(-5).reverse().map(h=>
-      h.texte+" : <b style='color:#FFD700'>"+(h.points>0?"+":"")+h.points+"</b>").join("<br>");
+  pn3cChargerHistorique();
   pn3cAfficherAntiVol();
 }
-function pn3cAjouterPoints(texte,points){
-  const comptes=pn3cComptes();
-  const c=comptes.find(x=>x.tel===pn3cSession());
-  if(!c)return;
-  c.points+=points;
-  c.historique.push({texte:texte,points:points,date:new Date().toISOString()});
-  pn3cSauverComptes(comptes);pn3cMajBoutonCompte();pn3cSyncCitoyen(c);
-}
-function pn3cReclamerRecompense(){
-  const comptes=pn3cComptes();
-  const c=comptes.find(x=>x.tel===pn3cSession());
-  if(!c||c.points<OBJECTIF_POINTS)return;
-  if(!confirm("🎉 Réclamer votre récompense de 10 000 F ?\n1 000 points seront retirés de votre compte, et un nouvel objectif commencera."))return;
-  c.points-=OBJECTIF_POINTS;
-  c.historique.push({texte:"🏆 Récompense réclamée",points:-OBJECTIF_POINTS,date:new Date().toISOString()});
-  if(!c.recompenses)c.recompenses=[];
-  c.recompenses.push({montant:RECOMPENSE_F,statut:"EN ATTENTE DE PAIEMENT",
-    date:new Date().toLocaleDateString("fr-FR")});
-  pn3cSauverComptes(comptes);pn3cSyncCitoyen(c);
-  pn3cMajBoutonCompte();pn3cAfficherCompte();
-  if(navigator.vibrate)navigator.vibrate([300,100,300,100,500]);
-  alert("🏆 Félicitations, "+c.nom.split(" ")[0]+" !\nVotre récompense de 10 000 F est enregistrée.\nPN3C vous contactera pour le paiement. 🙏");
+/* 📜 Historique 30 jours : courses, livraisons et alertes du citoyen.
+   Tout ce qui dépasse 30 jours n'est plus affiché. */
+async function pn3cChargerHistorique(){
+  const boite=document.getElementById("compteHistorique");
+  const c=pn3cMonCompte();if(!c)return;
+  const limite=Date.now()-30*24*60*60*1000;
+  let lignes=[];
+  if(db){
+    try{
+      const snap=await db.collection("alertes").where("citoyen","==",c.tel).get();
+      snap.forEach(docu=>{
+        const a=docu.data();
+        const quand=pn3cTempsDe(a.date||a.dateCreation);
+        if(quand>=limite)lignes.push({a:a,quand:quand});
+      });
+    }catch(e){console.log(e);}
+  }
+  try{
+    const locales=JSON.parse(localStorage.getItem("pn3c_historique_client")||"[]");
+    locales.forEach(a=>{
+      const quand=pn3cTempsDe(a.date||a.dateCreation||a.dateFin);
+      if(quand>=limite&&!lignes.some(l=>l.quand===quand&&l.a.type===a.type))
+        lignes.push({a:a,quand:quand});
+    });
+    const gardees=locales.filter(a=>pn3cTempsDe(a.date||a.dateCreation||a.dateFin)>=limite);
+    localStorage.setItem("pn3c_historique_client",JSON.stringify(gardees));
+  }catch(e){}
+  lignes.sort((x,y)=>y.quand-x.quand);
+  if(!lignes.length){
+    boite.innerHTML="<p style='text-align:center;color:#BFD9EA'>Aucune course ni alerte ces 30 derniers jours.</p>";
+    return;
+  }
+  boite.innerHTML=lignes.slice(0,30).map(l=>{
+    const a=l.a;
+    const terminee=(a.statut||"").toUpperCase().includes("TERMIN");
+    return '<div class="ligneHistorique">'
+      +(terminee?"🟢 ":"🟡 ")+"<b>"+(a.type||"Demande PN3C")+"</b><br>"
+      +"🕐 "+new Date(l.quand).toLocaleString("fr-FR")+"<br>"
+      +(a.destination?"🎯 "+a.destination+"<br>":"")
+      +(a.agentMatricule?"👮 Agent : "+a.agentMatricule+"<br>":"")
+      +(a.prixFinal?"💰 Prix final : <b>"+a.prixFinal.toLocaleString("fr-FR")+" F</b>"
+        +(a.minutesBouchon?" | 🐌 Bouchon : "+a.minutesBouchon+" min":"")+"<br>"
+        :(a.prixEstime?"💰 Prix estimé : "+a.prixEstime.toLocaleString("fr-FR")+" F<br>":""))
+      +"📌 "+(terminee?"Terminée":(a.agentMatricule?"En cours":"En attente"))
+      +"</div>";
+  }).join("");
 }
 
 /* ===== ANTI-VOL DU TÉLÉPHONE ===== */
@@ -411,9 +438,13 @@ function pn3cDeclarerVol(){
   pn3cSauverComptes(comptes);pn3cSyncCitoyen(c);
   const av=c.antiVol;
   const pos=av.dernierePosition||{lat:maLat,lng:maLng,date:"inconnue"};
-  const alerte={type:"📱 VOL DE TÉLÉPHONE DÉCLARÉ",destinations:["Police","CCO Général PN3C"],
+  const alerte={type:"📱 VOL DE TÉLÉPHONE DÉCLARÉ",service:"POL",
+    destinations:["Police","CCO Général PN3C"],
+    nom:c.nom,telephone:c.tel,
     description:c.nom+" - "+av.marque+" "+av.modele+" - IMEI "+av.imei+" - Contacts : "+av.contact1+(av.contact2?", "+av.contact2:""),
-    priorite:"HAUTE",lat:pos.lat,lng:pos.lng,citoyen:c.tel,statut:"NOUVELLE",date:new Date().toISOString()};
+    orientation:(c.commune||"")+(c.quartier?" - "+c.quartier:""),
+    priorite:"HAUTE",lat:pos.lat,lon:pos.lng,lng:pos.lng,citoyen:c.tel,
+    statut:"NOUVELLE",etapeAgent:null,date:Date.now(),dateCreation:Date.now()};
   const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
   alertes.push(alerte);
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
@@ -451,7 +482,7 @@ function pn3cDesactiverAntiVol(){
   pn3cAfficherAntiVol();
 }
 
-/* ===== BOUTON ALERT ===== */
+/* ===== BOUTON ALERT CLIGNOTANT ===== */
 let pn3cDestinations=["CCO Général PN3C"],pn3cPriorite=false;
 let pn3cTimer=null,pn3cDebut=0,pn3cLong=false;
 const pn3cBtn=document.getElementById("pn3cAlert");
@@ -524,14 +555,18 @@ function pn3cEnvoyerAutre(){
 }
 async function pn3cEnvoyer(type,destinations,description,priorite){
   prendrePosition();
-  const alerte={type:type,destinations:destinations,description:description||"",
-    priorite:priorite?"ABSOLUE":"NORMALE",lat:maLat,lng:maLng,citoyen:pn3cSession(),
-    statut:"NOUVELLE",etapeAgent:null,date:new Date().toISOString()};
+  const c=pn3cMonCompte();
+  const alerte={type:type,service:pn3cServiceDe(destinations),destinations:destinations,
+    description:description||"",
+    nom:c?c.nom:"Citoyen PN3C",telephone:c?c.tel:"",
+    orientation:c?((c.commune||"")+(c.quartier?" - "+c.quartier:"")):"",
+    priorite:priorite?"ABSOLUE":"NORMALE",
+    lat:maLat,lon:maLng,lng:maLng,citoyen:pn3cSession(),
+    statut:"NOUVELLE",etapeAgent:null,date:Date.now(),dateCreation:Date.now()};
   const alertes=JSON.parse(localStorage.getItem("alertesPN3C")||"[]");
   alertes.push(alerte);
   localStorage.setItem("alertesPN3C",JSON.stringify(alertes));
   const ref=await pn3cSyncDoc("alertes",alerte);
-  pn3cAjouterPoints(priorite?"👶 Enfant protégé":"🆘 Alerte "+type,priorite?50:30);
   if(navigator.vibrate)navigator.vibrate([300,100,300]);
   document.getElementById("pn3cBandeau").style.display="block";
   pn3cOuvrir("pn3cVueSuivi");
@@ -542,7 +577,7 @@ async function pn3cEnvoyer(type,destinations,description,priorite){
     pn3cAfficherEtape(0,type,destinations,description,priorite,null);
   }
 }
-/* ===== SUIVI RÉEL DES SECOURS : fini la simulation ===== */
+/* ===== SUIVI RÉEL DES SECOURS ===== */
 let pn3cEcouteAlerte=null,pn3cCarteSecoursObj=null;
 let pn3cMarqueurCitoyen=null,pn3cMarqueurSecours=null,pn3cLigneSecours=null;
 function pn3cRangEtape(a){
@@ -571,11 +606,12 @@ function pn3cAfficherEtape(rang,type,destinations,description,priorite,a){
 function pn3cMajCarteSecours(a){
   const boite=document.getElementById("pn3cCarteSecours");
   const info=document.getElementById("pn3cDistanceSecours");
-  if(!a||!a.agentLat||!a.agentLng){
+  if(!a||!a.agentLat||!(a.agentLon||a.agentLng)){
     boite.style.display="none";
     info.innerHTML="🗺️ La carte du secours apparaîtra dès que l'agent sera en route.";
     return;
   }
+  const agentLon=a.agentLon||a.agentLng;
   boite.style.display="block";
   if(!pn3cCarteSecoursObj){
     pn3cCarteSecoursObj=L.map("pn3cCarteSecours").setView([maLat,maLng],14);
@@ -586,10 +622,10 @@ function pn3cMajCarteSecours(a){
   if(pn3cMarqueurSecours)pn3cCarteSecoursObj.removeLayer(pn3cMarqueurSecours);
   if(pn3cLigneSecours)pn3cCarteSecoursObj.removeLayer(pn3cLigneSecours);
   pn3cMarqueurCitoyen=L.marker([maLat,maLng]).addTo(pn3cCarteSecoursObj).bindPopup("📍 Vous êtes ici");
-  pn3cMarqueurSecours=L.marker([a.agentLat,a.agentLng]).addTo(pn3cCarteSecoursObj).bindPopup("🚓 Vos secours arrivent");
-  pn3cLigneSecours=L.polyline([[a.agentLat,a.agentLng],[maLat,maLng]],{color:"#FFD700",weight:5}).addTo(pn3cCarteSecoursObj);
-  pn3cCarteSecoursObj.fitBounds([[a.agentLat,a.agentLng],[maLat,maLng]],{padding:[30,30]});
-  const d=distanceKm(maLat,maLng,a.agentLat,a.agentLng);
+  pn3cMarqueurSecours=L.marker([a.agentLat,agentLon]).addTo(pn3cCarteSecoursObj).bindPopup("🚓 Vos secours arrivent");
+  pn3cLigneSecours=L.polyline([[a.agentLat,agentLon],[maLat,maLng]],{color:"#FFD700",weight:5}).addTo(pn3cCarteSecoursObj);
+  pn3cCarteSecoursObj.fitBounds([[a.agentLat,agentLon],[maLat,maLng]],{padding:[30,30]});
+  const d=distanceKm(maLat,maLng,a.agentLat,agentLon);
   info.innerHTML=d<0.15
     ?"🎉 <b>Les secours sont tout près de vous !</b>"
     :"📏 Secours à "+d.toFixed(1)+" km • ⏱️ environ "+Math.max(1,Math.round(d/30*60))+" min";
