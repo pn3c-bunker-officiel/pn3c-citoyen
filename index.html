@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PN3C Citoyen - Taxis, Livreurs et Secours</title>
+<link rel="icon" type="image/png" href="logo-pn3c.png">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -70,7 +71,7 @@
 <button id="pn3cCompteBtn" onclick="pn3cCompteOuvrir()">👤 MON COMPTE</button>
 
 <div class="entete">
-  <div class="pn3c">🛡️ PN3C</div>
+  <img src="logo-pn3c.png" alt="PN3C, La population au cœur de la sécurité" style="width:190px;max-width:62vw;height:auto;display:block;margin:0 auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))">
   <h1>BIENVENUE, CITOYEN</h1>
   <div class="devise">« La population au cœur de la sécurité »</div>
 </div>
@@ -238,7 +239,6 @@ function pn3cTempsDe(v){
   const t=new Date(v).getTime();
   return isNaN(t)?0:t;
 }
-/* Service que le cerveau du CCO comprend, selon la destination */
 function pn3cServiceDe(destinations){
   const d=(destinations||[]).join(" ").toUpperCase();
   if(d.includes("POMPIER"))return "POM";
@@ -333,8 +333,6 @@ function pn3cAfficherCompte(){
   pn3cChargerHistorique();
   pn3cAfficherAntiVol();
 }
-/* 📜 Historique 30 jours : courses, livraisons et alertes du citoyen.
-   Tout ce qui dépasse 30 jours n'est plus affiché. */
 async function pn3cChargerHistorique(){
   const boite=document.getElementById("compteHistorique");
   const c=pn3cMonCompte();if(!c)return;
